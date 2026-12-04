@@ -1,0 +1,20 @@
+{
+  "name": "[H3C] Reconciliation stage failed on {{payer.name}}",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.reconciliation_glue_job.reconciliation.stages.runs{env:dev,service:h3c-reconciliation,status:failed} by {payer}.as_count() > 0",
+  "message": "H3C reconciliation stage failed for payer {{payer.name}}.",
+  "tags": [
+    "workflow:h3c-inbound-processing",
+    "env:dev",
+    "check:job-failure"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_no_data": false,
+    "include_tags": true,
+    "require_full_window": false
+  }
+}

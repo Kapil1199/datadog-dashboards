@@ -1,0 +1,34 @@
+{
+  "name": "[H3C][CCA] Missing files at 3:00 PM cut-off",
+  "type": "log alert",
+  "query": "logs(\"service:h3c-sftp-inbound @event.name:sftp_ingestion.file.seen @attributes.clnx.set:CCA env:dev\").index(\"*\").rollup(\"cardinality\", \"@attributes.clnx.file.category\").current(\"1d\") < 6",
+  "message": "H3C set CCA: fewer than 6 file types on SFTP by the 3:00 PM cut-off. See H3C Inbound Dashboard > Daily Set Status.",
+  "tags": [
+    "workflow:h3c-inbound-processing",
+    "set:CCA",
+    "check:daily-set-status",
+    "env:dev"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 6
+    },
+    "notify_no_data": false,
+    "include_tags": false,
+    "scheduling_options": {
+      "evaluation_window": {
+        "day_starts": "00:00"
+      },
+      "custom_schedule": {
+        "recurrences": [
+          {
+            "rrule": "FREQ=DAILY;BYHOUR=15;BYMINUTE=0",
+            "timezone": "America/New_York",
+            "start": "2026-12-05T00:00:00"
+          }
+        ]
+      }
+    }
+  }
+}

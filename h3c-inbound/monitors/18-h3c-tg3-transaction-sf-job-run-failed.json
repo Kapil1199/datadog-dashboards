@@ -1,0 +1,20 @@
+{
+  "name": "[H3C] TG3 transaction\u2192SF job run failed",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.sales_force_glue_job.transaction.job.runs{env:dev,service:h3c-tg3-transaction-salesforce,status:failed}.as_count() > 0",
+  "message": "H3C TG3 transaction\u2192SF (h3c-tg3-transaction-salesforce) reported a failed run.",
+  "tags": [
+    "workflow:h3c-inbound-processing",
+    "env:dev",
+    "check:job-failure"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_no_data": false,
+    "include_tags": true,
+    "require_full_window": false
+  }
+}
