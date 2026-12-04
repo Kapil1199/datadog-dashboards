@@ -1,20 +1,24 @@
 {
-  "name": "[H3C][EPC] No files for 2 days",
+  "name": "[Dev][H3C][EPC] No files for 2 days",
   "type": "log alert",
   "query": "logs(\"service:h3c-sftp-inbound @event.name:sftp_ingestion.file.seen @attributes.clnx.set:EPC env:dev\").index(\"*\").rollup(\"count\").last(\"2d\") < 1",
-  "message": "H3C set EPC: no files seen on SFTP in the last 2 days.",
+  "message": "H3C set EPC: no files seen on SFTP in the last 2 days.\n\n__NOTIFY__",
   "tags": [
     "workflow:h3c-inbound-processing",
     "set:EPC",
     "check:daily-set-status",
-    "env:dev"
+    "env:dev",
+    "team:incident-response"
   ],
   "priority": 1,
   "options": {
     "thresholds": {
       "critical": 1
     },
-    "notify_no_data": false,
-    "include_tags": false
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": false,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false
   }
 }

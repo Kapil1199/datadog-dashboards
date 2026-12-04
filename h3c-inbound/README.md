@@ -15,9 +15,11 @@ They are built from the H3C Telemetry Catalog and the H3C Datadog Signals Guide.
 
 1. **Monitors first.** The set-status and alert widgets read from them.
    - One at a time: Monitors → New Monitor → Import from JSON, then paste one file.
+     First replace `__NOTIFY__` in its `message` with your alert handles, for example
+     `@webhook-<your-webhook> @someone@example.com`.
    - All at once:
      ```bash
-     cp monitors/.env.example monitors/.env   # fill in DD_API_KEY, DD_APP_KEY (and DD_SITE)
+     cp monitors/.env.example monitors/.env   # fill in DD_API_KEY, DD_APP_KEY, DD_NOTIFY (and DD_SITE)
      ./monitors/create_all.sh
      ```
      `monitors/.env` is git-ignored. You can also `export` the variables instead.
@@ -44,7 +46,7 @@ They are built from the H3C Telemetry Catalog and the H3C Datadog Signals Guide.
   - `result:changed` on `files.layout_checked`.
 - **"Unaccounted" formulas** for Assessment, Transaction, Salesforce and HealthLake assume read = loaded + failed (+ skipped). Only roster has a real `records.unaccounted` metric.
 - **Monitor settings:**
-  - environment is `env:dev`;
-  - the 3:00 PM cut-off uses the `America/New_York` time zone;
-  - if Datadog rejects `.current("1d")`, use `.last("1d")` and remove `scheduling_options`.
+  - environment is `env:dev`, names start with `[Dev]`, tags include `team:incident-response`;
+  - the 3:00 PM cut-off runs daily at 15:00 `America/Los_Angeles` and counts the last 24 hours;
+  - alert recipients come from `DD_NOTIFY` (the `__NOTIFY__` placeholder), so no addresses are committed.
 - **Deployment history and markers** need one Datadog event per deploy, tagged `deployment`, `env`, `service` and `version`.
