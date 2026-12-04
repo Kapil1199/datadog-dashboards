@@ -17,9 +17,10 @@ They are built from the H3C Telemetry Catalog and the H3C Datadog Signals Guide.
    - One at a time: Monitors → New Monitor → Import from JSON, then paste one file.
    - All at once:
      ```bash
-     export DD_API_KEY=... DD_APP_KEY=...   # DD_SITE if not datadoghq.com
+     cp monitors/.env.example monitors/.env   # fill in DD_API_KEY, DD_APP_KEY (and DD_SITE)
      ./monitors/create_all.sh
      ```
+     `monitors/.env` is git-ignored. You can also `export` the variables instead.
 2. **Dashboard.** Dashboards → New Dashboard → ⚙ → Import dashboard JSON → paste `dashboard.json`.
 3. **Log facets.** In Log Explorer, create facets for `@attributes.clnx.set`,
    `@attributes.clnx.set.state`, `@attributes.clnx.file.category` and
