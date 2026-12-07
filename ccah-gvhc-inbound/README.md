@@ -35,8 +35,9 @@ The workflow is fixed in every widget: `@workflow:<workflow>` on logs, `workflow
 
 ## Assumptions to verify
 
-- **Time range:** every data widget shows the last month, so the dashboard's time picker does not change them.
-  Two exceptions: the 35-day threshold tile and the "last 24 h" status table ("files today").
+- **Time range:** the dashboard opens on the past 1 month (`default_timeframe`). No widget has its own
+  time range, so every widget follows the time picker. "Files received" turns red when no file arrived in the
+  selected range; for the 35-day threshold, select 35 days or more.
 - **Metric names use underscores** (`ecm.download_lambda_function.executions`), confirmed in Datadog.
 - **Metric tags** `env` and `workflow` exist on every `ecm.*` metric (the FTR says every point carries `workflow`).
 - **Feed** = workflow, split by `member_type`. Most dev logs have no `member_type` (runs started outside the

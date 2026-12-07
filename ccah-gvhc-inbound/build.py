@@ -93,32 +93,26 @@ def w(defn, width, height):
 
 
 def titled(kind, title, **kw):
-    """Data widgets show the last month unless a caller passes another time."""
-    return {"title": title, "title_size": "16", "title_align": "left", "type": kind, "time": dict(MONTH), **kw}
+    """No widget sets its own time: every widget follows the dashboard's time picker."""
+    return {"title": title, "title_size": "16", "title_align": "left", "type": kind, **kw}
 
 
-def query_value(title, queries, formula, fmt=None, time=None, width=3, height=2):
+def query_value(title, queries, formula, fmt=None, width=3, height=2):
     d = titled("query_value", title, autoscale=True, precision=0, requests=[{
         "response_format": "scalar", "queries": queries,
         "formulas": [f(formula)], "conditional_formats": fmt or []}])
-    if time:
-        d["time"] = time
     return w(d, width, height)
 
 
-def toplist(title, queries, formulas, time=None, width=4, height=3):
+def toplist(title, queries, formulas, width=4, height=3):
     d = titled("toplist", title, requests=[{"response_format": "scalar", "queries": queries,
                                             "formulas": formulas}])
-    if time:
-        d["time"] = time
     return w(d, width, height)
 
 
-def table(title, queries, formulas, time=None, width=6, height=3):
+def table(title, queries, formulas, width=6, height=3):
     d = titled("query_table", title, requests=[{"response_format": "scalar", "queries": queries,
                                                 "formulas": formulas}])
-    if time:
-        d["time"] = time
     return w(d, width, height)
 
 
@@ -166,9 +160,6 @@ def group(title, color, widgets):
                            "layout_type": "ordered", "widgets": out}}
 
 
-DAY = {"live_span": "1d"}
-MONTH = {"live_span": "1mo"}
-DAYS_35 = {"type": "live", "unit": "day", "value": 35}
 FILE_NAME = "@attributes.log_filename"  # file name on download FILE_PROCESSED logs
 RUN_COLS = ["@member_type", "@component", "@event_name", "status", "@error_code", "@correlation_id"]
 
@@ -185,8 +176,8 @@ def feed_overview():
     received = ev(DL, "FILE_PROCESSED")
     items = []
     items.append(query_value(
-        "Files received in the last 35 days (red = none, threshold breached)",
-        [log_query("q1", received, "cardinality", FILE_NAME)], "q1", RED_IF_NONE, time=DAYS_35, width=6))
+        "Files received (red = none in the selected time range)",
+        [log_query("q1", received, "cardinality", FILE_NAME)], "q1", RED_IF_NONE, width=6))
     items.append(query_value(
         "Pipeline runs failed",
         [log_query("q1", "@event_name:JOB_FAILED", "cardinality", "@correlation_id")], "q1", RED_IF_ANY, width=6))
@@ -199,8 +190,7 @@ def feed_overview():
     ]
     status_formulas = [f("received", "Received"), f("failed", "File failed"), f("skipped", "Skipped"),
                        f("runs_failed", "Runs failed")]
-    items.append(table("Files by status per feed: last 24 h", status_queries, status_formulas, DAY))
-    items.append(table("Files by status per feed: last month", status_queries, status_formulas))
+    items.append(table("Files by status per feed", status_queries, status_formulas, width=12))
     items.append(stream("Last files received (newest first)", received,
                         [FILE_NAME, "@member_type", "@correlation_id", "version"], height=3))
     items.append(note(
@@ -441,6 +431,8 @@ def dashboard():
                        "Built from ccah-gvhc-inbound/catalog.json by build.py.",
         "layout_type": "ordered",
         "reflow_type": "fixed",
+        # Dashboard-wide time range when it opens; widgets set none of their own.
+        "default_timeframe": {"type": "live", "unit": "month", "value": 1},
         "template_variables": [
             {"name": "Environment", "prefix": "env", "available_values": ["dev", "qa", "uat", "prod"],
              "data_source_mappings": {"metrics": "env"}, "default": ENV_DEFAULT},
