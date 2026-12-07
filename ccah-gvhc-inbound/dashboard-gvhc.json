@@ -55,7 +55,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -111,7 +111,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:JOB_FAILED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -165,7 +165,7 @@
                       "data_source": "logs",
                       "name": "received",
                       "search": {
-                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -191,7 +191,7 @@
                       "data_source": "logs",
                       "name": "failed",
                       "search": {
-                        "query": "(@event_name:FILE_FAILED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:FILE_FAILED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -215,7 +215,7 @@
                       "data_source": "logs",
                       "name": "skipped",
                       "search": {
-                        "query": "(@event_name:FILE_SKIPPED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:FILE_SKIPPED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -239,7 +239,7 @@
                       "data_source": "logs",
                       "name": "runs_failed",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:JOB_FAILED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -301,7 +301,7 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline",
+                    "query_string": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -377,7 +377,7 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@component:download-lambda-function @event_name:(FILE_PROCESSED OR FILE_FAILED OR FILE_SKIPPED OR FILE_ARCHIVED)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline",
+                    "query_string": "(@component:download-lambda-function @event_name:(FILE_PROCESSED OR FILE_FAILED OR FILE_SKIPPED OR FILE_ARCHIVED)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -436,7 +436,7 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline",
+                    "query_string": "(@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -491,7 +491,7 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "$Correlation-ID @env:$Environment.value -@event_name:OPERATION_COMPLETED",
+                    "query_string": "$Correlation-ID @env:$Environment -@event_name:OPERATION_COMPLETED",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -574,7 +574,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Environment.value"
+                  "q": "tags:deployment $Environment"
                 }
               ]
             },
@@ -634,7 +634,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Environment.value"
+                  "q": "tags:deployment $Environment"
                 }
               ]
             },
@@ -1114,7 +1114,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Environment.value"
+                  "q": "tags:deployment $Environment"
                 }
               ]
             },
@@ -1168,7 +1168,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1223,7 +1223,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:health-lake-glue-job @event_name:RECORD_REJECTED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:health-lake-glue-job @event_name:RECORD_REJECTED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1278,7 +1278,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:ENCRYPTION status:(warn OR error OR critical)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:ENCRYPTION status:(warn OR error OR critical)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1341,7 +1341,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1397,7 +1397,7 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "((@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) OR (@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED))) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline",
+                    "query_string": "((@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) OR (@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED))) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -1503,7 +1503,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:FILE_TRANSFER) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:FILE_TRANSFER) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1547,7 +1547,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:SALESFORCE_CALL @operation:salesforce.route status:info) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:SALESFORCE_CALL @operation:salesforce.route status:info) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1591,7 +1591,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function (@error_code:(SF_*) OR @event_name:FILE_FAILED)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:sftp-other-files-upload-lambda-function (@error_code:(SF_*) OR @event_name:FILE_FAILED)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1644,7 +1644,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function status:(warn OR error OR critical)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:sftp-other-files-upload-lambda-function status:(warn OR error OR critical)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1734,7 +1734,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Environment.value"
+                  "q": "tags:deployment $Environment"
                 }
               ]
             },
@@ -1756,7 +1756,7 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@component:sftp-other-files-upload-lambda-function @operation:(other_file.process OR salesforce.route OR salesforce.upload)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline",
+                    "query_string": "(@component:sftp-other-files-upload-lambda-function @operation:(other_file.process OR salesforce.route OR salesforce.upload)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -1841,7 +1841,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:FILE_SKIPPED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:FILE_SKIPPED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1896,7 +1896,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1951,7 +1951,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2006,7 +2006,7 @@
                       "data_source": "logs",
                       "name": "a",
                       "search": {
-                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2022,7 +2022,7 @@
                       "data_source": "logs",
                       "name": "b",
                       "search": {
-                        "query": "(@component:consolidation-lambda-function @event_name:JOB_STARTED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:consolidation-lambda-function @event_name:JOB_STARTED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2078,7 +2078,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@error_code:(ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2133,7 +2133,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:JOB_FAILED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2184,7 +2184,7 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@event_name:(FILE_SKIPPED OR JOB_FAILED OR FILE_FAILED) OR @error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID OR NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline",
+                    "query_string": "(@event_name:(FILE_SKIPPED OR JOB_FAILED OR FILE_FAILED) OR @error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID OR NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -2593,7 +2593,7 @@
                       "data_source": "logs",
                       "name": "started",
                       "search": {
-                        "query": "(@event_name:JOB_STARTED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:JOB_STARTED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2617,7 +2617,7 @@
                       "data_source": "logs",
                       "name": "failed",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:JOB_FAILED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2641,7 +2641,7 @@
                       "data_source": "logs",
                       "name": "opfail",
                       "search": {
-                        "query": "(@event_name:OPERATION_FAILED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:OPERATION_FAILED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2665,7 +2665,7 @@
                       "data_source": "logs",
                       "name": "warn",
                       "search": {
-                        "query": "(status:warn) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(status:warn) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2689,7 +2689,7 @@
                       "data_source": "logs",
                       "name": "err",
                       "search": {
-                        "query": "(status:(error OR critical)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(status:(error OR critical)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2792,7 +2792,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:OPERATION_FAILED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:OPERATION_FAILED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2956,7 +2956,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Environment.value"
+                  "q": "tags:deployment $Environment"
                 }
               ]
             },
@@ -3066,7 +3066,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Environment.value"
+                  "q": "tags:deployment $Environment"
                 }
               ]
             },
@@ -3176,7 +3176,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Environment.value"
+                  "q": "tags:deployment $Environment"
                 }
               ]
             },
@@ -3201,7 +3201,7 @@
                       "data_source": "logs",
                       "name": "avg",
                       "search": {
-                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3236,7 +3236,7 @@
                       "data_source": "logs",
                       "name": "max",
                       "search": {
-                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3271,7 +3271,7 @@
                       "data_source": "logs",
                       "name": "n",
                       "search": {
-                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3338,7 +3338,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:(SFTP_CONNECTION OR FILE_ARCHIVED) status:(error OR critical)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:(SFTP_CONNECTION OR FILE_ARCHIVED) status:(error OR critical)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3401,7 +3401,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:RETRY) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:RETRY) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3509,7 +3509,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Environment.value"
+                  "q": "tags:deployment $Environment"
                 }
               ]
             },
@@ -3560,7 +3560,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:TRACE_CONTEXT_MISSING) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@error_code:TRACE_CONTEXT_MISSING) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3615,7 +3615,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:download-lambda-function (@event_name:AUDIT_RECORD status:(error OR critical) OR @operation:dynamodb.write @event_name:OPERATION_FAILED)) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:download-lambda-function (@event_name:AUDIT_RECORD status:(error OR critical) OR @operation:dynamodb.write @event_name:OPERATION_FAILED)) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3679,7 +3679,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(*) @env:$Environment.value @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(*) @env:$Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3823,7 +3823,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Environment.value"
+                  "q": "tags:deployment $Environment"
                 }
               ]
             },

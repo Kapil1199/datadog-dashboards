@@ -30,7 +30,7 @@ The workflow is fixed in every widget: `@workflow:<workflow>` on logs, `workflow
 
 | Variable | Logs | Metrics | Values |
 |---|---|---|---|
-| `Environment` | `@env:<value>` | `env:<value>` | `dev` (default), `qa`, `uat`, `prod` |
+| `Environment` | `@env:$Environment` | `$Environment` (`env:<value>`) | `dev` (default), `qa`, `uat`, `prod` |
 | `Correlation-ID` | `@correlation_id:<value>` | — | one run; used by the "Every line of one run" widget only |
 
 ## Assumptions to verify

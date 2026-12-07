@@ -122,7 +122,7 @@ def timeseries(title, queries, formulas, display="bars", width=6, height=3, depl
                requests=[{"response_format": "timeseries", "queries": queries, "formulas": formulas,
                           "display_type": display, "style": {"palette": "dog_classic"}}])
     if deploy_events:
-        d["events"] = [{"q": "tags:deployment env:$Environment.value"}]
+        d["events"] = [{"q": "tags:deployment $Environment"}]
     return w(d, width, height)
 
 
@@ -209,7 +209,7 @@ def file_activity():
         stream("Run outcome per step (start / complete / fail)",
                "@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)", RUN_COLS),
         stream("Every line of one run (set the Correlation-ID variable)",
-               "$Correlation-ID @env:$Environment.value -@event_name:OPERATION_COMPLETED",
+               "$Correlation-ID @env:$Environment -@event_name:OPERATION_COMPLETED",
                ["@component", "@event_name", "status", "@operation", "@error_code", "@error_type"], scope=False),
         timeseries("End-to-end pipeline duration (avg, minutes)",
                    [met_query("q1", CONS, "pipeline.duration", "avg", by=["operation"], count=False)],
@@ -500,7 +500,7 @@ def monitors():
 def build_pipeline(label):
     global LABEL, WF, LOG_SCOPE, MET_SCOPE
     LABEL, WF = label, WORKFLOWS[label]
-    LOG_SCOPE = f"@env:$Environment.value @workflow:{WF}"
+    LOG_SCOPE = f"@env:$Environment @workflow:{WF}"
     MET_SCOPE = f"$Environment,workflow:{WF}"
     return dashboard(), monitors()
 
