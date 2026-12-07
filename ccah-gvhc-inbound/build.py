@@ -6,7 +6,7 @@ Edit this file, not the generated JSON, then run:  python3 ccah-gvhc-inbound/bui
 
 Signal names come from catalog.json (the observability FTR) and from what Datadog showed:
   logs:    env (tag), @workflow, @member_type, @component, @event_name, @operation,
-           @error_code, @error_type, @correlation_id, status (log level)
+           @error_code, @error_type, trace_id, status (log level)
   metrics: ecm.<component>.<name>, tagged env / workflow / member_type / operation
 """
 import json
@@ -161,7 +161,9 @@ def group(title, color, widgets):
 
 
 FILE_NAME = "@attributes.log_filename"  # file name on download FILE_PROCESSED logs
-RUN_COLS = ["@member_type", "@component", "@event_name", "status", "@error_code", "@correlation_id"]
+# One pipeline run = one trace (FTR Section 3), so the trace ID identifies a run.
+RUN_ID = "trace_id"
+RUN_COLS = ["@member_type", "@component", "@event_name", "status", "@error_code", RUN_ID]
 
 
 def ev(comp, events, extra=""):
@@ -180,23 +182,23 @@ def feed_overview():
         [log_query("q1", received, "cardinality", FILE_NAME)], "q1", RED_IF_NONE, width=6))
     items.append(query_value(
         "Pipeline runs failed",
-        [log_query("q1", "@event_name:JOB_FAILED", "cardinality", "@correlation_id")], "q1", RED_IF_ANY, width=6))
+        [log_query("q1", "@event_name:JOB_FAILED", "cardinality", RUN_ID)], "q1", RED_IF_ANY, width=6))
     status_queries = [
         log_query("received", received, "cardinality", FILE_NAME, group_by=["@member_type"]),
         log_query("failed", "@event_name:FILE_FAILED", group_by=["@member_type"]),
         log_query("skipped", "@event_name:FILE_SKIPPED", group_by=["@member_type"]),
-        log_query("runs_failed", "@event_name:JOB_FAILED", "cardinality", "@correlation_id",
+        log_query("runs_failed", "@event_name:JOB_FAILED", "cardinality", RUN_ID,
                   group_by=["@member_type"]),
     ]
     status_formulas = [f("received", "Received"), f("failed", "File failed"), f("skipped", "Skipped"),
                        f("runs_failed", "Runs failed")]
     items.append(table("Files by status per feed", status_queries, status_formulas, width=12))
     items.append(stream("Last files received (newest first)", received,
-                        [FILE_NAME, "@member_type", "@correlation_id", "version"], height=3))
+                        [FILE_NAME, "@member_type", RUN_ID, "version"], height=3))
     items.append(note(
         "**Feed** = this pipeline's workflow, split by `member_type` where the run carries it. "
         "**Received** = distinct file names (`@attributes.log_filename`) on download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any "
-        "step. **Runs failed** = distinct `correlation_id` with a `JOB_FAILED`. Runs started outside the state machines "
+        "step. **Runs failed** = distinct `trace_id` with a `JOB_FAILED`. Runs started outside the state machines "
         "have no `member_type` (shown as N/A)."))
     return group("Feed Overview", "vivid_blue", items)
 
@@ -205,11 +207,11 @@ def file_activity():
     file_events = ["FILE_PROCESSED", "FILE_FAILED", "FILE_SKIPPED", "FILE_ARCHIVED"]
     return group("File Activity", "vivid_purple", [
         stream("Recent files: download step", ev(DL, file_events),
-               [FILE_NAME, "@member_type", "@event_name", "status", "@error_code", "@correlation_id", "version"]),
+               [FILE_NAME, "@member_type", "@event_name", "status", "@error_code", RUN_ID, "version"]),
         stream("Run outcome per step (start / complete / fail)",
                "@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)", RUN_COLS),
-        stream("Every line of one run (set the Correlation-ID variable)",
-               "$Correlation-ID $Environment -@event_name:OPERATION_COMPLETED",
+        stream("Every line of one run (set the Trace-ID variable)",
+               "$Trace-ID $Environment -@event_name:OPERATION_COMPLETED",
                ["@component", "@event_name", "status", "@operation", "@error_code", "@error_type"], scope=False),
         timeseries("End-to-end pipeline duration (avg, minutes)",
                    [met_query("q1", CONS, "pipeline.duration", "avg", by=["operation"], count=False)],
@@ -287,7 +289,7 @@ def data_quality():
               [f("q1", "Lines")], width=12),
         stream("Validation findings and rejected files",
                f"({rtn_warn}) OR ({file_level})", ["@member_type", "@component", "@event_name", "status", "@error_code",
-                                                   "@correlation_id"]),
+                                                   RUN_ID]),
     ])
 
 
@@ -329,20 +331,20 @@ def exceptions():
                     [log_query("q1", "@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING)")],
                     "q1", YELLOW_IF_ANY),
         query_value("Runs with no consolidator result (approx.)",
-                    [log_query("a", ev(DL, "FILE_PROCESSED"), "cardinality", "@correlation_id"),
-                     log_query("b", ev(CONS, "JOB_STARTED"), "cardinality", "@correlation_id")],
+                    [log_query("a", ev(DL, "FILE_PROCESSED"), "cardinality", RUN_ID),
+                     log_query("b", ev(CONS, "JOB_STARTED"), "cardinality", RUN_ID)],
                     "a - b", YELLOW_IF_ANY),
         query_value("Members parked in TMPI",
                     [log_query("q1", "@error_code:(ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)")], "q1",
                     YELLOW_IF_ANY),
-        query_value("Runs failed", [log_query("q1", "@event_name:JOB_FAILED", "cardinality", "@correlation_id")],
+        query_value("Runs failed", [log_query("q1", "@event_name:JOB_FAILED", "cardinality", RUN_ID)],
                     "q1", RED_IF_ANY),
         stream("Exceptions that need action",
                "@event_name:(FILE_SKIPPED OR JOB_FAILED OR FILE_FAILED) OR @error_code:(DUPLICATE_CIN_RECORDS OR "
                "DUPLICATE_TRANSFER_ID OR NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR "
                "ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)", RUN_COLS),
         note("**Runs with no consolidator result** = runs whose download step received a file minus runs "
-             "the consolidator started (distinct `correlation_id`). Runs still in progress and download runs started "
+             "the consolidator started (distinct `trace_id`). Runs still in progress and download runs started "
              "outside the state machines also count, so treat it as a pointer, not an exact number."),
     ])
 
@@ -436,7 +438,7 @@ def dashboard():
         "template_variables": [
             {"name": "Environment", "prefix": "env", "available_values": ["dev", "qa", "uat", "prod"],
              "data_source_mappings": {"metrics": "env"}, "default": ENV_DEFAULT},
-            {"name": "Correlation-ID", "prefix": "@correlation_id", "available_values": [], "default": "*"},
+            {"name": "Trace-ID", "prefix": RUN_ID, "available_values": [], "default": "*"},
         ],
         "widgets": [feed_overview(), file_activity(), record_counts(), data_quality(), storage(), exceptions(),
                     pipeline_health(), deployments(), alerts()],

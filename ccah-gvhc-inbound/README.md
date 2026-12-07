@@ -21,7 +21,7 @@ against what Datadog showed in dev.
 2. **Dashboards.** For each of `dashboard-ccah.json` and `dashboard-gvhc.json`: Dashboards → New Dashboard → ⚙ →
    Import dashboard JSON → paste the file.
 3. **Facets.** Log widgets group by `@workflow`, `@member_type`, `@component`, `@event_name`, `@operation`,
-   `@error_code`, `@error_type` and `@correlation_id`. The operation-time table also needs `@duration_ms` as a
+   `@error_code` and `@error_type`; runs are counted by `trace_id`. The operation-time table also needs `@duration_ms` as a
    **measure** (numeric facet). Create any that are missing from a log's side panel (⚙ → Create facet).
 
 ## Template variables
@@ -31,7 +31,7 @@ The workflow is fixed in every widget: `@workflow:<workflow>` on logs, `workflow
 | Variable | Logs | Metrics | Values |
 |---|---|---|---|
 | `Environment` | `$Environment` (`env:<value>`) | `$Environment` (`env:<value>`) | `dev` (default), `qa`, `uat`, `prod` |
-| `Correlation-ID` | `@correlation_id:<value>` | — | one run; used by the "Every line of one run" widget only |
+| `Trace-ID` | `trace_id:<value>` | — | one run (one trace); used by the "Every line of one run" widget only |
 
 ## Assumptions to verify
 
@@ -43,7 +43,7 @@ The workflow is fixed in every widget: `@workflow:<workflow>` on logs, `workflow
 - **Feed** = workflow, split by `member_type`. Most dev logs have no `member_type` (runs started outside the
   state machines), so those rows show N/A.
 - **File status** comes from step events: Received = download `FILE_PROCESSED`, File failed = `FILE_FAILED`,
-  Skipped = `FILE_SKIPPED`, Run failed = a `JOB_FAILED` for the run's `correlation_id`. The consolidator logs no
+  Skipped = `FILE_SKIPPED`, Run failed = a `JOB_FAILED` for the run's `trace_id`. The consolidator logs no
   success event.
 - **Record counts are per run** (metric totals), not per file: per-file row-count fields are not confirmed.
 - **Storage:** Saved to S3 = other-documents `FILE_TRANSFER`; Copied to HealthCloud = `salesforce.route` lines.

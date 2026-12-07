@@ -24,8 +24,8 @@
       "default": "dev"
     },
     {
-      "name": "Correlation-ID",
-      "prefix": "@correlation_id",
+      "name": "Trace-ID",
+      "prefix": "trace_id",
       "available_values": [],
       "default": "*"
     }
@@ -118,7 +118,7 @@
                       ],
                       "compute": {
                         "aggregation": "cardinality",
-                        "metric": "@correlation_id"
+                        "metric": "trace_id"
                       },
                       "storage": "hot",
                       "group_by": []
@@ -246,7 +246,7 @@
                       ],
                       "compute": {
                         "aggregation": "cardinality",
-                        "metric": "@correlation_id"
+                        "metric": "trace_id"
                       },
                       "storage": "hot",
                       "group_by": [
@@ -256,7 +256,7 @@
                           "sort": {
                             "aggregation": "cardinality",
                             "order": "desc",
-                            "metric": "@correlation_id"
+                            "metric": "trace_id"
                           }
                         }
                       ]
@@ -319,7 +319,7 @@
                       "width": "auto"
                     },
                     {
-                      "field": "@correlation_id",
+                      "field": "trace_id",
                       "width": "auto"
                     },
                     {
@@ -340,7 +340,7 @@
           {
             "definition": {
               "type": "note",
-              "content": "**Feed** = this pipeline's workflow, split by `member_type` where the run carries it. **Received** = distinct file names (`@attributes.log_filename`) on download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any step. **Runs failed** = distinct `correlation_id` with a `JOB_FAILED`. Runs started outside the state machines have no `member_type` (shown as N/A).",
+              "content": "**Feed** = this pipeline's workflow, split by `member_type` where the run carries it. **Received** = distinct file names (`@attributes.log_filename`) on download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any step. **Runs failed** = distinct `trace_id` with a `JOB_FAILED`. Runs started outside the state machines have no `member_type` (shown as N/A).",
               "background_color": "gray",
               "font_size": "14",
               "text_align": "left",
@@ -407,7 +407,7 @@
                       "width": "auto"
                     },
                     {
-                      "field": "@correlation_id",
+                      "field": "trace_id",
                       "width": "auto"
                     },
                     {
@@ -466,7 +466,7 @@
                       "width": "auto"
                     },
                     {
-                      "field": "@correlation_id",
+                      "field": "trace_id",
                       "width": "auto"
                     }
                   ]
@@ -482,7 +482,7 @@
           },
           {
             "definition": {
-              "title": "Every line of one run (set the Correlation-ID variable)",
+              "title": "Every line of one run (set the Trace-ID variable)",
               "title_size": "16",
               "title_align": "left",
               "type": "list_stream",
@@ -491,7 +491,7 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "$Correlation-ID $Environment -@event_name:OPERATION_COMPLETED",
+                    "query_string": "$Trace-ID $Environment -@event_name:OPERATION_COMPLETED",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -1427,7 +1427,7 @@
                       "width": "auto"
                     },
                     {
-                      "field": "@correlation_id",
+                      "field": "trace_id",
                       "width": "auto"
                     }
                   ]
@@ -2013,7 +2013,7 @@
                       ],
                       "compute": {
                         "aggregation": "cardinality",
-                        "metric": "@correlation_id"
+                        "metric": "trace_id"
                       },
                       "storage": "hot",
                       "group_by": []
@@ -2029,7 +2029,7 @@
                       ],
                       "compute": {
                         "aggregation": "cardinality",
-                        "metric": "@correlation_id"
+                        "metric": "trace_id"
                       },
                       "storage": "hot",
                       "group_by": []
@@ -2140,7 +2140,7 @@
                       ],
                       "compute": {
                         "aggregation": "cardinality",
-                        "metric": "@correlation_id"
+                        "metric": "trace_id"
                       },
                       "storage": "hot",
                       "group_by": []
@@ -2214,7 +2214,7 @@
                       "width": "auto"
                     },
                     {
-                      "field": "@correlation_id",
+                      "field": "trace_id",
                       "width": "auto"
                     }
                   ]
@@ -2231,7 +2231,7 @@
           {
             "definition": {
               "type": "note",
-              "content": "**Runs with no consolidator result** = runs whose download step received a file minus runs the consolidator started (distinct `correlation_id`). Runs still in progress and download runs started outside the state machines also count, so treat it as a pointer, not an exact number.",
+              "content": "**Runs with no consolidator result** = runs whose download step received a file minus runs the consolidator started (distinct `trace_id`). Runs still in progress and download runs started outside the state machines also count, so treat it as a pointer, not an exact number.",
               "background_color": "gray",
               "font_size": "14",
               "text_align": "left",
