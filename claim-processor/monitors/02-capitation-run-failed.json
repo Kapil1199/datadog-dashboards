@@ -1,0 +1,23 @@
+{
+  "name": "[Dev][Claims][Capitation] Run failed at stage {{stage.name}}",
+  "type": "query alert",
+  "query": "sum(last_1h):sum:ecm.cmd_claim_processor_glue_job.failures{env:dev,service:claim-generator,pipeline:capitation} by {stage}.as_count() > 0",
+  "message": "Capitation run failed at stage {{stage.name}}. Open the RUN_FAILED log on the dashboard (Pipeline Health) for the trace and error type.\n\n__NOTIFY__",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "team:incident-response",
+    "pipeline:capitation",
+    "check:job-failure"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "require_full_window": false
+  }
+}

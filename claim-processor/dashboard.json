@@ -1,0 +1,3101 @@
+{
+ "title": "Claim Processor — Capitation & Outreach",
+ "description": "cmd-claim-processor Glue job: daily runs vs the 12:30 AM PT schedule, files generated vs placed, payables per payer contract, processing time, failures by component, Jenkins deployments and open alerts. Rebill worksheets included. No member data.",
+ "template_variables": [
+  {
+   "name": "Environment",
+   "prefix": "env",
+   "available_values": [
+    "dev",
+    "qa",
+    "uat",
+    "prod"
+   ],
+   "default": "dev"
+  },
+  {
+   "name": "Pipeline",
+   "prefix": "pipeline",
+   "available_values": [
+    "capitation",
+    "outreach",
+    "rebill"
+   ],
+   "default": "*"
+  },
+  {
+   "name": "Payer",
+   "prefix": "payer",
+   "available_values": [],
+   "default": "*"
+  },
+  {
+   "name": "Contract",
+   "prefix": "contract",
+   "available_values": [],
+   "default": "*"
+  },
+  {
+   "name": "Payer-Contract",
+   "prefix": "payer_contract",
+   "available_values": [],
+   "default": "*"
+  },
+  {
+   "name": "Version",
+   "prefix": "version",
+   "available_values": [],
+   "default": "*"
+  },
+  {
+   "name": "Run-ID",
+   "prefix": "trace_id",
+   "available_values": [],
+   "default": "*"
+  }
+ ],
+ "layout_type": "ordered",
+ "notify_list": [],
+ "reflow_type": "fixed",
+ "pause_auto_refresh": false,
+ "widgets": [
+  {
+   "definition": {
+    "title": "Run Overview",
+    "background_color": "vivid_blue",
+    "show_title": true,
+    "type": "group",
+    "layout_type": "ordered",
+    "widgets": [
+     {
+      "definition": {
+       "type": "note",
+       "content": "**Schedule:** Capitation and Outreach start daily at **12:30 AM Pacific Time**. Rebill starts when a worksheet is uploaded, so it has no schedule or missed-run check. A run's ID is its trace ID. Set the **Run-ID** filter to one ID to see a single run in every section that shows logs. The bar charts below count runs per UTC day, so pick a range of 2 weeks or more.",
+       "background_color": "blue",
+       "font_size": "14",
+       "text_align": "left",
+       "vertical_align": "top",
+       "show_tick": false,
+       "has_padding": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "width": 12,
+       "height": 1
+      }
+     },
+     {
+      "definition": {
+       "title": "Runs completed",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_value",
+       "precision": 0,
+       "autoscale": true,
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,$Pipeline,status:completed,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_green"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 1,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Completed with errors",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_value",
+       "precision": 0,
+       "autoscale": true,
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,$Pipeline,status:completed_with_errors,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_yellow"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 3,
+       "y": 1,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Failed runs",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_value",
+       "precision": 0,
+       "autoscale": true,
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,$Pipeline,status:failed,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 1,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Missed-run checks (1:30 AM PT)",
+       "type": "manage_status",
+       "display_format": "countsAndList",
+       "color_preference": "text",
+       "hide_zero_counts": true,
+       "show_status": true,
+       "last_triggered_format": "relative",
+       "query": "tag:\"workflow:claim-processing\" tag:\"check:daily-run\"",
+       "sort": "status,asc",
+       "count": 50,
+       "start": 0,
+       "summary_type": "monitors",
+       "show_priority": true,
+       "show_last_triggered": true,
+       "show_investigation": false
+      },
+      "layout": {
+       "x": 9,
+       "y": 1,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Capitation — runs per day (red bar = no run that day)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "timeseries",
+       "show_legend": true,
+       "legend_layout": "auto",
+       "legend_columns": [
+        "avg",
+        "max",
+        "sum",
+        "value"
+       ],
+       "requests": [
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,pipeline:capitation,service:claim-generator}.as_count().rollup(sum, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "default_zero(q1)",
+           "alias": "Runs"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "green",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        },
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,pipeline:capitation,service:claim-generator}.as_count().rollup(sum, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "clamp_min(1 - default_zero(q1), 0)",
+           "alias": "Missed run"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "red",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        }
+       ],
+       "markers": [
+        {
+         "value": "y = 1",
+         "display_type": "info dashed",
+         "label": "1 run expected"
+        }
+       ],
+       "events": [
+        {
+         "q": "source:jenkins service:claim-generator $Environment"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 3,
+       "width": 6,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Outreach — runs per day (red bar = no run that day)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "timeseries",
+       "show_legend": true,
+       "legend_layout": "auto",
+       "legend_columns": [
+        "avg",
+        "max",
+        "sum",
+        "value"
+       ],
+       "requests": [
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,pipeline:outreach,service:claim-generator}.as_count().rollup(sum, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "default_zero(q1)",
+           "alias": "Runs"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "green",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        },
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,pipeline:outreach,service:claim-generator}.as_count().rollup(sum, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "clamp_min(1 - default_zero(q1), 0)",
+           "alias": "Missed run"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "red",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        }
+       ],
+       "markers": [
+        {
+         "value": "y = 1",
+         "display_type": "info dashed",
+         "label": "1 run expected"
+        }
+       ],
+       "events": [
+        {
+         "q": "source:jenkins service:claim-generator $Environment"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 3,
+       "width": 6,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Runs: ID, pipeline, status, version and duration (one row per run)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "logs",
+           "name": "q1",
+           "search": {
+            "query": "@event.name:RUN_COMPLETED @workflow:claim-processing service:claim-generator $Environment @attributes.pipeline:$Pipeline.value trace_id:$Run-ID.value version:$Version.value"
+           },
+           "indexes": [
+            "*"
+           ],
+           "compute": {
+            "aggregation": "max",
+            "metric": "@attributes.duration_ms"
+           },
+           "storage": "hot",
+           "group_by": [
+            {
+             "facet": "trace_id",
+             "limit": 500,
+             "sort": {
+              "aggregation": "max",
+              "order": "desc",
+              "metric": "@attributes.duration_ms"
+             }
+            },
+            {
+             "facet": "@attributes.pipeline",
+             "limit": 500,
+             "sort": {
+              "aggregation": "max",
+              "order": "desc",
+              "metric": "@attributes.duration_ms"
+             }
+            },
+            {
+             "facet": "@attributes.status",
+             "limit": 500,
+             "sort": {
+              "aggregation": "max",
+              "order": "desc",
+              "metric": "@attributes.duration_ms"
+             }
+            },
+            {
+             "facet": "version",
+             "limit": 500,
+             "sort": {
+              "aggregation": "max",
+              "order": "desc",
+              "metric": "@attributes.duration_ms"
+             }
+            }
+           ]
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1 / 60000",
+           "alias": "Duration (min)"
+          }
+         ]
+        }
+       ],
+       "custom_links": [
+        {
+         "label": "View run trace",
+         "link": "https://app.datadoghq.com/apm/trace/{{trace_id.value}}"
+        },
+        {
+         "label": "View run logs",
+         "link": "https://app.datadoghq.com/logs?query=trace_id%3A{{trace_id.value}}"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 6,
+       "width": 12,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "title": "Run timeline: scheduled vs actual start, end, status (RUN_STARTED = actual start, RUN_COMPLETED / RUN_FAILED = end)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "list_stream",
+       "requests": [
+        {
+         "response_format": "event_list",
+         "query": {
+          "data_source": "logs_stream",
+          "query_string": "@event.name:(RUN_STARTED OR RUN_COMPLETED OR RUN_FAILED) @workflow:claim-processing service:claim-generator $Environment @attributes.pipeline:$Pipeline.value trace_id:$Run-ID.value version:$Version.value",
+          "indexes": [],
+          "storage": "hot",
+          "sort": {
+           "column": "timestamp",
+           "order": "desc"
+          }
+         },
+         "columns": [
+          {
+           "field": "timestamp",
+           "width": "auto"
+          },
+          {
+           "field": "@event.name",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.pipeline",
+           "width": "auto"
+          },
+          {
+           "field": "trace_id",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.scheduled_start",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.status",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.duration_ms",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.failed_stage",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.trigger",
+           "width": "auto"
+          },
+          {
+           "field": "version",
+           "width": "auto"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 10,
+       "width": 12,
+       "height": 5
+      }
+     }
+    ]
+   },
+   "layout": {
+    "x": 0,
+    "y": 0,
+    "width": 12,
+    "height": 16
+   }
+  },
+  {
+   "definition": {
+    "title": "Files",
+    "background_color": "purple",
+    "show_title": true,
+    "type": "group",
+    "layout_type": "ordered",
+    "widgets": [
+     {
+      "definition": {
+       "title": "Files generated",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_value",
+       "precision": 0,
+       "autoscale": true,
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.generated{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Files placed in bucket",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_value",
+       "precision": 0,
+       "autoscale": true,
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.placed{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Files missing from bucket",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_value",
+       "precision": 0,
+       "autoscale": true,
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.missing{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Files that could not be written",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_value",
+       "precision": 0,
+       "autoscale": true,
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files_errors{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Files generated vs placed per payer contract (Not placed ≠ 0 is a mismatch, shown red)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.generated{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline,flow,payer,contract}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q2",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.placed{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline,flow,payer,contract}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q3",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.missing{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline,flow,payer,contract}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q4",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files_errors{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline,flow,payer,contract}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "default_zero(q1)",
+           "alias": "Generated"
+          },
+          {
+           "formula": "default_zero(q2)",
+           "alias": "Placed"
+          },
+          {
+           "formula": "default_zero(q1) - default_zero(q2)",
+           "alias": "Not placed (mismatch)",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            },
+            {
+             "comparator": "<",
+             "value": 0,
+             "palette": "white_on_red"
+            },
+            {
+             "comparator": "=",
+             "value": 0,
+             "palette": "white_on_green"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q3)",
+           "alias": "Missing after upload",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q4)",
+           "alias": "Write errors",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "width": 12,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "title": "Files generated vs placed per day",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "timeseries",
+       "show_legend": true,
+       "legend_layout": "auto",
+       "legend_columns": [
+        "avg",
+        "max",
+        "sum",
+        "value"
+       ],
+       "requests": [
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.generated{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline}.as_count().rollup(sum, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "alias": "Generated"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "cool",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        },
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.placed{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline}.as_count().rollup(sum, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "alias": "Placed"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "green",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        },
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.missing{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline}.as_count().rollup(sum, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "alias": "Missing"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "red",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        }
+       ],
+       "events": [
+        {
+         "q": "source:jenkins service:claim-generator $Environment"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 6,
+       "width": 6,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Files missing from the bucket after upload (counts only)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "list_stream",
+       "requests": [
+        {
+         "response_format": "event_list",
+         "query": {
+          "data_source": "logs_stream",
+          "query_string": "@event.name:FILES_MISSING @workflow:claim-processing service:claim-generator $Environment @attributes.pipeline:$Pipeline.value trace_id:$Run-ID.value",
+          "indexes": [],
+          "storage": "hot",
+          "sort": {
+           "column": "timestamp",
+           "order": "desc"
+          }
+         },
+         "columns": [
+          {
+           "field": "timestamp",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.pipeline",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.folder",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.files_missing",
+           "width": "auto"
+          },
+          {
+           "field": "trace_id",
+           "width": "auto"
+          },
+          {
+           "field": "version",
+           "width": "auto"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 6,
+       "width": 6,
+       "height": 3
+      }
+     }
+    ]
+   },
+   "layout": {
+    "x": 0,
+    "y": 16,
+    "width": 12,
+    "height": 10
+   }
+  },
+  {
+   "definition": {
+    "title": "Payables",
+    "background_color": "green",
+    "show_title": true,
+    "type": "group",
+    "layout_type": "ordered",
+    "widgets": [
+     {
+      "definition": {
+       "type": "note",
+       "content": "A payer with no payables is sent as **0 with contract = NONE**, so it appears in these tables as 0. Per-run counts come from the PAYER_COUNTS log (one per payer and flow per run, zero rows included).",
+       "background_color": "green",
+       "font_size": "14",
+       "text_align": "left",
+       "vertical_align": "top",
+       "show_tick": false,
+       "has_padding": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "width": 12,
+       "height": 1
+      }
+     },
+     {
+      "definition": {
+       "title": "Payables per payer contract, per run",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "logs",
+           "name": "q1",
+           "search": {
+            "query": "@event.name:PAYER_COUNTS @workflow:claim-processing service:claim-generator $Environment @attributes.pipeline:$Pipeline.value @attributes.payer:$Payer.value @attributes.contract:$Contract.value trace_id:$Run-ID.value"
+           },
+           "indexes": [
+            "*"
+           ],
+           "compute": {
+            "aggregation": "sum",
+            "metric": "@attributes.payables_generated"
+           },
+           "storage": "hot",
+           "group_by": [
+            {
+             "facet": "trace_id",
+             "limit": 500,
+             "sort": {
+              "aggregation": "sum",
+              "order": "desc",
+              "metric": "@attributes.payables_generated"
+             }
+            },
+            {
+             "facet": "@attributes.pipeline",
+             "limit": 500,
+             "sort": {
+              "aggregation": "sum",
+              "order": "desc",
+              "metric": "@attributes.payables_generated"
+             }
+            },
+            {
+             "facet": "@attributes.payer",
+             "limit": 500,
+             "sort": {
+              "aggregation": "sum",
+              "order": "desc",
+              "metric": "@attributes.payables_generated"
+             }
+            },
+            {
+             "facet": "@attributes.contract",
+             "limit": 500,
+             "sort": {
+              "aggregation": "sum",
+              "order": "desc",
+              "metric": "@attributes.payables_generated"
+             }
+            }
+           ]
+          },
+          {
+           "data_source": "logs",
+           "name": "q2",
+           "search": {
+            "query": "@event.name:PAYER_COUNTS @workflow:claim-processing service:claim-generator $Environment @attributes.pipeline:$Pipeline.value @attributes.payer:$Payer.value @attributes.contract:$Contract.value trace_id:$Run-ID.value"
+           },
+           "indexes": [
+            "*"
+           ],
+           "compute": {
+            "aggregation": "sum",
+            "metric": "@attributes.files_generated"
+           },
+           "storage": "hot",
+           "group_by": [
+            {
+             "facet": "trace_id",
+             "limit": 500,
+             "sort": {
+              "aggregation": "sum",
+              "order": "desc",
+              "metric": "@attributes.files_generated"
+             }
+            },
+            {
+             "facet": "@attributes.pipeline",
+             "limit": 500,
+             "sort": {
+              "aggregation": "sum",
+              "order": "desc",
+              "metric": "@attributes.files_generated"
+             }
+            },
+            {
+             "facet": "@attributes.payer",
+             "limit": 500,
+             "sort": {
+              "aggregation": "sum",
+              "order": "desc",
+              "metric": "@attributes.files_generated"
+             }
+            },
+            {
+             "facet": "@attributes.contract",
+             "limit": 500,
+             "sort": {
+              "aggregation": "sum",
+              "order": "desc",
+              "metric": "@attributes.files_generated"
+             }
+            }
+           ]
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "default_zero(q1)",
+           "alias": "Payables generated"
+          },
+          {
+           "formula": "default_zero(q2)",
+           "alias": "Files generated"
+          }
+         ]
+        }
+       ],
+       "custom_links": [
+        {
+         "label": "View run trace",
+         "link": "https://app.datadoghq.com/apm/trace/{{trace_id.value}}"
+        },
+        {
+         "label": "View run logs",
+         "link": "https://app.datadoghq.com/logs?query=trace_id%3A{{trace_id.value}}"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 1,
+       "width": 12,
+       "height": 5
+      }
+     },
+     {
+      "definition": {
+       "title": "Payables per payer contract (selected range)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.payables.generated{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline,flow,payer,contract}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q2",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.claims.nonpayable{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline,flow,payer,contract}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q3",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.claims.aggregated{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline,flow,payer,contract}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q4",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.records.skipped{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline,flow,payer,contract}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "default_zero(q1)",
+           "alias": "Payables generated"
+          },
+          {
+           "formula": "default_zero(q2)",
+           "alias": "Non-payable (price 0)"
+          },
+          {
+           "formula": "default_zero(q3)",
+           "alias": "Aggregated into a claim group"
+          },
+          {
+           "formula": "default_zero(q4)",
+           "alias": "Records skipped"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 6,
+       "width": 7,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "title": "Payables per day by payer contract",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "timeseries",
+       "show_legend": true,
+       "legend_layout": "auto",
+       "legend_columns": [
+        "avg",
+        "max",
+        "sum",
+        "value"
+       ],
+       "requests": [
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.payables.generated{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {payer,contract}.as_count().rollup(sum, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "alias": "Payables"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "dog_classic",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        }
+       ],
+       "events": [
+        {
+         "q": "source:jenkins service:claim-generator $Environment"
+        }
+       ]
+      },
+      "layout": {
+       "x": 7,
+       "y": 6,
+       "width": 5,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "title": "Records read from Salesforce vs failed",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.records.received{$Environment,$Pipeline,service:claim-generator} by {pipeline,source}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q2",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.records.failed{$Environment,$Pipeline,service:claim-generator} by {pipeline,kind}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "default_zero(q1)",
+           "alias": "Received"
+          },
+          {
+           "formula": "default_zero(q2)",
+           "alias": "Failed",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 10,
+       "width": 6,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Records skipped by reason",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.records.skipped{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline,payer,contract,reason}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "alias": "Skipped"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 10,
+       "width": 6,
+       "height": 3
+      }
+     }
+    ]
+   },
+   "layout": {
+    "x": 0,
+    "y": 26,
+    "width": 12,
+    "height": 14
+   }
+  },
+  {
+   "definition": {
+    "title": "Processing Time",
+    "background_color": "vivid_orange",
+    "show_title": true,
+    "type": "group",
+    "layout_type": "ordered",
+    "widgets": [
+     {
+      "definition": {
+       "title": "Run duration per day (minutes, longest run)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "timeseries",
+       "show_legend": true,
+       "legend_layout": "auto",
+       "legend_columns": [
+        "avg",
+        "max",
+        "sum",
+        "value"
+       ],
+       "requests": [
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "max:ecm.cmd_claim_processor_glue_job.duration{$Environment,$Pipeline,service:claim-generator} by {pipeline}.rollup(max, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1 / 60000",
+           "alias": "Run duration (min)"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "dog_classic",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        }
+       ],
+       "events": [
+        {
+         "q": "source:jenkins service:claim-generator $Environment"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "width": 6,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Stage duration per day (minutes, stacked)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "timeseries",
+       "show_legend": true,
+       "legend_layout": "auto",
+       "legend_columns": [
+        "avg",
+        "max",
+        "sum",
+        "value"
+       ],
+       "requests": [
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "max:ecm.cmd_claim_processor_glue_job.processing.duration{$Environment,$Pipeline,service:claim-generator} by {stage}.rollup(max, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1 / 60000",
+           "alias": "Stage (min)"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "dog_classic",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        }
+       ],
+       "events": [
+        {
+         "q": "source:jenkins service:claim-generator $Environment"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "width": 6,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Stage duration per run (minutes)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "avg:ecm.cmd_claim_processor_glue_job.processing.duration{$Environment,$Pipeline,service:claim-generator} by {pipeline,stage,outcome}",
+           "aggregator": "avg"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q2",
+           "query": "max:ecm.cmd_claim_processor_glue_job.processing.duration{$Environment,$Pipeline,service:claim-generator} by {pipeline,stage,outcome}",
+           "aggregator": "max"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q3",
+           "query": "p95:ecm.cmd_claim_processor_glue_job.processing.duration{$Environment,$Pipeline,service:claim-generator} by {pipeline,stage,outcome}",
+           "aggregator": "max"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1 / 60000",
+           "alias": "Avg"
+          },
+          {
+           "formula": "q3 / 60000",
+           "alias": "p95"
+          },
+          {
+           "formula": "q2 / 60000",
+           "alias": "Max"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 3,
+       "width": 6,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "title": "Run duration per run (minutes)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "logs",
+           "name": "q1",
+           "search": {
+            "query": "@event.name:RUN_COMPLETED @workflow:claim-processing service:claim-generator $Environment @attributes.pipeline:$Pipeline.value trace_id:$Run-ID.value"
+           },
+           "indexes": [
+            "*"
+           ],
+           "compute": {
+            "aggregation": "max",
+            "metric": "@attributes.duration_ms"
+           },
+           "storage": "hot",
+           "group_by": [
+            {
+             "facet": "trace_id",
+             "limit": 500,
+             "sort": {
+              "aggregation": "max",
+              "order": "desc",
+              "metric": "@attributes.duration_ms"
+             }
+            },
+            {
+             "facet": "@attributes.pipeline",
+             "limit": 500,
+             "sort": {
+              "aggregation": "max",
+              "order": "desc",
+              "metric": "@attributes.duration_ms"
+             }
+            },
+            {
+             "facet": "version",
+             "limit": 500,
+             "sort": {
+              "aggregation": "max",
+              "order": "desc",
+              "metric": "@attributes.duration_ms"
+             }
+            }
+           ]
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1 / 60000",
+           "alias": "Duration (min)"
+          }
+         ]
+        }
+       ],
+       "custom_links": [
+        {
+         "label": "View run trace",
+         "link": "https://app.datadoghq.com/apm/trace/{{trace_id.value}}"
+        },
+        {
+         "label": "View run logs",
+         "link": "https://app.datadoghq.com/logs?query=trace_id%3A{{trace_id.value}}"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 3,
+       "width": 6,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "title": "External call time, p95 (ms)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "timeseries",
+       "show_legend": true,
+       "legend_layout": "auto",
+       "legend_columns": [
+        "avg",
+        "max",
+        "sum",
+        "value"
+       ],
+       "requests": [
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "p95:ecm.cmd_claim_processor_glue_job.salesforce_query_duration{$Environment,$Pipeline,service:claim-generator}",
+           "aggregator": "max"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q2",
+           "query": "p95:ecm.cmd_claim_processor_glue_job.s3_upload_duration{$Environment,$Pipeline,service:claim-generator}",
+           "aggregator": "max"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q3",
+           "query": "p95:ecm.cmd_claim_processor_glue_job.dynamodb_write_duration{$Environment,$Pipeline,service:claim-generator}",
+           "aggregator": "max"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q4",
+           "query": "p95:ecm.cmd_claim_processor_glue_job.dynamodb_query_duration{$Environment,$Pipeline,service:claim-generator}",
+           "aggregator": "max"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "alias": "Salesforce query"
+          },
+          {
+           "formula": "q2",
+           "alias": "S3 upload"
+          },
+          {
+           "formula": "q3",
+           "alias": "DynamoDB write"
+          },
+          {
+           "formula": "q4",
+           "alias": "DynamoDB query"
+          }
+         ],
+         "display_type": "line",
+         "style": {
+          "palette": "dog_classic",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        }
+       ],
+       "events": [
+        {
+         "q": "source:jenkins service:claim-generator $Environment"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 7,
+       "width": 12,
+       "height": 3
+      }
+     }
+    ]
+   },
+   "layout": {
+    "x": 0,
+    "y": 40,
+    "width": 12,
+    "height": 11
+   }
+  },
+  {
+   "definition": {
+    "title": "Pipeline Health",
+    "background_color": "vivid_pink",
+    "show_title": true,
+    "type": "group",
+    "layout_type": "ordered",
+    "widgets": [
+     {
+      "definition": {
+       "title": "Failures by component",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.records.failed{$Environment,$Pipeline,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q2",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files_errors{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q3",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.missing{$Environment,$Pipeline,$Payer,$Contract,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q4",
+           "query": "count:ecm.cmd_claim_processor_glue_job.s3_upload_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q5",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.failures{$Environment,$Pipeline,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "default_zero(q1)",
+           "alias": "Payable generation (records failed)",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q2)",
+           "alias": "File generation (files not written)",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q3) + default_zero(q4)",
+           "alias": "Bucket upload (missing + upload errors)",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q5)",
+           "alias": "Failed runs",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "width": 7,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Failed runs by stage",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.failures{$Environment,$Pipeline,service:claim-generator} by {pipeline,stage}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "alias": "Failed runs",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 7,
+       "y": 0,
+       "width": 5,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Failed runs: stage and error (open a row for its trace and logs)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "list_stream",
+       "requests": [
+        {
+         "response_format": "event_list",
+         "query": {
+          "data_source": "logs_stream",
+          "query_string": "@event.name:RUN_FAILED @workflow:claim-processing service:claim-generator $Environment @attributes.pipeline:$Pipeline.value trace_id:$Run-ID.value",
+          "indexes": [],
+          "storage": "hot",
+          "sort": {
+           "column": "timestamp",
+           "order": "desc"
+          }
+         },
+         "columns": [
+          {
+           "field": "timestamp",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.pipeline",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.failed_stage",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.error_type",
+           "width": "auto"
+          },
+          {
+           "field": "trace_id",
+           "width": "auto"
+          },
+          {
+           "field": "version",
+           "width": "auto"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 3,
+       "width": 12,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Server and database availability: failed calls by dependency",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "count:ecm.cmd_claim_processor_glue_job.salesforce_auth_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q2",
+           "query": "count:ecm.cmd_claim_processor_glue_job.salesforce_query_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q3",
+           "query": "count:ecm.cmd_claim_processor_glue_job.salesforce_update_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q4",
+           "query": "count:ecm.cmd_claim_processor_glue_job.s3_upload_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q5",
+           "query": "count:ecm.cmd_claim_processor_glue_job.s3_read_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q6",
+           "query": "count:ecm.cmd_claim_processor_glue_job.s3_list_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q7",
+           "query": "count:ecm.cmd_claim_processor_glue_job.dynamodb_read_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q8",
+           "query": "count:ecm.cmd_claim_processor_glue_job.dynamodb_write_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q9",
+           "query": "count:ecm.cmd_claim_processor_glue_job.dynamodb_query_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q10",
+           "query": "count:ecm.cmd_claim_processor_glue_job.secrets_read_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q11",
+           "query": "count:ecm.cmd_claim_processor_glue_job.sns_publish_duration{$Environment,$Pipeline,outcome:error,service:claim-generator} by {pipeline}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "default_zero(q1) + default_zero(q2) + default_zero(q3)",
+           "alias": "Salesforce",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q4) + default_zero(q5) + default_zero(q6)",
+           "alias": "S3",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q7) + default_zero(q8) + default_zero(q9)",
+           "alias": "DynamoDB",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q10)",
+           "alias": "Secrets Manager",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q11)",
+           "alias": "SNS",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 6,
+       "width": 7,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Availability alerts",
+       "type": "manage_status",
+       "display_format": "countsAndList",
+       "color_preference": "text",
+       "hide_zero_counts": true,
+       "show_status": true,
+       "last_triggered_format": "relative",
+       "query": "tag:\"workflow:claim-processing\" tag:\"check:availability\"",
+       "sort": "status,asc",
+       "count": 50,
+       "start": 0,
+       "summary_type": "monitors",
+       "show_priority": true,
+       "show_last_triggered": true,
+       "show_investigation": false
+      },
+      "layout": {
+       "x": 7,
+       "y": 6,
+       "width": 5,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Runs by status per day",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "timeseries",
+       "show_legend": true,
+       "legend_layout": "auto",
+       "legend_columns": [
+        "avg",
+        "max",
+        "sum",
+        "value"
+       ],
+       "requests": [
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,$Pipeline,service:claim-generator} by {pipeline,status}.as_count().rollup(sum, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "alias": "Runs"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "dog_classic",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        }
+       ],
+       "events": [
+        {
+         "q": "source:jenkins service:claim-generator $Environment"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 9,
+       "width": 12,
+       "height": 3
+      }
+     }
+    ]
+   },
+   "layout": {
+    "x": 0,
+    "y": 51,
+    "width": 12,
+    "height": 13
+   }
+  },
+  {
+   "definition": {
+    "title": "Deployments",
+    "background_color": "gray",
+    "show_title": true,
+    "type": "group",
+    "layout_type": "ordered",
+    "widgets": [
+     {
+      "definition": {
+       "title": "Deployed version per environment and pipeline (last 24h)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "logs",
+           "name": "q1",
+           "search": {
+            "query": "@event.name:(RUN_STARTED OR FILE_RECEIVED) @workflow:claim-processing service:claim-generator"
+           },
+           "indexes": [
+            "*"
+           ],
+           "compute": {
+            "aggregation": "count"
+           },
+           "storage": "hot",
+           "group_by": [
+            {
+             "facet": "env",
+             "limit": 500,
+             "sort": {
+              "aggregation": "count",
+              "order": "desc"
+             }
+            },
+            {
+             "facet": "@attributes.pipeline",
+             "limit": 500,
+             "sort": {
+              "aggregation": "count",
+              "order": "desc"
+             }
+            },
+            {
+             "facet": "version",
+             "limit": 500,
+             "sort": {
+              "aggregation": "count",
+              "order": "desc"
+             }
+            }
+           ]
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "alias": "Runs started"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "width": 5,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Runs per day by code version (markers = Jenkins deployments)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "timeseries",
+       "show_legend": true,
+       "legend_layout": "auto",
+       "legend_columns": [
+        "avg",
+        "max",
+        "sum",
+        "value"
+       ],
+       "requests": [
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,$Pipeline,service:claim-generator} by {version}.as_count().rollup(sum, 86400)",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "alias": "Runs"
+          }
+         ],
+         "display_type": "bars",
+         "style": {
+          "palette": "dog_classic",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        }
+       ],
+       "events": [
+        {
+         "q": "source:jenkins service:claim-generator $Environment"
+        }
+       ]
+      },
+      "layout": {
+       "x": 5,
+       "y": 0,
+       "width": 7,
+       "height": 3
+      }
+     },
+     {
+      "definition": {
+       "title": "Version used by each run",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "list_stream",
+       "requests": [
+        {
+         "response_format": "event_list",
+         "query": {
+          "data_source": "logs_stream",
+          "query_string": "@event.name:RUN_STARTED @workflow:claim-processing service:claim-generator $Environment @attributes.pipeline:$Pipeline.value trace_id:$Run-ID.value version:$Version.value",
+          "indexes": [],
+          "storage": "hot",
+          "sort": {
+           "column": "timestamp",
+           "order": "desc"
+          }
+         },
+         "columns": [
+          {
+           "field": "timestamp",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.pipeline",
+           "width": "auto"
+          },
+          {
+           "field": "trace_id",
+           "width": "auto"
+          },
+          {
+           "field": "version",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.trigger",
+           "width": "auto"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 3,
+       "width": 5,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "title": "Jenkins deployment history (status, duration, version)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "list_stream",
+       "requests": [
+        {
+         "response_format": "event_list",
+         "query": {
+          "data_source": "ci_pipeline_stream",
+          "query_string": "ci_level:pipeline @ci.provider.name:jenkins @ci.pipeline.name:*claim*processor* $Environment",
+          "indexes": []
+         },
+         "columns": [
+          {
+           "field": "timestamp",
+           "width": "auto"
+          },
+          {
+           "field": "@ci.status",
+           "width": "auto"
+          },
+          {
+           "field": "@duration",
+           "width": "auto"
+          },
+          {
+           "field": "@ci.pipeline.name",
+           "width": "auto"
+          },
+          {
+           "field": "@ci.pipeline.number",
+           "width": "auto"
+          },
+          {
+           "field": "version",
+           "width": "auto"
+          },
+          {
+           "field": "@git.commit.sha",
+           "width": "auto"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 5,
+       "y": 3,
+       "width": 7,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "type": "note",
+       "content": "**Deployment markers** on every timeseries come from Jenkins events (`source:jenkins service:claim-generator`). They need the Datadog Jenkins plugin, with `service:claim-generator`, `env:<env>` and `version:<build>` added as tags on the deploy job. **Deployment history** needs CI Visibility for Jenkins. Runs show the version from the `version` tag (OTel `service.version`).",
+       "background_color": "gray",
+       "font_size": "14",
+       "text_align": "left",
+       "vertical_align": "top",
+       "show_tick": false,
+       "has_padding": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 7,
+       "width": 12,
+       "height": 1
+      }
+     }
+    ]
+   },
+   "layout": {
+    "x": 0,
+    "y": 64,
+    "width": 12,
+    "height": 9
+   }
+  },
+  {
+   "definition": {
+    "title": "Alerts",
+    "background_color": "red",
+    "show_title": true,
+    "type": "group",
+    "layout_type": "ordered",
+    "widgets": [
+     {
+      "definition": {
+       "title": "Open alerts — Capitation (groups show payer and contract)",
+       "type": "manage_status",
+       "display_format": "countsAndList",
+       "color_preference": "text",
+       "hide_zero_counts": true,
+       "show_status": true,
+       "last_triggered_format": "relative",
+       "query": "tag:\"workflow:claim-processing\" tag:\"pipeline:capitation\" status:(alert OR warn OR \"no data\")",
+       "sort": "status,asc",
+       "count": 50,
+       "start": 0,
+       "summary_type": "monitors",
+       "show_priority": true,
+       "show_last_triggered": true,
+       "show_investigation": false
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "width": 4,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "title": "Open alerts — Outreach (groups show payer and contract)",
+       "type": "manage_status",
+       "display_format": "countsAndList",
+       "color_preference": "text",
+       "hide_zero_counts": true,
+       "show_status": true,
+       "last_triggered_format": "relative",
+       "query": "tag:\"workflow:claim-processing\" tag:\"pipeline:outreach\" status:(alert OR warn OR \"no data\")",
+       "sort": "status,asc",
+       "count": 50,
+       "start": 0,
+       "summary_type": "monitors",
+       "show_priority": true,
+       "show_last_triggered": true,
+       "show_investigation": false
+      },
+      "layout": {
+       "x": 4,
+       "y": 0,
+       "width": 4,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "title": "Open alerts — Rebill (groups show payer_contract)",
+       "type": "manage_status",
+       "display_format": "countsAndList",
+       "color_preference": "text",
+       "hide_zero_counts": true,
+       "show_status": true,
+       "last_triggered_format": "relative",
+       "query": "tag:\"workflow:claim-processing\" tag:\"pipeline:rebill\" status:(alert OR warn OR \"no data\")",
+       "sort": "status,asc",
+       "count": 50,
+       "start": 0,
+       "summary_type": "monitors",
+       "show_priority": true,
+       "show_last_triggered": true,
+       "show_investigation": false
+      },
+      "layout": {
+       "x": 8,
+       "y": 0,
+       "width": 4,
+       "height": 4
+      }
+     }
+    ]
+   },
+   "layout": {
+    "x": 0,
+    "y": 73,
+    "width": 12,
+    "height": 5
+   }
+  },
+  {
+   "definition": {
+    "title": "Rebill Worksheets",
+    "background_color": "vivid_purple",
+    "show_title": true,
+    "type": "group",
+    "layout_type": "ordered",
+    "widgets": [
+     {
+      "definition": {
+       "type": "note",
+       "content": "Rebill is not part of the Capitation/Outreach scope. It starts when a worksheet is uploaded and reports per `payer_contract`. Filter it with **Payer-Contract**. Worksheet file names and exception-report links are left out because they could point to member data.",
+       "background_color": "purple",
+       "font_size": "14",
+       "text_align": "left",
+       "vertical_align": "top",
+       "show_tick": false,
+       "has_padding": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "width": 12,
+       "height": 1
+      }
+     },
+     {
+      "definition": {
+       "title": "Worksheets received",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_value",
+       "precision": 0,
+       "autoscale": true,
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.received{$Environment,$Payer-Contract,pipeline:rebill,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 1,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Worksheets completed",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_value",
+       "precision": 0,
+       "autoscale": true,
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.completed{$Environment,pipeline:rebill,status:completed,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_green"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 3,
+       "y": 1,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Worksheets failed",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_value",
+       "precision": 0,
+       "autoscale": true,
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.completed{$Environment,pipeline:rebill,status:failed,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 1,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Records unaccounted (must be 0)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_value",
+       "precision": 0,
+       "autoscale": true,
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.records.unaccounted{$Environment,$Payer-Contract,pipeline:rebill,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 9,
+       "y": 1,
+       "width": 3,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Worksheet rows → claims per payer contract",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.records.in_file{$Environment,$Payer-Contract,pipeline:rebill,service:claim-generator} by {payer_contract}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q2",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.claims.generated{$Environment,$Payer-Contract,pipeline:rebill,service:claim-generator} by {payer_contract}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q3",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.records.held{$Environment,$Payer-Contract,pipeline:rebill,service:claim-generator} by {payer_contract}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q4",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.records.unaccounted{$Environment,$Payer-Contract,pipeline:rebill,service:claim-generator} by {payer_contract}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q5",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.claims.placed{$Environment,$Payer-Contract,pipeline:rebill,service:claim-generator} by {payer_contract}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q6",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.claims.write_failed{$Environment,$Payer-Contract,pipeline:rebill,service:claim-generator} by {payer_contract}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "default_zero(q1)",
+           "alias": "Rows in worksheet"
+          },
+          {
+           "formula": "default_zero(q2)",
+           "alias": "Claims generated"
+          },
+          {
+           "formula": "default_zero(q3)",
+           "alias": "Held"
+          },
+          {
+           "formula": "default_zero(q4)",
+           "alias": "Unaccounted",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q5)",
+           "alias": "Claims placed"
+          },
+          {
+           "formula": "default_zero(q2) - default_zero(q5)",
+           "alias": "Generated − placed",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            },
+            {
+             "comparator": "<",
+             "value": 0,
+             "palette": "white_on_red"
+            },
+            {
+             "comparator": "=",
+             "value": 0,
+             "palette": "white_on_green"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q6)",
+           "alias": "Write failed",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 3,
+       "width": 8,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "title": "Held rows by reason",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.records.held{$Environment,$Payer-Contract,pipeline:rebill,service:claim-generator} by {reason}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1",
+           "alias": "Held"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 8,
+       "y": 3,
+       "width": 4,
+       "height": 4
+      }
+     },
+     {
+      "definition": {
+       "title": "Worksheet checks",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "query_table",
+       "has_search_bar": "auto",
+       "requests": [
+        {
+         "response_format": "scalar",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.duplicate{$Environment,pipeline:rebill,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q2",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.claims.repeat_rebill{$Environment,pipeline:rebill,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q3",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.files.layout_failed{$Environment,pipeline:rebill,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q4",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.verification.unavailable{$Environment,pipeline:rebill,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          },
+          {
+           "data_source": "metrics",
+           "name": "q5",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.exception_report.failed{$Environment,pipeline:rebill,service:claim-generator}.as_count()",
+           "aggregator": "sum"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "default_zero(q1)",
+           "alias": "Duplicate worksheets"
+          },
+          {
+           "formula": "default_zero(q2)",
+           "alias": "Rows already rebilled"
+          },
+          {
+           "formula": "default_zero(q3)",
+           "alias": "Layout check failed",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q4)",
+           "alias": "HealthCloud/CTT unavailable",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          },
+          {
+           "formula": "default_zero(q5)",
+           "alias": "Exception report not stored",
+           "conditional_formats": [
+            {
+             "comparator": ">",
+             "value": 0,
+             "palette": "white_on_red"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 7,
+       "width": 6,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Upload-to-pickup lag, p95 (minutes)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "timeseries",
+       "show_legend": true,
+       "legend_layout": "auto",
+       "legend_columns": [
+        "avg",
+        "max",
+        "sum",
+        "value"
+       ],
+       "requests": [
+        {
+         "response_format": "timeseries",
+         "queries": [
+          {
+           "data_source": "metrics",
+           "name": "q1",
+           "query": "p95:ecm.cmd_claim_processor_glue_job.processing.lag{$Environment,pipeline:rebill,service:claim-generator} by {trigger}",
+           "aggregator": "max"
+          }
+         ],
+         "formulas": [
+          {
+           "formula": "q1 / 60000",
+           "alias": "Lag (min)"
+          }
+         ],
+         "display_type": "line",
+         "style": {
+          "palette": "dog_classic",
+          "line_type": "solid",
+          "line_width": "normal"
+         }
+        }
+       ],
+       "events": [
+        {
+         "q": "source:jenkins service:claim-generator $Environment"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 7,
+       "width": 6,
+       "height": 2
+      }
+     },
+     {
+      "definition": {
+       "title": "Worksheet events (counts only)",
+       "title_size": "16",
+       "title_align": "left",
+       "type": "list_stream",
+       "requests": [
+        {
+         "response_format": "event_list",
+         "query": {
+          "data_source": "logs_stream",
+          "query_string": "@event.name:(FILE_RECEIVED OR FILE_COMPLETED OR FILE_DUPLICATE OR LAYOUT_CHECK_FAILED OR REPEAT_REBILL OR RECORDS_HELD OR RECORDS_UNACCOUNTED) @workflow:claim-processing service:claim-generator $Environment @attributes.pipeline:rebill trace_id:$Run-ID.value",
+          "indexes": [],
+          "storage": "hot",
+          "sort": {
+           "column": "timestamp",
+           "order": "desc"
+          }
+         },
+         "columns": [
+          {
+           "field": "timestamp",
+           "width": "auto"
+          },
+          {
+           "field": "@event.name",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.trigger",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.status",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.records_in_file",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.claims_generated",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.records_held",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.records_unaccounted",
+           "width": "auto"
+          },
+          {
+           "field": "@attributes.reason",
+           "width": "auto"
+          },
+          {
+           "field": "trace_id",
+           "width": "auto"
+          },
+          {
+           "field": "version",
+           "width": "auto"
+          }
+         ]
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 9,
+       "width": 12,
+       "height": 4
+      }
+     }
+    ]
+   },
+   "layout": {
+    "x": 0,
+    "y": 78,
+    "width": 12,
+    "height": 14
+   }
+  },
+  {
+   "definition": {
+    "title": "About this dashboard",
+    "background_color": "white",
+    "show_title": true,
+    "type": "group",
+    "layout_type": "ordered",
+    "widgets": [
+     {
+      "definition": {
+       "type": "note",
+       "content": "**No member data.** Every section shows counts, durations, statuses, payer/contract codes, run IDs and versions only. Log tables pick their columns explicitly, so they never show the raw log message, file names or exception-report links. Before adding a column, check that it cannot hold member values. A Sensitive Data Scanner rule on `service:claim-generator` is the backstop.",
+       "background_color": "gray",
+       "font_size": "14",
+       "text_align": "left",
+       "vertical_align": "top",
+       "show_tick": false,
+       "has_padding": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "width": 12,
+       "height": 1
+      }
+     }
+    ]
+   },
+   "layout": {
+    "x": 0,
+    "y": 92,
+    "width": 12,
+    "height": 2
+   }
+  }
+ ]
+}

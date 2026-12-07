@@ -1,0 +1,23 @@
+{
+  "name": "[Dev][Claims][Outreach] Claim files missing from bucket for {{payer.name}} / {{contract.name}}",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.files.missing{env:dev,service:claim-generator,pipeline:outreach} by {payer,contract,folder}.as_count() > 0",
+  "message": "{{value}} claim file(s) not found in {{folder.name}} after upload. Payer {{payer.name}}, contract {{contract.name}}.\n\n__NOTIFY__",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "team:incident-response",
+    "pipeline:outreach",
+    "check:file-placement"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "require_full_window": false
+  }
+}

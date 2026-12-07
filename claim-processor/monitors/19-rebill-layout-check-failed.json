@@ -1,0 +1,24 @@
+{
+  "name": "[Dev][Claims][Rebill] Worksheet layout check failed",
+  "type": "log alert",
+  "query": "logs(\"@event.name:LAYOUT_CHECK_FAILED @attributes.pipeline:rebill service:claim-generator @workflow:claim-processing env:dev\").index(\"*\").rollup(\"count\").by(\"@attributes.reason\").last(\"1h\") > 0",
+  "message": "A rebill worksheet failed its layout check: {{[@attributes.reason].name}}.\n\n__NOTIFY__",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "team:incident-response",
+    "pipeline:rebill",
+    "check:layout"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false
+  }
+}

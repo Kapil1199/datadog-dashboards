@@ -1,0 +1,23 @@
+{
+  "name": "[Dev][Claims][Capitation] Run took longer than 60 minutes",
+  "type": "query alert",
+  "query": "max(last_1d):max:ecm.cmd_claim_processor_glue_job.duration{env:dev,service:claim-generator,pipeline:capitation} > 3600000",
+  "message": "Capitation run took longer than 60 minutes ({{value}} ms). See Processing Time on the dashboard.\n\n__NOTIFY__",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "team:incident-response",
+    "pipeline:capitation",
+    "check:duration"
+  ],
+  "priority": 3,
+  "options": {
+    "thresholds": {
+      "critical": 3600000
+    },
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "require_full_window": false
+  }
+}
