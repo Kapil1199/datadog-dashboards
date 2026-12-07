@@ -5,7 +5,7 @@
   "reflow_type": "fixed",
   "template_variables": [
     {
-      "name": "Env",
+      "name": "Environment",
       "prefix": "env",
       "available_values": [
         "dev",
@@ -13,6 +13,9 @@
         "uat",
         "prod"
       ],
+      "data_source_mappings": {
+        "metrics": "env"
+      },
       "default": "dev"
     },
     {
@@ -37,6 +40,11 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "type": "live",
+                "unit": "day",
+                "value": 35
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -47,13 +55,14 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
                       ],
                       "compute": {
-                        "aggregation": "count"
+                        "aggregation": "cardinality",
+                        "metric": "@attributes.log_filename"
                       },
                       "storage": "hot",
                       "group_by": []
@@ -77,12 +86,7 @@
                     }
                   ]
                 }
-              ],
-              "time": {
-                "type": "live",
-                "unit": "day",
-                "value": 35
-              }
+              ]
             },
             "layout": {
               "x": 0,
@@ -93,10 +97,13 @@
           },
           {
             "definition": {
-              "title": "Pipeline runs failed (last 24 h)",
+              "title": "Pipeline runs failed",
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -107,7 +114,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:JOB_FAILED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -138,10 +145,7 @@
                     }
                   ]
                 }
-              ],
-              "time": {
-                "live_span": "1d"
-              }
+              ]
             },
             "layout": {
               "x": 6,
@@ -156,6 +160,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_table",
+              "time": {
+                "live_span": "1d"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -164,13 +171,14 @@
                       "data_source": "logs",
                       "name": "received",
                       "search": {
-                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
                       ],
                       "compute": {
-                        "aggregation": "count"
+                        "aggregation": "cardinality",
+                        "metric": "@attributes.log_filename"
                       },
                       "storage": "hot",
                       "group_by": [
@@ -178,8 +186,9 @@
                           "facet": "@member_type",
                           "limit": 10,
                           "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
+                            "aggregation": "cardinality",
+                            "order": "desc",
+                            "metric": "@attributes.log_filename"
                           }
                         }
                       ]
@@ -188,7 +197,7 @@
                       "data_source": "logs",
                       "name": "failed",
                       "search": {
-                        "query": "(@event_name:FILE_FAILED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:FILE_FAILED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -212,7 +221,7 @@
                       "data_source": "logs",
                       "name": "skipped",
                       "search": {
-                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:FILE_SKIPPED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -236,7 +245,7 @@
                       "data_source": "logs",
                       "name": "runs_failed",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:JOB_FAILED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -278,10 +287,7 @@
                     }
                   ]
                 }
-              ],
-              "time": {
-                "live_span": "1d"
-              }
+              ]
             },
             "layout": {
               "x": 0,
@@ -292,10 +298,13 @@
           },
           {
             "definition": {
-              "title": "Files by status per feed: last 30 days",
+              "title": "Files by status per feed: last month",
               "title_size": "16",
               "title_align": "left",
               "type": "query_table",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -304,13 +313,14 @@
                       "data_source": "logs",
                       "name": "received",
                       "search": {
-                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
                       ],
                       "compute": {
-                        "aggregation": "count"
+                        "aggregation": "cardinality",
+                        "metric": "@attributes.log_filename"
                       },
                       "storage": "hot",
                       "group_by": [
@@ -318,8 +328,9 @@
                           "facet": "@member_type",
                           "limit": 10,
                           "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
+                            "aggregation": "cardinality",
+                            "order": "desc",
+                            "metric": "@attributes.log_filename"
                           }
                         }
                       ]
@@ -328,7 +339,7 @@
                       "data_source": "logs",
                       "name": "failed",
                       "search": {
-                        "query": "(@event_name:FILE_FAILED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:FILE_FAILED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -352,7 +363,7 @@
                       "data_source": "logs",
                       "name": "skipped",
                       "search": {
-                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:FILE_SKIPPED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -376,7 +387,7 @@
                       "data_source": "logs",
                       "name": "runs_failed",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:JOB_FAILED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -418,10 +429,7 @@
                     }
                   ]
                 }
-              ],
-              "time": {
-                "live_span": "1mo"
-              }
+              ]
             },
             "layout": {
               "x": 6,
@@ -436,12 +444,15 @@
               "title_size": "16",
               "title_align": "left",
               "type": "list_stream",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline",
+                    "query_string": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -451,15 +462,15 @@
                       "width": "auto"
                     },
                     {
+                      "field": "@attributes.log_filename",
+                      "width": "auto"
+                    },
+                    {
                       "field": "@member_type",
                       "width": "auto"
                     },
                     {
                       "field": "@correlation_id",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@file_id",
                       "width": "auto"
                     },
                     {
@@ -480,7 +491,7 @@
           {
             "definition": {
               "type": "note",
-              "content": "**Feed** = this pipeline's workflow, split by `member_type` where the run carries it. **Received** = download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any step. **Runs failed** = distinct `correlation_id` with a `JOB_FAILED`. Runs started outside the state machines have no `member_type` (shown as N/A).",
+              "content": "**Feed** = this pipeline's workflow, split by `member_type` where the run carries it. **Received** = distinct file names (`@attributes.log_filename`) on download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any step. **Runs failed** = distinct `correlation_id` with a `JOB_FAILED`. Runs started outside the state machines have no `member_type` (shown as N/A).",
               "background_color": "gray",
               "font_size": "14",
               "text_align": "left",
@@ -512,18 +523,25 @@
               "title_size": "16",
               "title_align": "left",
               "type": "list_stream",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@component:download-lambda-function @event_name:(FILE_PROCESSED OR FILE_FAILED OR FILE_SKIPPED OR FILE_ARCHIVED)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline",
+                    "query_string": "(@component:download-lambda-function @event_name:(FILE_PROCESSED OR FILE_FAILED OR FILE_SKIPPED OR FILE_ARCHIVED)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
                   "columns": [
                     {
                       "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@attributes.log_filename",
                       "width": "auto"
                     },
                     {
@@ -547,10 +565,6 @@
                       "width": "auto"
                     },
                     {
-                      "field": "@file_id",
-                      "width": "auto"
-                    },
-                    {
                       "field": "version",
                       "width": "auto"
                     }
@@ -571,12 +585,15 @@
               "title_size": "16",
               "title_align": "left",
               "type": "list_stream",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline",
+                    "query_string": "(@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -626,12 +643,15 @@
               "title_size": "16",
               "title_align": "left",
               "type": "list_stream",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "$Correlation-ID @env:$Env.value -@event_name:OPERATION_COMPLETED",
+                    "query_string": "$Correlation-ID @env:$Environment.value -@event_name:OPERATION_COMPLETED",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -681,6 +701,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "timeseries",
+              "time": {
+                "live_span": "1mo"
+              },
               "show_legend": true,
               "legend_layout": "auto",
               "legend_columns": [
@@ -696,7 +719,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "avg:ecm.consolidation_lambda_function.pipeline.duration{$Env,workflow:mif-ccah-data-processing-pipeline} by {operation}",
+                      "query": "avg:ecm.consolidation_lambda_function.pipeline.duration{$Environment,workflow:mif-ccah-data-processing-pipeline} by {operation}",
                       "aggregator": "avg"
                     }
                   ],
@@ -714,7 +737,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Env.value"
+                  "q": "tags:deployment env:$Environment.value"
                 }
               ]
             },
@@ -731,6 +754,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "timeseries",
+              "time": {
+                "live_span": "1mo"
+              },
               "show_legend": true,
               "legend_layout": "auto",
               "legend_columns": [
@@ -746,13 +772,13 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "avg:ecm.download_lambda_function.sftp_download_duration{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.download_lambda_function.sftp_download_duration{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "avg:ecm.download_lambda_function.file_size{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.download_lambda_function.file_size{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     }
                   ],
@@ -774,7 +800,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Env.value"
+                  "q": "tags:deployment env:$Environment.value"
                 }
               ]
             },
@@ -802,6 +828,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_table",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -809,25 +838,25 @@
                     {
                       "data_source": "metrics",
                       "name": "rec",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.records.received{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.received{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "ok",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "bad",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.records.failed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.failed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "files",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.files_processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.files_processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -881,6 +910,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_table",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -888,25 +920,25 @@
                     {
                       "data_source": "metrics",
                       "name": "rec",
-                      "query": "sum:ecm.sales_force_glue_job.records.received{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.records.received{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "ok",
-                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "bad",
-                      "query": "sum:ecm.sales_force_glue_job.records.failed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.records.failed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "files",
-                      "query": "sum:ecm.sales_force_glue_job.files_processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.files_processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -960,6 +992,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_table",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -967,19 +1002,19 @@
                     {
                       "data_source": "metrics",
                       "name": "rec",
-                      "query": "sum:ecm.health_lake_glue_job.records.received{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.records.received{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "ok",
-                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "files",
-                      "query": "sum:ecm.health_lake_glue_job.files_processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.files_processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1029,6 +1064,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_table",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -1036,19 +1074,19 @@
                     {
                       "data_source": "metrics",
                       "name": "rec",
-                      "query": "sum:ecm.validation_lambda_function.records.received{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.records.received{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "ok",
-                      "query": "sum:ecm.validation_lambda_function.records.processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.records.processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "bad",
-                      "query": "sum:ecm.validation_lambda_function.records.failed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.records.failed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1090,10 +1128,123 @@
           },
           {
             "definition": {
+              "title": "Member files sent to Salesforce",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "time": {
+                "live_span": "1mo"
+              },
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.salesforce.files_uploaded{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "b",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.salesforce.files_upload_failed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "c",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.salesforce.failed_records_files_uploaded{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "d",
+                      "query": "sum:ecm.sales_force_glue_job.salesforce.files_uploaded{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "e",
+                      "query": "sum:ecm.sales_force_glue_job.salesforce.files_upload_failed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "g",
+                      "query": "sum:ecm.sales_force_glue_job.salesforce.failed_records_files_uploaded{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a",
+                      "alias": "Raw\u2192normalized: uploaded to Inbound"
+                    },
+                    {
+                      "formula": "default_zero(b)",
+                      "alias": "Raw\u2192normalized: upload failed",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "white_on_red"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "white_on_green"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "c",
+                      "alias": "Raw\u2192normalized: failed-records files"
+                    },
+                    {
+                      "formula": "d",
+                      "alias": "Salesforce job: routed"
+                    },
+                    {
+                      "formula": "default_zero(e)",
+                      "alias": "Salesforce job: upload failed",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "white_on_red"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "white_on_green"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "g",
+                      "alias": "Salesforce job: failed-records files"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 6,
+              "width": 12,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
               "title": "Rows loaded per day by step",
               "title_size": "16",
               "title_align": "left",
               "type": "timeseries",
+              "time": {
+                "live_span": "1mo"
+              },
               "show_legend": true,
               "legend_layout": "auto",
               "legend_columns": [
@@ -1109,19 +1260,19 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1147,13 +1298,13 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Env.value"
+                  "q": "tags:deployment env:$Environment.value"
                 }
               ]
             },
             "layout": {
               "x": 0,
-              "y": 6,
+              "y": 8,
               "width": 12,
               "height": 3
             }
@@ -1171,7 +1322,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 9,
+              "y": 11,
               "width": 12,
               "height": 1
             }
@@ -1193,6 +1344,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "toplist",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -1201,7 +1355,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1248,6 +1402,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "toplist",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -1256,7 +1413,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:health-lake-glue-job @event_name:RECORD_REJECTED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:health-lake-glue-job @event_name:RECORD_REJECTED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1303,6 +1460,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "toplist",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -1311,7 +1471,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:ENCRYPTION status:(warn OR error OR critical)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:ENCRYPTION status:(warn OR error OR critical)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1366,6 +1526,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_table",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -1374,7 +1537,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1425,12 +1588,15 @@
               "title_size": "16",
               "title_align": "left",
               "type": "list_stream",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "((@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) OR (@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED))) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline",
+                    "query_string": "((@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) OR (@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED))) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -1491,6 +1657,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -1500,7 +1669,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1526,6 +1695,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -1536,7 +1708,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:FILE_TRANSFER) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:FILE_TRANSFER) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1570,6 +1742,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -1580,7 +1755,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:SALESFORCE_CALL @operation:salesforce.route status:info) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:SALESFORCE_CALL @operation:salesforce.route status:info) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1614,6 +1789,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -1624,7 +1802,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function (@error_code:(SF_*) OR @event_name:FILE_FAILED)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:sftp-other-files-upload-lambda-function (@error_code:(SF_*) OR @event_name:FILE_FAILED)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1669,6 +1847,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "toplist",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -1677,7 +1858,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function status:(warn OR error OR critical)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:sftp-other-files-upload-lambda-function status:(warn OR error OR critical)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1724,6 +1905,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "timeseries",
+              "time": {
+                "live_span": "1mo"
+              },
               "show_legend": true,
               "legend_layout": "auto",
               "legend_columns": [
@@ -1739,13 +1923,13 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_errors{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_errors{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1767,7 +1951,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Env.value"
+                  "q": "tags:deployment env:$Environment.value"
                 }
               ]
             },
@@ -1784,12 +1968,15 @@
               "title_size": "16",
               "title_align": "left",
               "type": "list_stream",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@component:sftp-other-files-upload-lambda-function @operation:(other_file.process OR salesforce.route OR salesforce.upload)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline",
+                    "query_string": "(@component:sftp-other-files-upload-lambda-function @operation:(other_file.process OR salesforce.route OR salesforce.upload)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -1864,6 +2051,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -1874,7 +2064,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:FILE_SKIPPED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1919,6 +2109,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -1929,7 +2122,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1974,6 +2167,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -1984,7 +2180,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2025,10 +2221,13 @@
           },
           {
             "definition": {
-              "title": "Runs with no consolidator result (24 h, approx.)",
+              "title": "Runs with no consolidator result (approx.)",
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -2039,7 +2238,7 @@
                       "data_source": "logs",
                       "name": "a",
                       "search": {
-                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2055,7 +2254,7 @@
                       "data_source": "logs",
                       "name": "b",
                       "search": {
-                        "query": "(@component:consolidation-lambda-function @event_name:JOB_STARTED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:consolidation-lambda-function @event_name:JOB_STARTED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2086,10 +2285,7 @@
                     }
                   ]
                 }
-              ],
-              "time": {
-                "live_span": "1d"
-              }
+              ]
             },
             "layout": {
               "x": 9,
@@ -2104,6 +2300,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -2114,7 +2313,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@error_code:(ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2159,6 +2358,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -2169,7 +2371,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:JOB_FAILED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2215,12 +2417,15 @@
               "title_size": "16",
               "title_align": "left",
               "type": "list_stream",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@event_name:(FILE_SKIPPED OR JOB_FAILED OR FILE_FAILED) OR @error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID OR NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline",
+                    "query_string": "(@event_name:(FILE_SKIPPED OR JOB_FAILED OR FILE_FAILED) OR @error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID OR NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -2267,7 +2472,7 @@
           {
             "definition": {
               "type": "note",
-              "content": "**Runs with no consolidator result** = files the download step received in the last 24 h minus runs the consolidator started (distinct `correlation_id`). Runs still in progress and download runs started outside the state machines also count, so treat it as a pointer, not an exact number.",
+              "content": "**Runs with no consolidator result** = runs whose download step received a file minus runs the consolidator started (distinct `correlation_id`). Runs still in progress and download runs started outside the state machines also count, so treat it as a pointer, not an exact number.",
               "background_color": "gray",
               "font_size": "14",
               "text_align": "left",
@@ -2295,10 +2500,356 @@
         "widgets": [
           {
             "definition": {
+              "title": "Download failures",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.download_lambda_function.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Validate failures",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.validation_lambda_function.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 3,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Raw\u2192normalized failures",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Salesforce failures",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.sales_force_glue_job.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 9,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "HealthLake failures",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.health_lake_glue_job.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 4,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Consolidator failures",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.consolidation_lambda_function.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 4,
+              "y": 2,
+              "width": 4,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Other documents failures",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 8,
+              "y": 2,
+              "width": 4,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
               "title": "Jobs and errors by component (log lines)",
               "title_size": "16",
               "title_align": "left",
               "type": "query_table",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -2307,7 +2858,7 @@
                       "data_source": "logs",
                       "name": "started",
                       "search": {
-                        "query": "(@event_name:JOB_STARTED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:JOB_STARTED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2331,7 +2882,7 @@
                       "data_source": "logs",
                       "name": "failed",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:JOB_FAILED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2355,7 +2906,7 @@
                       "data_source": "logs",
                       "name": "opfail",
                       "search": {
-                        "query": "(@event_name:OPERATION_FAILED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:OPERATION_FAILED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2379,7 +2930,7 @@
                       "data_source": "logs",
                       "name": "warn",
                       "search": {
-                        "query": "(status:warn) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(status:warn) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2403,7 +2954,7 @@
                       "data_source": "logs",
                       "name": "err",
                       "search": {
-                        "query": "(status:(error OR critical)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(status:(error OR critical)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2487,7 +3038,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 0,
+              "y": 4,
               "width": 6,
               "height": 3
             }
@@ -2498,6 +3049,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_table",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -2506,7 +3060,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:OPERATION_FAILED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:OPERATION_FAILED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2566,7 +3120,7 @@
             },
             "layout": {
               "x": 6,
-              "y": 0,
+              "y": 4,
               "width": 6,
               "height": 3
             }
@@ -2577,6 +3131,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "timeseries",
+              "time": {
+                "live_span": "1mo"
+              },
               "show_legend": true,
               "legend_layout": "auto",
               "legend_columns": [
@@ -2592,43 +3149,43 @@
                     {
                       "data_source": "metrics",
                       "name": "q0",
-                      "query": "sum:ecm.download_lambda_function.failures{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.download_lambda_function.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.validation_lambda_function.failures{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.failures{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "sum:ecm.sales_force_glue_job.failures{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q4",
-                      "query": "sum:ecm.health_lake_glue_job.failures{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q5",
-                      "query": "sum:ecm.consolidation_lambda_function.failures{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.consolidation_lambda_function.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q6",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.failures{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -2670,13 +3227,13 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Env.value"
+                  "q": "tags:deployment env:$Environment.value"
                 }
               ]
             },
             "layout": {
               "x": 0,
-              "y": 3,
+              "y": 7,
               "width": 6,
               "height": 3
             }
@@ -2687,6 +3244,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "timeseries",
+              "time": {
+                "live_span": "1mo"
+              },
               "show_legend": true,
               "legend_layout": "auto",
               "legend_columns": [
@@ -2702,43 +3262,43 @@
                     {
                       "data_source": "metrics",
                       "name": "q0",
-                      "query": "avg:ecm.download_lambda_function.duration{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.download_lambda_function.duration{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "avg:ecm.validation_lambda_function.duration{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.validation_lambda_function.duration{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "avg:ecm.raw_to_normalized_glue_job.duration{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.raw_to_normalized_glue_job.duration{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "avg:ecm.sales_force_glue_job.duration{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.sales_force_glue_job.duration{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q4",
-                      "query": "avg:ecm.health_lake_glue_job.duration{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.health_lake_glue_job.duration{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q5",
-                      "query": "avg:ecm.consolidation_lambda_function.duration{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.consolidation_lambda_function.duration{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q6",
-                      "query": "avg:ecm.sftp_other_files_upload_lambda_function.duration{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.sftp_other_files_upload_lambda_function.duration{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     }
                   ],
@@ -2780,13 +3340,13 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Env.value"
+                  "q": "tags:deployment env:$Environment.value"
                 }
               ]
             },
             "layout": {
               "x": 6,
-              "y": 3,
+              "y": 7,
               "width": 6,
               "height": 3
             }
@@ -2797,6 +3357,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "timeseries",
+              "time": {
+                "live_span": "1mo"
+              },
               "show_legend": true,
               "legend_layout": "auto",
               "legend_columns": [
@@ -2812,43 +3375,43 @@
                     {
                       "data_source": "metrics",
                       "name": "q0",
-                      "query": "sum:ecm.download_lambda_function.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.download_lambda_function.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.validation_lambda_function.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "sum:ecm.sales_force_glue_job.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q4",
-                      "query": "sum:ecm.health_lake_glue_job.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q5",
-                      "query": "sum:ecm.consolidation_lambda_function.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.consolidation_lambda_function.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q6",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -2890,13 +3453,13 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Env.value"
+                  "q": "tags:deployment env:$Environment.value"
                 }
               ]
             },
             "layout": {
               "x": 0,
-              "y": 6,
+              "y": 10,
               "width": 6,
               "height": 3
             }
@@ -2907,6 +3470,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_table",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -2915,7 +3481,7 @@
                       "data_source": "logs",
                       "name": "avg",
                       "search": {
-                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2950,7 +3516,7 @@
                       "data_source": "logs",
                       "name": "max",
                       "search": {
-                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2985,7 +3551,7 @@
                       "data_source": "logs",
                       "name": "n",
                       "search": {
-                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3033,7 +3599,7 @@
             },
             "layout": {
               "x": 6,
-              "y": 6,
+              "y": 10,
               "width": 6,
               "height": 3
             }
@@ -3044,6 +3610,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "toplist",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -3052,7 +3621,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:(SFTP_CONNECTION OR FILE_ARCHIVED) status:(error OR critical)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:(SFTP_CONNECTION OR FILE_ARCHIVED) status:(error OR critical)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3096,7 +3665,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 9,
+              "y": 13,
               "width": 4,
               "height": 3
             }
@@ -3107,6 +3676,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "toplist",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -3115,7 +3687,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:RETRY) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:RETRY) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3159,7 +3731,7 @@
             },
             "layout": {
               "x": 4,
-              "y": 9,
+              "y": 13,
               "width": 4,
               "height": 3
             }
@@ -3170,6 +3742,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "timeseries",
+              "time": {
+                "live_span": "1mo"
+              },
               "show_legend": true,
               "legend_layout": "auto",
               "legend_columns": [
@@ -3185,19 +3760,19 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "avg:ecm.download_lambda_function.sftp_connect_duration{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.download_lambda_function.sftp_connect_duration{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "avg:ecm.sftp_other_files_upload_lambda_function.sftp_connect_duration{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.sftp_other_files_upload_lambda_function.sftp_connect_duration{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "avg:ecm.download_lambda_function.dynamodb_write_duration{$Env,workflow:mif-ccah-data-processing-pipeline}",
+                      "query": "avg:ecm.download_lambda_function.dynamodb_write_duration{$Environment,workflow:mif-ccah-data-processing-pipeline}",
                       "aggregator": "avg"
                     }
                   ],
@@ -3223,13 +3798,13 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Env.value"
+                  "q": "tags:deployment env:$Environment.value"
                 }
               ]
             },
             "layout": {
               "x": 8,
-              "y": 9,
+              "y": 13,
               "width": 4,
               "height": 3
             }
@@ -3253,7 +3828,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 12,
+              "y": 16,
               "width": 6,
               "height": 4
             }
@@ -3264,6 +3839,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -3274,7 +3852,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:TRACE_CONTEXT_MISSING) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@error_code:TRACE_CONTEXT_MISSING) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3308,7 +3886,7 @@
             },
             "layout": {
               "x": 6,
-              "y": 12,
+              "y": 16,
               "width": 3,
               "height": 4
             }
@@ -3319,6 +3897,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
+              "time": {
+                "live_span": "1mo"
+              },
               "autoscale": true,
               "precision": 0,
               "requests": [
@@ -3329,7 +3910,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:download-lambda-function (@event_name:AUDIT_RECORD status:(error OR critical) OR @operation:dynamodb.write @event_name:OPERATION_FAILED)) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:download-lambda-function (@event_name:AUDIT_RECORD status:(error OR critical) OR @operation:dynamodb.write @event_name:OPERATION_FAILED)) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3363,7 +3944,7 @@
             },
             "layout": {
               "x": 9,
-              "y": 12,
+              "y": 16,
               "width": 3,
               "height": 4
             }
@@ -3381,10 +3962,13 @@
         "widgets": [
           {
             "definition": {
-              "title": "Version seen per component (last 24 h)",
+              "title": "Version seen per component",
               "title_size": "16",
               "title_align": "left",
               "type": "query_table",
+              "time": {
+                "live_span": "1mo"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -3393,7 +3977,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(*) @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(*) @env:$Environment.value @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3429,10 +4013,7 @@
                     }
                   ]
                 }
-              ],
-              "time": {
-                "live_span": "1d"
-              }
+              ]
             },
             "layout": {
               "x": 0,
@@ -3447,6 +4028,9 @@
               "title_size": "16",
               "title_align": "left",
               "type": "timeseries",
+              "time": {
+                "live_span": "1mo"
+              },
               "show_legend": true,
               "legend_layout": "auto",
               "legend_columns": [
@@ -3462,43 +4046,43 @@
                     {
                       "data_source": "metrics",
                       "name": "q0",
-                      "query": "sum:ecm.download_lambda_function.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.download_lambda_function.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.validation_lambda_function.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "sum:ecm.sales_force_glue_job.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q4",
-                      "query": "sum:ecm.health_lake_glue_job.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q5",
-                      "query": "sum:ecm.consolidation_lambda_function.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.consolidation_lambda_function.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q6",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Env,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -3540,7 +4124,7 @@
               ],
               "events": [
                 {
-                  "q": "tags:deployment env:$Env.value"
+                  "q": "tags:deployment env:$Environment.value"
                 }
               ]
             },

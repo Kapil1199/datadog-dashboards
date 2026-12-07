@@ -30,13 +30,14 @@ The workflow is fixed in every widget: `@workflow:<workflow>` on logs, `workflow
 
 | Variable | Logs | Metrics | Values |
 |---|---|---|---|
-| `Env` | `@env:<value>` | `env:<value>` | `dev` (default), `qa`, `uat`, `prod` |
+| `Environment` | `@env:<value>` | `env:<value>` | `dev` (default), `qa`, `uat`, `prod` |
 | `Correlation-ID` | `@correlation_id:<value>` | — | one run; used by the "Every line of one run" widget only |
 
 ## Assumptions to verify
 
-- **Metric names use underscores** (`ecm.download_lambda_function.executions`): Datadog replaces `-`, as with the
-  H3C metrics. If Metrics → Summary shows hyphens, set `METRIC_UNDERSCORES = False` in `build.py` and rebuild.
+- **Time range:** every data widget shows the last month, so the dashboard's time picker does not change them.
+  Two exceptions: the 35-day threshold tile and the "last 24 h" status table ("files today").
+- **Metric names use underscores** (`ecm.download_lambda_function.executions`), confirmed in Datadog.
 - **Metric tags** `env` and `workflow` exist on every `ecm.*` metric (the FTR says every point carries `workflow`).
 - **Feed** = workflow, split by `member_type`. Most dev logs have no `member_type` (runs started outside the
   state machines), so those rows show N/A.
@@ -45,7 +46,8 @@ The workflow is fixed in every widget: `@workflow:<workflow>` on logs, `workflow
   success event.
 - **Record counts are per run** (metric totals), not per file: per-file row-count fields are not confirmed.
 - **Storage:** Saved to S3 = other-documents `FILE_TRANSFER`; Copied to HealthCloud = `salesforce.route` lines.
-- **File ID and version** columns (`@file_id`, `version`) are empty until those fields are confirmed on the logs.
+- **File name** = `@attributes.log_filename` on download `FILE_PROCESSED` logs. The `version` column is empty until
+  a version tag exists.
 - **Deployments** need a `version` tag and one Datadog event per deploy tagged `deployment`, `env`, `service`, `version`.
 - **35-day threshold** is shown by two tiles (files received in the last 35 days per workflow). Log monitors cannot
   look back 35 days, so there is no monitor for it.

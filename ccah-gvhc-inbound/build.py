@@ -93,7 +93,8 @@ def w(defn, width, height):
 
 
 def titled(kind, title, **kw):
-    return {"title": title, "title_size": "16", "title_align": "left", "type": kind, **kw}
+    """Data widgets show the last month unless a caller passes another time."""
+    return {"title": title, "title_size": "16", "title_align": "left", "type": kind, "time": dict(MONTH), **kw}
 
 
 def query_value(title, queries, formula, fmt=None, time=None, width=3, height=2):
@@ -127,7 +128,7 @@ def timeseries(title, queries, formulas, display="bars", width=6, height=3, depl
                requests=[{"response_format": "timeseries", "queries": queries, "formulas": formulas,
                           "display_type": display, "style": {"palette": "dog_classic"}}])
     if deploy_events:
-        d["events"] = [{"q": "tags:deployment env:$Env.value"}]
+        d["events"] = [{"q": "tags:deployment env:$Environment.value"}]
     return w(d, width, height)
 
 
@@ -168,6 +169,7 @@ def group(title, color, widgets):
 DAY = {"live_span": "1d"}
 MONTH = {"live_span": "1mo"}
 DAYS_35 = {"type": "live", "unit": "day", "value": 35}
+FILE_NAME = "@attributes.log_filename"  # file name on download FILE_PROCESSED logs
 RUN_COLS = ["@member_type", "@component", "@event_name", "status", "@error_code", "@correlation_id"]
 
 
@@ -184,13 +186,12 @@ def feed_overview():
     items = []
     items.append(query_value(
         "Files received in the last 35 days (red = none, threshold breached)",
-        [log_query("q1", received)], "q1", RED_IF_NONE, time=DAYS_35, width=6))
+        [log_query("q1", received, "cardinality", FILE_NAME)], "q1", RED_IF_NONE, time=DAYS_35, width=6))
     items.append(query_value(
-        "Pipeline runs failed (last 24 h)",
-        [log_query("q1", "@event_name:JOB_FAILED", "cardinality", "@correlation_id")], "q1", RED_IF_ANY,
-        time=DAY, width=6))
+        "Pipeline runs failed",
+        [log_query("q1", "@event_name:JOB_FAILED", "cardinality", "@correlation_id")], "q1", RED_IF_ANY, width=6))
     status_queries = [
-        log_query("received", received, group_by=["@member_type"]),
+        log_query("received", received, "cardinality", FILE_NAME, group_by=["@member_type"]),
         log_query("failed", "@event_name:FILE_FAILED", group_by=["@member_type"]),
         log_query("skipped", "@event_name:FILE_SKIPPED", group_by=["@member_type"]),
         log_query("runs_failed", "@event_name:JOB_FAILED", "cardinality", "@correlation_id",
@@ -199,12 +200,12 @@ def feed_overview():
     status_formulas = [f("received", "Received"), f("failed", "File failed"), f("skipped", "Skipped"),
                        f("runs_failed", "Runs failed")]
     items.append(table("Files by status per feed: last 24 h", status_queries, status_formulas, DAY))
-    items.append(table("Files by status per feed: last 30 days", status_queries, status_formulas, MONTH))
+    items.append(table("Files by status per feed: last month", status_queries, status_formulas))
     items.append(stream("Last files received (newest first)", received,
-                        ["@member_type", "@correlation_id", "@file_id", "version"], height=3))
+                        [FILE_NAME, "@member_type", "@correlation_id", "version"], height=3))
     items.append(note(
         "**Feed** = this pipeline's workflow, split by `member_type` where the run carries it. "
-        "**Received** = download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any "
+        "**Received** = distinct file names (`@attributes.log_filename`) on download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any "
         "step. **Runs failed** = distinct `correlation_id` with a `JOB_FAILED`. Runs started outside the state machines "
         "have no `member_type` (shown as N/A)."))
     return group("Feed Overview", "vivid_blue", items)
@@ -214,12 +215,11 @@ def file_activity():
     file_events = ["FILE_PROCESSED", "FILE_FAILED", "FILE_SKIPPED", "FILE_ARCHIVED"]
     return group("File Activity", "vivid_purple", [
         stream("Recent files: download step", ev(DL, file_events),
-               ["@member_type", "@event_name", "status", "@error_code", "@correlation_id", "@file_id",
-                "version"]),
+               [FILE_NAME, "@member_type", "@event_name", "status", "@error_code", "@correlation_id", "version"]),
         stream("Run outcome per step (start / complete / fail)",
                "@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)", RUN_COLS),
         stream("Every line of one run (set the Correlation-ID variable)",
-               "$Correlation-ID @env:$Env.value -@event_name:OPERATION_COMPLETED",
+               "$Correlation-ID @env:$Environment.value -@event_name:OPERATION_COMPLETED",
                ["@component", "@event_name", "status", "@operation", "@error_code", "@error_type"], scope=False),
         timeseries("End-to-end pipeline duration (avg, minutes)",
                    [met_query("q1", CONS, "pipeline.duration", "avg", by=["operation"], count=False)],
@@ -255,6 +255,17 @@ def record_counts():
                met_query("ok", VAL, "records.processed"),
                met_query("bad", VAL, "records.failed")],
               [f("rec", "Checked"), f("ok", "Found"), f("bad", "Missing", conditional_formats=RED_IF_ANY)]),
+        table("Member files sent to Salesforce",
+              [met_query("a", RTN, "salesforce.files-uploaded"), met_query("b", RTN, "salesforce.files-upload-failed"),
+               met_query("c", RTN, "salesforce.failed-records-files-uploaded"),
+               met_query("d", SF, "salesforce.files-uploaded"), met_query("e", SF, "salesforce.files-upload-failed"),
+               met_query("g", SF, "salesforce.failed-records-files-uploaded")],
+              [f("a", "Raw→normalized: uploaded to Inbound"),
+               f("default_zero(b)", "Raw→normalized: upload failed", conditional_formats=RED_IF_ANY),
+               f("c", "Raw→normalized: failed-records files"),
+               f("d", "Salesforce job: routed"),
+               f("default_zero(e)", "Salesforce job: upload failed", conditional_formats=RED_IF_ANY),
+               f("g", "Salesforce job: failed-records files")], width=12, height=2),
         timeseries("Rows loaded per day by step",
                    [met_query("q1", RTN, "records.processed"), met_query("q2", SF, "records.processed"),
                     met_query("q3", HL, "records.processed")],
@@ -327,10 +338,10 @@ def exceptions():
         query_value("Expected files not found",
                     [log_query("q1", "@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING)")],
                     "q1", YELLOW_IF_ANY),
-        query_value("Runs with no consolidator result (24 h, approx.)",
+        query_value("Runs with no consolidator result (approx.)",
                     [log_query("a", ev(DL, "FILE_PROCESSED"), "cardinality", "@correlation_id"),
                      log_query("b", ev(CONS, "JOB_STARTED"), "cardinality", "@correlation_id")],
-                    "a - b", YELLOW_IF_ANY, time=DAY),
+                    "a - b", YELLOW_IF_ANY),
         query_value("Members parked in TMPI",
                     [log_query("q1", "@error_code:(ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)")], "q1",
                     YELLOW_IF_ANY),
@@ -340,7 +351,7 @@ def exceptions():
                "@event_name:(FILE_SKIPPED OR JOB_FAILED OR FILE_FAILED) OR @error_code:(DUPLICATE_CIN_RECORDS OR "
                "DUPLICATE_TRANSFER_ID OR NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR "
                "ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)", RUN_COLS),
-        note("**Runs with no consolidator result** = files the download step received in the last 24 h minus runs "
+        note("**Runs with no consolidator result** = runs whose download step received a file minus runs "
              "the consolidator started (distinct `correlation_id`). Runs still in progress and download runs started "
              "outside the state machines also count, so treat it as a pointer, not an exact number."),
     ])
@@ -352,7 +363,9 @@ def pipeline_health():
             log_query("opfail", "@event_name:OPERATION_FAILED", group_by=["@component"]),
             log_query("warn", "status:warn", group_by=["@component"]),
             log_query("err", "status:(error OR critical)", group_by=["@component"])]
-    return group("Pipeline Health", "vivid_red", [
+    tiles = [query_value(f"{SHORT[c]} failures", [met_query("q1", c, "failures")], "default_zero(q1)", RED_IF_ANY,
+                         width=3 if i < 4 else 4) for i, c in enumerate(COMPONENTS)]
+    return group("Pipeline Health", "vivid_red", tiles + [
         table("Jobs and errors by component (log lines)", jobs,
               [f("started", "JOB_STARTED lines"), f("failed", "Job failed", conditional_formats=RED_IF_ANY),
                f("opfail", "Operation failed", conditional_formats=RED_IF_ANY),
@@ -402,8 +415,8 @@ def pipeline_health():
 
 def deployments():
     return group("Deployments", "gray", [
-        table("Version seen per component (last 24 h)",
-              [log_query("q1", "*", group_by=["@component", "version"], limit=25)], [f("q1", "Log lines")], DAY),
+        table("Version seen per component",
+              [log_query("q1", "*", group_by=["@component", "version"], limit=25)], [f("q1", "Log lines")]),
         timeseries("Executions with deployment markers",
                    [met_query(f"q{i}", c, "executions") for i, c in enumerate(COMPONENTS)],
                    [f(f"q{i}", SHORT[c]) for i, c in enumerate(COMPONENTS)]),
@@ -429,8 +442,8 @@ def dashboard():
         "layout_type": "ordered",
         "reflow_type": "fixed",
         "template_variables": [
-            {"name": "Env", "prefix": "env", "available_values": ["dev", "qa", "uat", "prod"],
-             "default": ENV_DEFAULT},
+            {"name": "Environment", "prefix": "env", "available_values": ["dev", "qa", "uat", "prod"],
+             "data_source_mappings": {"metrics": "env"}, "default": ENV_DEFAULT},
             {"name": "Correlation-ID", "prefix": "@correlation_id", "available_values": [], "default": "*"},
         ],
         "widgets": [feed_overview(), file_activity(), record_counts(), data_quality(), storage(), exceptions(),
@@ -495,8 +508,8 @@ def monitors():
 def build_pipeline(label):
     global LABEL, WF, LOG_SCOPE, MET_SCOPE
     LABEL, WF = label, WORKFLOWS[label]
-    LOG_SCOPE = f"@env:$Env.value @workflow:{WF}"
-    MET_SCOPE = f"$Env,workflow:{WF}"
+    LOG_SCOPE = f"@env:$Environment.value @workflow:{WF}"
+    MET_SCOPE = f"$Environment,workflow:{WF}"
     return dashboard(), monitors()
 
 
