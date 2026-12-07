@@ -170,4 +170,4 @@ The log level is Datadog's `status`. Codes are ERROR unless a level is shown.
 ## Check against real logs
 
 The catalog says what *should* be emitted. Before building widgets, confirm the exact attribute paths
-and what is actually in Datadog. See [`../tools/README.md`](../tools/README.md).
+and what is actually in Datadog. See [`../tools/README.md`](../tools/README.md): it works from Log Explorer CSV downloads, so no API keys are needed.

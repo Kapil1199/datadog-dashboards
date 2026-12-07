@@ -14,7 +14,10 @@ Two commands:
           and compares the result with a catalog JSON (for example
           ccah-gvhc-inbound/catalog.json).
 
-Credentials: DD_API_KEY, DD_APP_KEY and optional DD_SITE (default datadoghq.com),
+No API keys? Use csv-matrix / csv-fields on CSV files downloaded from Log Explorer
+(Table view and List view); they read local files only.
+
+Credentials (fields / matrix only): DD_API_KEY, DD_APP_KEY and optional DD_SITE (default datadoghq.com),
 from the environment or from tools/.env (git-ignored). Standard library only.
 
 Examples:
@@ -208,7 +211,14 @@ def find_path(paths, names):
 
 
 def cmd_fields(args):
-    show_values = set(args.show_values or [])
+    header = [f"- Query: `{args.query}`", f"- Range: `{args.frm}` to `{args.to}`"]
+    write_fields_report(search_logs(args.query, args.frm, args.to, args.limit), header,
+                        args.event_field, args.show_values, args.out)
+
+
+def write_fields_report(records, header, event_field, show_values, out):
+    """records: dicts shaped like a Datadog log: attributes, service, status, host, tags."""
+    show_values = set(show_values or [])
     stats = defaultdict(FieldStats)
     tag_stats = defaultdict(FieldStats)
     reserved = defaultdict(FieldStats)
@@ -216,7 +226,7 @@ def cmd_fields(args):
     per_event_count = defaultdict(int)
     logs = []
     total = 0
-    for log in search_logs(args.query, args.frm, args.to, args.limit):
+    for log in records:
         total += 1
         flat = dict(flatten(log.get("attributes") or {}))
         for p, v in flat.items():
@@ -229,9 +239,9 @@ def cmd_fields(args):
             tag_stats[k].add(v)
         logs.append((flat, {t.partition(":")[0]: t.partition(":")[2] for t in log.get("tags") or []}))
     if not total:
-        sys.exit("No logs matched. Check --query and --from.")
+        sys.exit("No logs found in the input.")
 
-    event_path = args.event_field.lstrip("@") if args.event_field else find_path(stats, ["event_name", "event.name"])
+    event_path = event_field.lstrip("@") if event_field else find_path(stats, ["event_name", "event.name"])
     comp_path = find_path(stats, ["component"])
     for flat, tags in logs:
         ev = flat.get(event_path) if event_path else None
@@ -242,11 +252,10 @@ def cmd_fields(args):
             per_event_paths[key][p] += 1
     universal = {p for p, s in stats.items() if s.count == total}
 
-    out = Path(args.out)
+    out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    lines = [f"# Log field inventory", "",
-             f"- Query: `{args.query}`", f"- Range: `{args.frm}` to `{args.to}`",
-             f"- Logs sampled: {total} (newest first; raw logs were not saved)", ""]
+    lines = ["# Log field inventory", ""] + header + [
+             f"- Logs summarised: {total} (raw logs are not copied into this report)", ""]
     lines += ["## Detected key fields", "",
               "| Role | Path to use in Datadog |", "|---|---|"]
     for role, names in [("event name", ["event_name", "event.name"]), ("component", ["component"]),
@@ -315,7 +324,14 @@ def cmd_matrix(args):
             for by, n in aggregate(f"{cq} {err}:*", args.frm, args.to, [(ev, 60), (err, 150)]):
                 err_rows.append((w, c, by.get(ev), by.get(err), n))
 
-    out = Path(args.out)
+    header = [f"- Query: `{query}`", f"- Range: `{args.frm}` to `{args.to}`",
+              f"- Fields: workflow `{wf}`, component `{comp}`, event `{ev}`, error code `{err}`, level `status`"]
+    write_matrix_report(rows, err_rows, workflows, header, catalog, args.out)
+
+
+def write_matrix_report(rows, err_rows, workflows, header, catalog, out):
+    """rows: (workflow, component, event, level, count); err_rows: (workflow, component, event, code, count)."""
+    out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     with open(out / "matrix.csv", "w", newline="") as f:
         wtr = csv.writer(f)
@@ -326,8 +342,7 @@ def cmd_matrix(args):
         wtr.writerow(["workflow", "component", "event_name", "error_code", "count"])
         wtr.writerows(sorted(err_rows))
 
-    lines = ["# Event matrix", "", f"- Query: `{query}`", f"- Range: `{args.frm}` to `{args.to}`",
-             f"- Fields: workflow `{wf}`, component `{comp}`, event `{ev}`, error code `{err}`, level `status`", ""]
+    lines = ["# Event matrix", ""] + header + [""]
     for w in workflows:
         lines += [f"## {w}", ""]
         by_comp = defaultdict(lambda: defaultdict(dict))
@@ -376,6 +391,156 @@ def compare(catalog, comp, seen_events, seen_codes):
     return (["Compared with the catalog:", ""] + notes + [""]) if notes else ["Matches the catalog.", ""]
 
 
+# --------------------------------------------------------------- local CSV files
+
+csv.field_size_limit(min(sys.maxsize, 2 ** 31 - 1))
+EMPTY = {"", "n/a", "na", "null", "none", "(missing)", "-", "—"}
+RESERVED_COLS = {"date": None, "timestamp": None, "host": "host", "service": "service",
+                 "status": "status", "level": "status", "tags": "tags"}
+MESSAGE_COLS = {"message", "content", "log"}
+
+
+def read_csv(path):
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.reader(f))
+    if not rows:
+        sys.exit(f"{path} is empty")
+    return [h.strip() for h in rows[0]], rows[1:]
+
+
+def pick_col(headers, wanted, required=True, exclude=()):
+    """Index of the first header containing one of `wanted` (case-insensitive)."""
+    low = [h.lower().lstrip("@") for h in headers]
+    for w in wanted:
+        for i, h in enumerate(low):
+            if i not in exclude and (h == w or h.endswith("." + w) or w in h):
+                return i
+    if required:
+        sys.exit(f"No column for {wanted[0]!r} in {headers}. Rename the CSV header or add that group-by.")
+    return None
+
+
+def to_number(text):
+    try:
+        return int(float(text.replace(",", "").strip()))
+    except ValueError:
+        return None
+
+
+def cmd_csv_matrix(args):
+    """Table-view CSV(s): group by component, event_name, status (+ error_code, workflow) with Count."""
+    catalog = json.loads(Path(args.catalog).read_text()) if args.catalog else None
+    rows, err_rows, workflows = [], [], []
+    for path in args.table:
+        headers, data = read_csv(path)
+        c_comp = pick_col(headers, ["component"])
+        c_ev = pick_col(headers, ["event_name", "event.name", "event"], exclude={c_comp})
+        c_st = pick_col(headers, ["status", "level"], exclude={c_comp, c_ev})
+        c_err = pick_col(headers, ["error_code", "error.code"], required=False, exclude={c_comp, c_ev, c_st})
+        c_wf = pick_col(headers, ["workflow"], required=False, exclude={c_comp, c_ev, c_st})
+        used = {c_comp, c_ev, c_st, c_err, c_wf}
+        c_n = pick_col(headers, ["count"], required=False, exclude=used)
+        if c_n is None:
+            c_n = max(i for i in range(len(headers)) if i not in used)
+        print(f"{path}: component={headers[c_comp]!r} event={headers[c_ev]!r} status={headers[c_st]!r} "
+              f"error_code={headers[c_err] if c_err is not None else None!r} "
+              f"workflow={headers[c_wf] if c_wf is not None else None!r} count={headers[c_n]!r}", file=sys.stderr)
+        default_wf = Path(path).stem
+        levels = defaultdict(int)
+        for r in data:
+            if len(r) < len(headers) or to_number(r[c_n]) is None:
+                continue
+            n = to_number(r[c_n])
+            w = r[c_wf].strip() if c_wf is not None and r[c_wf].strip().lower() not in EMPTY else default_wf
+            comp, ev, st = r[c_comp].strip() or "(missing)", r[c_ev].strip() or "(missing)", norm_level(r[c_st].strip())
+            if w not in workflows:
+                workflows.append(w)
+            levels[(w, comp, ev, st)] += n
+            if c_err is not None and r[c_err].strip().lower() not in EMPTY:
+                err_rows.append((w, comp, ev, r[c_err].strip(), n))
+        rows += [(*k, n) for k, n in levels.items()]
+    if not rows:
+        sys.exit("No count rows found. Is this a Table-view CSV with a Count column?")
+    header = [f"- Source: {', '.join(Path(p).name for p in args.table)} (Log Explorer table export)"]
+    write_matrix_report(rows, err_rows, workflows, header, catalog, args.out)
+
+
+def parse_tags(text):
+    out = {}
+    for t in re.split(r"[,\s]+", text.strip().strip("[]")):
+        t = t.strip().strip('"\'')
+        if t:
+            k, _, v = t.partition(":")
+            out[k] = v
+    return out
+
+
+def set_path(d, path, value):
+    parts = path.split(".")
+    for p in parts[:-1]:
+        nxt = d.get(p)
+        if not isinstance(nxt, dict):
+            nxt = d[p] = {}
+        d = nxt
+    d[parts[-1]] = value
+
+
+def maybe_json(text):
+    t = text.strip()
+    if t[:1] in "{[":
+        try:
+            return json.loads(t)
+        except ValueError:
+            return None
+    return None
+
+
+def list_csv_records(paths):
+    """Yield Datadog-shaped log dicts from List-view CSV exports.
+
+    Every column becomes an attribute (header `@a.b` -> path a.b). A cell holding a JSON
+    object (for example an `@attributes` column, or a message that is the whole JSON log)
+    is expanded into its sub-fields.
+    """
+    for path in paths:
+        headers, data = read_csv(path)
+        print(f"{path}: {len(data)} rows, columns {headers}", file=sys.stderr)
+        for r in data:
+            log = {"attributes": {}, "tags": []}
+            for h, cell in zip(headers, r):
+                if cell.strip().lower() in EMPTY:
+                    continue
+                key = h.strip().lower()
+                if key in RESERVED_COLS:
+                    target = RESERVED_COLS[key]
+                    if target == "tags":
+                        log["tags"] = [f"{k}:{v}" for k, v in parse_tags(cell).items()]
+                    elif target:
+                        log[target] = cell.strip()
+                    continue
+                obj = maybe_json(cell)
+                if key in MESSAGE_COLS:
+                    if isinstance(obj, dict):   # message holds the whole JSON log line
+                        inner = obj.get("attributes") if isinstance(obj.get("attributes"), dict) and "content" in obj else obj
+                        for p, v in flatten(inner):
+                            if p and p.split(".")[0] not in ("message", "msg"):
+                                set_path(log["attributes"], p, v)
+                    continue
+                attr = h.strip().lstrip("@")
+                if isinstance(obj, dict):
+                    for p, v in flatten(obj, attr):
+                        set_path(log["attributes"], p, v)
+                else:
+                    num = to_number(cell) if re.fullmatch(r"-?[\d,]+(\.\d+)?", cell.strip()) else None
+                    set_path(log["attributes"], attr, num if num is not None else cell.strip())
+            yield log
+
+
+def cmd_csv_fields(args):
+    header = [f"- Source: {', '.join(Path(p).name for p in args.list)} (Log Explorer list export)"]
+    write_fields_report(list_csv_records(args.list), header, args.event_field, args.show_values, args.out)
+
+
 # -------------------------------------------------------------------------- main
 
 def main():
@@ -400,9 +565,20 @@ def main():
     m.add_argument("--event-field", default="@event_name")
     m.add_argument("--error-field", default="@error_code")
 
+    t = sub.add_parser("csv-matrix", help="no API: summarise Log Explorer Table-view CSV export(s)")
+    t.add_argument("table", nargs="+", help="CSV file(s); without a workflow column the file name is used")
+    t.add_argument("--catalog", help="catalog JSON to compare with, e.g. ccah-gvhc-inbound/catalog.json")
+
+    l = sub.add_parser("csv-fields", help="no API: summarise Log Explorer List-view CSV export(s)")
+    l.add_argument("list", nargs="+", help="CSV file(s) exported from the List view")
+    l.add_argument("--event-field", help="event name path, e.g. @event_name (auto-detected if omitted)")
+    l.add_argument("--show-values", nargs="*", help="extra attribute paths (without @) whose values may be shown")
+
     args = ap.parse_args()
-    load_env(args.env_file)
-    {"fields": cmd_fields, "matrix": cmd_matrix}[args.cmd](args)
+    if args.cmd in ("fields", "matrix"):
+        load_env(args.env_file)
+    {"fields": cmd_fields, "matrix": cmd_matrix,
+     "csv-matrix": cmd_csv_matrix, "csv-fields": cmd_csv_fields}[args.cmd](args)
 
 
 if __name__ == "__main__":
