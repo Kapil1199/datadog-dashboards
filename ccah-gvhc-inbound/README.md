@@ -6,10 +6,10 @@ against what Datadog showed in dev.
 
 | Path | What it is |
 |---|---|
-| `dashboard.json` | Dashboard with 9 sections from the requirements: feed overview, file activity, record counts, data quality, storage, exceptions, pipeline health, deployments, alerts |
-| `monitors/NN-*.json` | 9 log monitors, one per file, multi-alert by workflow (and component) |
+| `dashboard-ccah.json`, `dashboard-gvhc.json` | One dashboard per pipeline, with 9 sections from the requirements: feed overview, file activity, record counts, data quality, storage, exceptions, pipeline health, deployments, alerts. They differ only in the workflow value. |
+| `monitors/NN-<ccah\|gvhc>-*.json` | 9 log monitors per pipeline (18 files), one per file, multi-alert by component |
 | `monitors/create_all.sh` | Creates all monitors through the API (needs API keys; otherwise import them one by one) |
-| `build.py` | Generates `dashboard.json` and `monitors/`. **Edit this, not the JSON**, then run `python3 ccah-gvhc-inbound/build.py` |
+| `build.py` | Generates both dashboards and `monitors/`. **Edit this, not the JSON**, then run `python3 ccah-gvhc-inbound/build.py` |
 | `catalog.json` | Machine-readable catalog: components, event names, levels, error codes and metrics |
 
 ## Install
@@ -18,17 +18,19 @@ against what Datadog showed in dev.
    For each file in `monitors/`: Monitors → New Monitor → Import from JSON. Paste the file, and replace `__NOTIFY__` in
    the message with your alert handles (for example `@webhook-<name> @someone@example.com`).
    With API keys, `monitors/create_all.sh` does all of them; see `monitors/.env.example`.
-2. **Dashboard.** Dashboards → New Dashboard → ⚙ → Import dashboard JSON → paste `dashboard.json`.
+2. **Dashboards.** For each of `dashboard-ccah.json` and `dashboard-gvhc.json`: Dashboards → New Dashboard → ⚙ →
+   Import dashboard JSON → paste the file.
 3. **Facets.** Log widgets group by `@workflow`, `@member_type`, `@component`, `@event_name`, `@operation`,
    `@error_code`, `@error_type` and `@correlation_id`. The operation-time table also needs `@duration_ms` as a
    **measure** (numeric facet). Create any that are missing from a log's side panel (⚙ → Create facet).
 
 ## Template variables
 
+The workflow is fixed in every widget: `@workflow:<workflow>` on logs, `workflow:<workflow>` on metrics.
+
 | Variable | Logs | Metrics | Values |
 |---|---|---|---|
 | `Env` | `@env:<value>` | `env:<value>` | `dev` (default), `qa`, `uat`, `prod` |
-| `Workflow` | `@workflow:<value>` | `workflow:<value>` | `mif-ccah-data-processing-pipeline`, `mif-gvhc-data-processing-pipeline`, `*` (both) |
 | `Correlation-ID` | `@correlation_id:<value>` | — | one run; used by the "Every line of one run" widget only |
 
 ## Assumptions to verify

@@ -1,6 +1,6 @@
 {
-  "title": "CCAH / GVHC Inbound Pipeline",
-  "description": "CCAH and GVHC inbound member-file pipelines (same steps; filter with Workflow). Built from ccah-gvhc-inbound/catalog.json by build.py.",
+  "title": "GVHC Inbound Pipeline",
+  "description": "GVHC inbound member-file pipeline (workflow mif-gvhc-data-processing-pipeline). Built from ccah-gvhc-inbound/catalog.json by build.py.",
   "layout_type": "ordered",
   "reflow_type": "fixed",
   "template_variables": [
@@ -14,15 +14,6 @@
         "prod"
       ],
       "default": "dev"
-    },
-    {
-      "name": "Workflow",
-      "prefix": "workflow",
-      "available_values": [
-        "mif-ccah-data-processing-pipeline",
-        "mif-gvhc-data-processing-pipeline"
-      ],
-      "default": "*"
     },
     {
       "name": "Correlation-ID",
@@ -42,7 +33,7 @@
         "widgets": [
           {
             "definition": {
-              "title": "CCAH: files received in the last 35 days (red = none, threshold breached)",
+              "title": "Files received in the last 35 days (red = none, threshold breached)",
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
@@ -56,7 +47,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "@component:download-lambda-function @event_name:FILE_PROCESSED @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -96,13 +87,13 @@
             "layout": {
               "x": 0,
               "y": 0,
-              "width": 3,
+              "width": 6,
               "height": 2
             }
           },
           {
             "definition": {
-              "title": "GVHC: files received in the last 35 days (red = none, threshold breached)",
+              "title": "Pipeline runs failed (last 24 h)",
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
@@ -116,67 +107,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "@component:download-lambda-function @event_name:FILE_PROCESSED @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": []
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1"
-                    }
-                  ],
-                  "conditional_formats": [
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "white_on_red"
-                    },
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "white_on_green"
-                    }
-                  ]
-                }
-              ],
-              "time": {
-                "type": "live",
-                "unit": "day",
-                "value": 35
-              }
-            },
-            "layout": {
-              "x": 3,
-              "y": 0,
-              "width": 3,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "CCAH: pipeline runs failed (last 24 h)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "autoscale": true,
-              "precision": 0,
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "search": {
-                        "query": "@event_name:JOB_FAILED @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -215,66 +146,7 @@
             "layout": {
               "x": 6,
               "y": 0,
-              "width": 3,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "GVHC: pipeline runs failed (last 24 h)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "autoscale": true,
-              "precision": 0,
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "search": {
-                        "query": "@event_name:JOB_FAILED @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "cardinality",
-                        "metric": "@correlation_id"
-                      },
-                      "storage": "hot",
-                      "group_by": []
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1"
-                    }
-                  ],
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "white_on_red"
-                    },
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "white_on_green"
-                    }
-                  ]
-                }
-              ],
-              "time": {
-                "live_span": "1d"
-              }
-            },
-            "layout": {
-              "x": 9,
-              "y": 0,
-              "width": 3,
+              "width": 6,
               "height": 2
             }
           },
@@ -292,7 +164,7 @@
                       "data_source": "logs",
                       "name": "received",
                       "search": {
-                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -302,14 +174,6 @@
                       },
                       "storage": "hot",
                       "group_by": [
-                        {
-                          "facet": "@workflow",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
                         {
                           "facet": "@member_type",
                           "limit": 10,
@@ -324,7 +188,7 @@
                       "data_source": "logs",
                       "name": "failed",
                       "search": {
-                        "query": "(@event_name:FILE_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:FILE_FAILED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -334,14 +198,6 @@
                       },
                       "storage": "hot",
                       "group_by": [
-                        {
-                          "facet": "@workflow",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
                         {
                           "facet": "@member_type",
                           "limit": 10,
@@ -356,7 +212,7 @@
                       "data_source": "logs",
                       "name": "skipped",
                       "search": {
-                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -366,14 +222,6 @@
                       },
                       "storage": "hot",
                       "group_by": [
-                        {
-                          "facet": "@workflow",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
                         {
                           "facet": "@member_type",
                           "limit": 10,
@@ -388,7 +236,7 @@
                       "data_source": "logs",
                       "name": "runs_failed",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -399,15 +247,6 @@
                       },
                       "storage": "hot",
                       "group_by": [
-                        {
-                          "facet": "@workflow",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "cardinality",
-                            "order": "desc",
-                            "metric": "@correlation_id"
-                          }
-                        },
                         {
                           "facet": "@member_type",
                           "limit": 10,
@@ -465,7 +304,7 @@
                       "data_source": "logs",
                       "name": "received",
                       "search": {
-                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -475,14 +314,6 @@
                       },
                       "storage": "hot",
                       "group_by": [
-                        {
-                          "facet": "@workflow",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
                         {
                           "facet": "@member_type",
                           "limit": 10,
@@ -497,7 +328,7 @@
                       "data_source": "logs",
                       "name": "failed",
                       "search": {
-                        "query": "(@event_name:FILE_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:FILE_FAILED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -507,14 +338,6 @@
                       },
                       "storage": "hot",
                       "group_by": [
-                        {
-                          "facet": "@workflow",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
                         {
                           "facet": "@member_type",
                           "limit": 10,
@@ -529,7 +352,7 @@
                       "data_source": "logs",
                       "name": "skipped",
                       "search": {
-                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -539,14 +362,6 @@
                       },
                       "storage": "hot",
                       "group_by": [
-                        {
-                          "facet": "@workflow",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
                         {
                           "facet": "@member_type",
                           "limit": 10,
@@ -561,7 +376,7 @@
                       "data_source": "logs",
                       "name": "runs_failed",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -572,15 +387,6 @@
                       },
                       "storage": "hot",
                       "group_by": [
-                        {
-                          "facet": "@workflow",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "cardinality",
-                            "order": "desc",
-                            "metric": "@correlation_id"
-                          }
-                        },
                         {
                           "facet": "@member_type",
                           "limit": 10,
@@ -635,17 +441,13 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:$Workflow.value",
+                    "query_string": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
                   "columns": [
                     {
                       "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@workflow",
                       "width": "auto"
                     },
                     {
@@ -678,7 +480,7 @@
           {
             "definition": {
               "type": "note",
-              "content": "**Feed** = workflow (CCAH, GVHC), split by `member_type` where the run carries it. **Received** = download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any step. **Runs failed** = distinct `correlation_id` with a `JOB_FAILED`. Runs started outside the state machines have no `member_type` (shown as N/A). The 35-day tiles ignore the Workflow variable.",
+              "content": "**Feed** = this pipeline's workflow, split by `member_type` where the run carries it. **Received** = download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any step. **Runs failed** = distinct `correlation_id` with a `JOB_FAILED`. Runs started outside the state machines have no `member_type` (shown as N/A).",
               "background_color": "gray",
               "font_size": "14",
               "text_align": "left",
@@ -715,17 +517,13 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@component:download-lambda-function @event_name:(FILE_PROCESSED OR FILE_FAILED OR FILE_SKIPPED OR FILE_ARCHIVED)) @env:$Env.value @workflow:$Workflow.value",
+                    "query_string": "(@component:download-lambda-function @event_name:(FILE_PROCESSED OR FILE_FAILED OR FILE_SKIPPED OR FILE_ARCHIVED)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
                   "columns": [
                     {
                       "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@workflow",
                       "width": "auto"
                     },
                     {
@@ -778,17 +576,13 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)) @env:$Env.value @workflow:$Workflow.value",
+                    "query_string": "(@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
                   "columns": [
                     {
                       "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@workflow",
                       "width": "auto"
                     },
                     {
@@ -902,7 +696,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "avg:ecm.consolidation_lambda_function.pipeline.duration{$Env,$Workflow} by {workflow}",
+                      "query": "avg:ecm.consolidation_lambda_function.pipeline.duration{$Env,workflow:mif-gvhc-data-processing-pipeline} by {operation}",
                       "aggregator": "avg"
                     }
                   ],
@@ -952,13 +746,13 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "avg:ecm.download_lambda_function.sftp_download_duration{$Env,$Workflow}",
+                      "query": "avg:ecm.download_lambda_function.sftp_download_duration{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "avg:ecm.download_lambda_function.file_size{$Env,$Workflow}",
+                      "query": "avg:ecm.download_lambda_function.file_size{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     }
                   ],
@@ -1015,25 +809,25 @@
                     {
                       "data_source": "metrics",
                       "name": "rec",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.records.received{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.received{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "ok",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "bad",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.records.failed{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.failed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "files",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.files_processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.files_processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1094,25 +888,25 @@
                     {
                       "data_source": "metrics",
                       "name": "rec",
-                      "query": "sum:ecm.sales_force_glue_job.records.received{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.records.received{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "ok",
-                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "bad",
-                      "query": "sum:ecm.sales_force_glue_job.records.failed{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.records.failed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "files",
-                      "query": "sum:ecm.sales_force_glue_job.files_processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.files_processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1173,19 +967,19 @@
                     {
                       "data_source": "metrics",
                       "name": "rec",
-                      "query": "sum:ecm.health_lake_glue_job.records.received{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.records.received{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "ok",
-                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "files",
-                      "query": "sum:ecm.health_lake_glue_job.files_processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.files_processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1242,19 +1036,19 @@
                     {
                       "data_source": "metrics",
                       "name": "rec",
-                      "query": "sum:ecm.validation_lambda_function.records.received{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.records.received{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "ok",
-                      "query": "sum:ecm.validation_lambda_function.records.processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.records.processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "bad",
-                      "query": "sum:ecm.validation_lambda_function.records.failed{$Env,$Workflow} by {workflow}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.records.failed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1315,19 +1109,19 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1407,7 +1201,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1450,7 +1244,7 @@
           },
           {
             "definition": {
-              "title": "HealthLake rejected records by feed",
+              "title": "HealthLake rejected records by member type",
               "title_size": "16",
               "title_align": "left",
               "type": "toplist",
@@ -1462,7 +1256,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:health-lake-glue-job @event_name:RECORD_REJECTED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@component:health-lake-glue-job @event_name:RECORD_REJECTED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1473,7 +1267,7 @@
                       "storage": "hot",
                       "group_by": [
                         {
-                          "facet": "@workflow",
+                          "facet": "@member_type",
                           "limit": 10,
                           "sort": {
                             "aggregation": "count",
@@ -1517,7 +1311,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:ENCRYPTION status:(warn OR error OR critical)) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:ENCRYPTION status:(warn OR error OR critical)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1580,7 +1374,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED)) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1636,7 +1430,7 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "((@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) OR (@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED))) @env:$Env.value @workflow:$Workflow.value",
+                    "query_string": "((@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) OR (@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED))) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
@@ -1646,7 +1440,7 @@
                       "width": "auto"
                     },
                     {
-                      "field": "@workflow",
+                      "field": "@member_type",
                       "width": "auto"
                     },
                     {
@@ -1706,7 +1500,7 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1742,7 +1536,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:FILE_TRANSFER) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:FILE_TRANSFER) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1786,7 +1580,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:SALESFORCE_CALL @operation:salesforce.route status:info) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:SALESFORCE_CALL @operation:salesforce.route status:info) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1830,7 +1624,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function (@error_code:(SF_*) OR @event_name:FILE_FAILED)) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@component:sftp-other-files-upload-lambda-function (@error_code:(SF_*) OR @event_name:FILE_FAILED)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1883,7 +1677,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function status:(warn OR error OR critical)) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@component:sftp-other-files-upload-lambda-function status:(warn OR error OR critical)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1945,13 +1739,13 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_errors{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_errors{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -1995,17 +1789,13 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@component:sftp-other-files-upload-lambda-function @operation:(other_file.process OR salesforce.route OR salesforce.upload)) @env:$Env.value @workflow:$Workflow.value",
+                    "query_string": "(@component:sftp-other-files-upload-lambda-function @operation:(other_file.process OR salesforce.route OR salesforce.upload)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
                   "columns": [
                     {
                       "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@workflow",
                       "width": "auto"
                     },
                     {
@@ -2084,7 +1874,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2139,7 +1929,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID)) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2194,7 +1984,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING)) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2249,7 +2039,7 @@
                       "data_source": "logs",
                       "name": "a",
                       "search": {
-                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2265,7 +2055,7 @@
                       "data_source": "logs",
                       "name": "b",
                       "search": {
-                        "query": "(@component:consolidation-lambda-function @event_name:JOB_STARTED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@component:consolidation-lambda-function @event_name:JOB_STARTED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2324,7 +2114,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@error_code:(ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2379,7 +2169,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2430,17 +2220,13 @@
                   "response_format": "event_list",
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "(@event_name:(FILE_SKIPPED OR JOB_FAILED OR FILE_FAILED) OR @error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID OR NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Env.value @workflow:$Workflow.value",
+                    "query_string": "(@event_name:(FILE_SKIPPED OR JOB_FAILED OR FILE_FAILED) OR @error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID OR NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline",
                     "indexes": [],
                     "storage": "hot"
                   },
                   "columns": [
                     {
                       "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@workflow",
                       "width": "auto"
                     },
                     {
@@ -2521,7 +2307,7 @@
                       "data_source": "logs",
                       "name": "started",
                       "search": {
-                        "query": "(@event_name:JOB_STARTED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:JOB_STARTED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2545,7 +2331,7 @@
                       "data_source": "logs",
                       "name": "failed",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2569,7 +2355,7 @@
                       "data_source": "logs",
                       "name": "opfail",
                       "search": {
-                        "query": "(@event_name:OPERATION_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:OPERATION_FAILED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2593,7 +2379,7 @@
                       "data_source": "logs",
                       "name": "warn",
                       "search": {
-                        "query": "(status:warn) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(status:warn) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2617,7 +2403,7 @@
                       "data_source": "logs",
                       "name": "err",
                       "search": {
-                        "query": "(status:(error OR critical)) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(status:(error OR critical)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2720,7 +2506,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:OPERATION_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:OPERATION_FAILED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2806,43 +2592,43 @@
                     {
                       "data_source": "metrics",
                       "name": "q0",
-                      "query": "sum:ecm.download_lambda_function.failures{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.download_lambda_function.failures{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.validation_lambda_function.failures{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.failures{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.failures{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.failures{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "sum:ecm.sales_force_glue_job.failures{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.failures{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q4",
-                      "query": "sum:ecm.health_lake_glue_job.failures{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.failures{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q5",
-                      "query": "sum:ecm.consolidation_lambda_function.failures{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.consolidation_lambda_function.failures{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q6",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.failures{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.failures{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -2916,43 +2702,43 @@
                     {
                       "data_source": "metrics",
                       "name": "q0",
-                      "query": "avg:ecm.download_lambda_function.duration{$Env,$Workflow}",
+                      "query": "avg:ecm.download_lambda_function.duration{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "avg:ecm.validation_lambda_function.duration{$Env,$Workflow}",
+                      "query": "avg:ecm.validation_lambda_function.duration{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "avg:ecm.raw_to_normalized_glue_job.duration{$Env,$Workflow}",
+                      "query": "avg:ecm.raw_to_normalized_glue_job.duration{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "avg:ecm.sales_force_glue_job.duration{$Env,$Workflow}",
+                      "query": "avg:ecm.sales_force_glue_job.duration{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q4",
-                      "query": "avg:ecm.health_lake_glue_job.duration{$Env,$Workflow}",
+                      "query": "avg:ecm.health_lake_glue_job.duration{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q5",
-                      "query": "avg:ecm.consolidation_lambda_function.duration{$Env,$Workflow}",
+                      "query": "avg:ecm.consolidation_lambda_function.duration{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q6",
-                      "query": "avg:ecm.sftp_other_files_upload_lambda_function.duration{$Env,$Workflow}",
+                      "query": "avg:ecm.sftp_other_files_upload_lambda_function.duration{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     }
                   ],
@@ -3026,43 +2812,43 @@
                     {
                       "data_source": "metrics",
                       "name": "q0",
-                      "query": "sum:ecm.download_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.download_lambda_function.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.validation_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "sum:ecm.sales_force_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q4",
-                      "query": "sum:ecm.health_lake_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q5",
-                      "query": "sum:ecm.consolidation_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.consolidation_lambda_function.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q6",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -3129,7 +2915,7 @@
                       "data_source": "logs",
                       "name": "avg",
                       "search": {
-                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3164,7 +2950,7 @@
                       "data_source": "logs",
                       "name": "max",
                       "search": {
-                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3199,7 +2985,7 @@
                       "data_source": "logs",
                       "name": "n",
                       "search": {
-                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3266,7 +3052,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:(SFTP_CONNECTION OR FILE_ARCHIVED) status:(error OR critical)) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:(SFTP_CONNECTION OR FILE_ARCHIVED) status:(error OR critical)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3329,7 +3115,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:RETRY) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@event_name:RETRY) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3399,19 +3185,19 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "avg:ecm.download_lambda_function.sftp_connect_duration{$Env,$Workflow}",
+                      "query": "avg:ecm.download_lambda_function.sftp_connect_duration{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "avg:ecm.sftp_other_files_upload_lambda_function.sftp_connect_duration{$Env,$Workflow}",
+                      "query": "avg:ecm.sftp_other_files_upload_lambda_function.sftp_connect_duration{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "avg:ecm.download_lambda_function.dynamodb_write_duration{$Env,$Workflow}",
+                      "query": "avg:ecm.download_lambda_function.dynamodb_write_duration{$Env,workflow:mif-gvhc-data-processing-pipeline}",
                       "aggregator": "avg"
                     }
                   ],
@@ -3457,7 +3243,7 @@
               "hide_zero_counts": true,
               "show_status": true,
               "last_triggered_format": "relative",
-              "query": "tag:\"pipeline:ccah-gvhc-inbound\" tag:\"check:availability\"",
+              "query": "tag:\"pipeline:ccah-gvhc-inbound\" tag:\"workflow:mif-gvhc-data-processing-pipeline\" tag:\"check:availability\"",
               "sort": "status,asc",
               "count": 50,
               "start": 0,
@@ -3488,7 +3274,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:TRACE_CONTEXT_MISSING) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@error_code:TRACE_CONTEXT_MISSING) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3543,7 +3329,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:download-lambda-function (@event_name:AUDIT_RECORD status:(error OR critical) OR @operation:dynamodb.write @event_name:OPERATION_FAILED)) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(@component:download-lambda-function (@event_name:AUDIT_RECORD status:(error OR critical) OR @operation:dynamodb.write @event_name:OPERATION_FAILED)) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3607,7 +3393,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(*) @env:$Env.value @workflow:$Workflow.value"
+                        "query": "(*) @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -3676,43 +3462,43 @@
                     {
                       "data_source": "metrics",
                       "name": "q0",
-                      "query": "sum:ecm.download_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.download_lambda_function.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.validation_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "sum:ecm.sales_force_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q4",
-                      "query": "sum:ecm.health_lake_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q5",
-                      "query": "sum:ecm.consolidation_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.consolidation_lambda_function.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q6",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Env,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
@@ -3796,14 +3582,14 @@
         "widgets": [
           {
             "definition": {
-              "title": "Open alerts: CCAH and GVHC (each pipeline is a group)",
+              "title": "Open alerts: GVHC (by component)",
               "type": "manage_status",
               "display_format": "countsAndList",
               "color_preference": "text",
               "hide_zero_counts": true,
               "show_status": true,
               "last_triggered_format": "relative",
-              "query": "tag:\"pipeline:ccah-gvhc-inbound\"",
+              "query": "tag:\"pipeline:ccah-gvhc-inbound\" tag:\"workflow:mif-gvhc-data-processing-pipeline\"",
               "sort": "status,asc",
               "count": 50,
               "start": 0,
@@ -3820,14 +3606,14 @@
           },
           {
             "definition": {
-              "title": "All CCAH / GVHC monitors",
+              "title": "All GVHC monitors",
               "type": "manage_status",
               "display_format": "countsAndList",
               "color_preference": "text",
               "hide_zero_counts": true,
               "show_status": true,
               "last_triggered_format": "relative",
-              "query": "tag:\"pipeline:ccah-gvhc-inbound\"",
+              "query": "tag:\"pipeline:ccah-gvhc-inbound\" tag:\"workflow:mif-gvhc-data-processing-pipeline\"",
               "sort": "status,asc",
               "count": 50,
               "start": 0,

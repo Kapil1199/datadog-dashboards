@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generates dashboard.json and monitors/NN-*.json for the CCAH / GVHC inbound pipelines.
+"""Generates one dashboard per pipeline (dashboard-ccah.json, dashboard-gvhc.json) and
+monitors/NN-<pipeline>-*.json. The two pipelines differ only in the workflow value.
 
 Edit this file, not the generated JSON, then run:  python3 ccah-gvhc-inbound/build.py
 
@@ -23,6 +24,9 @@ ENV_DEFAULT = "dev"
 WORKFLOWS = {"CCAH": "mif-ccah-data-processing-pipeline", "GVHC": "mif-gvhc-data-processing-pipeline"}
 PIPELINE_TAG = "pipeline:ccah-gvhc-inbound"
 
+# Set per pipeline by build_pipeline(); every widget and monitor reads these.
+LABEL, WF = "CCAH", WORKFLOWS["CCAH"]
+
 DL, VAL, RTN, SF, HL, CONS, OTHER = (
     "download-lambda-function", "validation-lambda-function", "raw-to-normalized-glue-job",
     "sales-force-glue-job", "health-lake-glue-job", "consolidation-lambda-function",
@@ -33,8 +37,7 @@ SHORT = {DL: "Download", VAL: "Validate", RTN: "Raw→normalized", SF: "Salesfor
 
 # ----------------------------------------------------------------------- queries
 
-LOG_SCOPE = "@env:$Env.value @workflow:$Workflow.value"
-MET_SCOPE = "$Env,$Workflow"
+LOG_SCOPE = MET_SCOPE = None  # set by build_pipeline()
 
 
 def metric(comp, name):
@@ -165,7 +168,7 @@ def group(title, color, widgets):
 DAY = {"live_span": "1d"}
 MONTH = {"live_span": "1mo"}
 DAYS_35 = {"type": "live", "unit": "day", "value": 35}
-RUN_COLS = ["@workflow", "@member_type", "@component", "@event_name", "status", "@error_code", "@correlation_id"]
+RUN_COLS = ["@member_type", "@component", "@event_name", "status", "@error_code", "@correlation_id"]
 
 
 def ev(comp, events, extra=""):
@@ -179,34 +182,31 @@ def ev(comp, events, extra=""):
 def feed_overview():
     received = ev(DL, "FILE_PROCESSED")
     items = []
-    for label, wf in WORKFLOWS.items():
-        items.append(query_value(
-            f"{label}: files received in the last 35 days (red = none, threshold breached)",
-            [log_query("q1", f"{received} @env:$Env.value @workflow:{wf}", scope=False)], "q1",
-            RED_IF_NONE, time=DAYS_35, width=3))
-    for label, wf in WORKFLOWS.items():
-        items.append(query_value(
-            f"{label}: pipeline runs failed (last 24 h)",
-            [log_query("q1", f"@event_name:JOB_FAILED @env:$Env.value @workflow:{wf}", "cardinality",
-                       "@correlation_id", scope=False)], "q1", RED_IF_ANY, time=DAY, width=3))
+    items.append(query_value(
+        "Files received in the last 35 days (red = none, threshold breached)",
+        [log_query("q1", received)], "q1", RED_IF_NONE, time=DAYS_35, width=6))
+    items.append(query_value(
+        "Pipeline runs failed (last 24 h)",
+        [log_query("q1", "@event_name:JOB_FAILED", "cardinality", "@correlation_id")], "q1", RED_IF_ANY,
+        time=DAY, width=6))
     status_queries = [
-        log_query("received", received, group_by=["@workflow", "@member_type"]),
-        log_query("failed", "@event_name:FILE_FAILED", group_by=["@workflow", "@member_type"]),
-        log_query("skipped", "@event_name:FILE_SKIPPED", group_by=["@workflow", "@member_type"]),
+        log_query("received", received, group_by=["@member_type"]),
+        log_query("failed", "@event_name:FILE_FAILED", group_by=["@member_type"]),
+        log_query("skipped", "@event_name:FILE_SKIPPED", group_by=["@member_type"]),
         log_query("runs_failed", "@event_name:JOB_FAILED", "cardinality", "@correlation_id",
-                  group_by=["@workflow", "@member_type"]),
+                  group_by=["@member_type"]),
     ]
     status_formulas = [f("received", "Received"), f("failed", "File failed"), f("skipped", "Skipped"),
                        f("runs_failed", "Runs failed")]
     items.append(table("Files by status per feed: last 24 h", status_queries, status_formulas, DAY))
     items.append(table("Files by status per feed: last 30 days", status_queries, status_formulas, MONTH))
     items.append(stream("Last files received (newest first)", received,
-                        ["@workflow", "@member_type", "@correlation_id", "@file_id", "version"], height=3))
+                        ["@member_type", "@correlation_id", "@file_id", "version"], height=3))
     items.append(note(
-        "**Feed** = workflow (CCAH, GVHC), split by `member_type` where the run carries it. "
+        "**Feed** = this pipeline's workflow, split by `member_type` where the run carries it. "
         "**Received** = download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any "
         "step. **Runs failed** = distinct `correlation_id` with a `JOB_FAILED`. Runs started outside the state machines "
-        "have no `member_type` (shown as N/A). The 35-day tiles ignore the Workflow variable."))
+        "have no `member_type` (shown as N/A)."))
     return group("Feed Overview", "vivid_blue", items)
 
 
@@ -214,7 +214,7 @@ def file_activity():
     file_events = ["FILE_PROCESSED", "FILE_FAILED", "FILE_SKIPPED", "FILE_ARCHIVED"]
     return group("File Activity", "vivid_purple", [
         stream("Recent files: download step", ev(DL, file_events),
-               ["@workflow", "@member_type", "@event_name", "status", "@error_code", "@correlation_id", "@file_id",
+               ["@member_type", "@event_name", "status", "@error_code", "@correlation_id", "@file_id",
                 "version"]),
         stream("Run outcome per step (start / complete / fail)",
                "@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)", RUN_COLS),
@@ -222,7 +222,7 @@ def file_activity():
                "$Correlation-ID @env:$Env.value -@event_name:OPERATION_COMPLETED",
                ["@component", "@event_name", "status", "@operation", "@error_code", "@error_type"], scope=False),
         timeseries("End-to-end pipeline duration (avg, minutes)",
-                   [met_query("q1", CONS, "pipeline.duration", "avg", by=["workflow"], count=False)],
+                   [met_query("q1", CONS, "pipeline.duration", "avg", by=["operation"], count=False)],
                    [f("q1 / 60000", "minutes")], display="line"),
         timeseries("File download time and file size (avg)",
                    [met_query("q1", DL, "sftp-download-duration", "avg", count=False),
@@ -233,16 +233,16 @@ def file_activity():
 
 def record_counts():
     def step_table(title, comp, failed=True):
-        qs = [met_query("rec", comp, "records.received", by=["workflow"]),
-              met_query("ok", comp, "records.processed", by=["workflow"])]
+        qs = [met_query("rec", comp, "records.received"),
+              met_query("ok", comp, "records.processed")]
         fs = [f("rec", "Received"), f("ok", "Loaded")]
         if failed:
-            qs.append(met_query("bad", comp, "records.failed", by=["workflow"]))
+            qs.append(met_query("bad", comp, "records.failed"))
             fs += [f("bad", "Failed"), f("rec - ok - bad", "Unaccounted (0 = all matched)",
                                          conditional_formats=RED_IF_ANY)]
         else:
             fs.append(f("rec - ok", "Not loaded (0 = all matched)", conditional_formats=RED_IF_ANY))
-        qs.append(met_query("files", comp, "files-processed", by=["workflow"]))
+        qs.append(met_query("files", comp, "files-processed"))
         fs.append(f("files", "Files"))
         return table(title, qs, fs, width=6)
 
@@ -251,9 +251,9 @@ def record_counts():
         step_table("Salesforce: rows received vs upserted vs failed", SF),
         step_table("HealthLake: rows received vs loaded", HL, failed=False),
         table("Validate: expected S3 files found / missing",
-              [met_query("rec", VAL, "records.received", by=["workflow"]),
-               met_query("ok", VAL, "records.processed", by=["workflow"]),
-               met_query("bad", VAL, "records.failed", by=["workflow"])],
+              [met_query("rec", VAL, "records.received"),
+               met_query("ok", VAL, "records.processed"),
+               met_query("bad", VAL, "records.failed")],
               [f("rec", "Checked"), f("ok", "Found"), f("bad", "Missing", conditional_formats=RED_IF_ANY)]),
         timeseries("Rows loaded per day by step",
                    [met_query("q1", RTN, "records.processed"), met_query("q2", SF, "records.processed"),
@@ -274,8 +274,8 @@ def data_quality():
         toplist("Raw → normalized validation findings by reason code",
                 [log_query("q1", rtn_warn, group_by=["@error_code"], limit=25)],
                 [f("q1", "Runs with this finding", limit={"count": 25, "order": "desc"})]),
-        toplist("HealthLake rejected records by feed",
-                [log_query("q1", ev(HL, "RECORD_REJECTED"), group_by=["@workflow"])],
+        toplist("HealthLake rejected records by member type",
+                [log_query("q1", ev(HL, "RECORD_REJECTED"), group_by=["@member_type"])],
                 [f("q1", "Rejected", limit={"count": 10, "order": "desc"})]),
         toplist("Decryption / encryption warnings by code",
                 [log_query("q1", "@event_name:ENCRYPTION status:(warn OR error OR critical)",
@@ -285,7 +285,7 @@ def data_quality():
               [log_query("q1", file_level, group_by=["@component", "@error_code"], limit=25)],
               [f("q1", "Lines")], width=12),
         stream("Validation findings and rejected files",
-               f"({rtn_warn}) OR ({file_level})", ["@workflow", "@component", "@event_name", "status", "@error_code",
+               f"({rtn_warn}) OR ({file_level})", ["@member_type", "@component", "@event_name", "status", "@error_code",
                                                    "@correlation_id"]),
     ])
 
@@ -311,7 +311,7 @@ def storage():
                    [f("q1", "processed"), f("q2", "errors")], width=8),
         stream("Other-documents file lines",
                f"{other} @operation:(other_file.process OR salesforce.route OR salesforce.upload)",
-               ["@workflow", "@event_name", "status", "@operation", "@file_id", "@error_code"]),
+               ["@event_name", "status", "@operation", "@file_id", "@error_code"]),
         note("The other-documents Lambda runs on its own schedule and carries no `member_type`. **Saved to S3** = "
              "`FILE_TRANSFER`; **Copied to HealthCloud** = Salesforce routing lines (`salesforce.route`). Confirm both "
              "against the Lambda's INFO message names."),
@@ -390,7 +390,7 @@ def pipeline_health():
                    [f("q1", "SFTP connect: download"), f("q2", "SFTP connect: other documents"),
                     f("q3", "DynamoDB write: download")], display="line", width=4),
         monitors_widget("SFTP, server and database availability",
-                        f'tag:"{PIPELINE_TAG}" tag:"check:availability"', width=6),
+                        f'tag:"{PIPELINE_TAG}" tag:"workflow:{WF}" tag:"check:availability"', width=6),
         query_value("Steps that lost the trace context",
                     [log_query("q1", "@error_code:TRACE_CONTEXT_MISSING")], "q1", YELLOW_IF_ANY, width=3, height=4),
         query_value("Database (DynamoDB) errors",
@@ -415,24 +415,22 @@ def deployments():
 
 def alerts():
     return group("Alerts", "vivid_blue", [
-        monitors_widget("Open alerts: CCAH and GVHC (each pipeline is a group)", f'tag:"{PIPELINE_TAG}"',
+        monitors_widget(f"Open alerts: {LABEL} (by component)", f'tag:"{PIPELINE_TAG}" tag:"workflow:{WF}"',
                         summary="groups"),
-        monitors_widget("All CCAH / GVHC monitors", f'tag:"{PIPELINE_TAG}"'),
+        monitors_widget(f"All {LABEL} monitors", f'tag:"{PIPELINE_TAG}" tag:"workflow:{WF}"'),
     ])
 
 
 def dashboard():
     return {
-        "title": "CCAH / GVHC Inbound Pipeline",
-        "description": "CCAH and GVHC inbound member-file pipelines (same steps; filter with Workflow). "
+        "title": f"{LABEL} Inbound Pipeline",
+        "description": f"{LABEL} inbound member-file pipeline (workflow {WF}). "
                        "Built from ccah-gvhc-inbound/catalog.json by build.py.",
         "layout_type": "ordered",
         "reflow_type": "fixed",
         "template_variables": [
             {"name": "Env", "prefix": "env", "available_values": ["dev", "qa", "uat", "prod"],
              "default": ENV_DEFAULT},
-            {"name": "Workflow", "prefix": "workflow", "available_values": list(WORKFLOWS.values()),
-             "default": "*"},
             {"name": "Correlation-ID", "prefix": "@correlation_id", "available_values": [], "default": "*"},
         ],
         "widgets": [feed_overview(), file_activity(), record_counts(), data_quality(), storage(), exceptions(),
@@ -443,15 +441,15 @@ def dashboard():
 
 # ---------------------------------------------------------------------- monitors
 
-def log_monitor(name, query, message, check, window="15m", by="@workflow,@component", priority=2):
-    q = f'logs("@env:{ENV_DEFAULT} ({query})").index("*").rollup("count").by("{by}").last("{window}") > 0'
+def log_monitor(name, query, message, check, window="15m", by="@component", priority=2):
+    by_part = f'.by("{by}")' if by else ""
+    q = f'logs("@env:{ENV_DEFAULT} @workflow:{WF} ({query})").index("*").rollup("count"){by_part}.last("{window}") > 0'
     return {
-        "name": f"[{ENV_DEFAULT.capitalize()}][CCAH/GVHC] {name}",
+        "name": f"[{ENV_DEFAULT.capitalize()}][{LABEL}] {name}",
         "type": "log alert",
         "query": q,
-        "message": f"{message}\n\nOpen the CCAH / GVHC Inbound Pipeline dashboard and filter on the alerting "
-                   f"workflow.\n\n__NOTIFY__",
-        "tags": [PIPELINE_TAG, f"env:{ENV_DEFAULT}", f"check:{check}", "team:incident-response"],
+        "message": f"{message}\n\nSee the {LABEL} Inbound Pipeline dashboard.\n\n__NOTIFY__",
+        "tags": [PIPELINE_TAG, f"workflow:{WF}", f"env:{ENV_DEFAULT}", f"check:{check}", "team:incident-response"],
         "priority": priority,
         "options": {"thresholds": {"critical": 0}, "enable_logs_sample": True, "notify_audit": False,
                     "on_missing_data": "default", "include_tags": True, "groupby_simple_monitor": False},
@@ -478,7 +476,7 @@ def monitors():
         log_monitor("Expected files missing",
                     "@component:validation-lambda-function @error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR "
                     "S3_FILES_MISSING)", "The validate step did not find the expected files in S3.", "files",
-                    window="1h", by="@workflow"),
+                    window="1h", by=""),
         log_monitor("Salesforce upload failures",
                     "@error_code:(SF_UPLOAD_FAILED OR SF_UPLOAD_EXCEPTION OR SF_ROUTING_FAILED OR "
                     "SALESFORCE_ROUTING_FAILED OR SF_FOLDER_MOVE_FAILED OR SF_CONTENT_VERSION_CREATE_FAILED OR "
@@ -489,21 +487,33 @@ def monitors():
                     "A file could not be archived (SFTP or S3).", "storage"),
         log_monitor("File layout changed (schema columns missing)",
                     "@component:raw-to-normalized-glue-job @error_code:SCHEMA_COLUMNS_MISSING",
-                    "An incoming file is missing expected columns.", "data-quality", window="1h", by="@workflow",
+                    "An incoming file is missing expected columns.", "data-quality", window="1h", by="",
                     priority=3),
     ]
 
 
+def build_pipeline(label):
+    global LABEL, WF, LOG_SCOPE, MET_SCOPE
+    LABEL, WF = label, WORKFLOWS[label]
+    LOG_SCOPE = f"@env:$Env.value @workflow:{WF}"
+    MET_SCOPE = f"$Env,workflow:{WF}"
+    return dashboard(), monitors()
+
+
 def main():
-    (HERE / "dashboard.json").write_text(json.dumps(dashboard(), indent=2) + "\n")
     mdir = HERE / "monitors"
     mdir.mkdir(exist_ok=True)
-    for old in mdir.glob("[0-9][0-9]-*.json"):
-        old.unlink()
-    for i, mon in enumerate(monitors(), 1):
-        slug = re.sub(r"[^a-z0-9]+", "-", mon["name"].split("] ", 1)[-1].lower()).strip("-")
-        (mdir / f"{i:02d}-{slug}.json").write_text(json.dumps(mon, indent=2) + "\n")
-    print(f"Wrote dashboard.json and {len(monitors())} monitors "
+    for old in list(mdir.glob("[0-9][0-9]-*.json")) + [HERE / "dashboard.json"]:
+        old.unlink(missing_ok=True)
+    n = 0
+    for label in WORKFLOWS:
+        dash, mons = build_pipeline(label)
+        (HERE / f"dashboard-{label.lower()}.json").write_text(json.dumps(dash, indent=2) + "\n")
+        for mon in mons:
+            n += 1
+            slug = re.sub(r"[^a-z0-9]+", "-", mon["name"].split("] ", 1)[-1].lower()).strip("-")
+            (mdir / f"{n:02d}-{label.lower()}-{slug}.json").write_text(json.dumps(mon, indent=2) + "\n")
+    print(f"Wrote dashboard-ccah.json, dashboard-gvhc.json and {n} monitors "
           f"(metric names with {'underscores' if METRIC_UNDERSCORES else 'hyphens'}).")
 
 

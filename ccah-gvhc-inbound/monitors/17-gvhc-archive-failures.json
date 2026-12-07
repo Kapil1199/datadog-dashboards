@@ -1,0 +1,24 @@
+{
+  "name": "[Dev][GVHC] Archive failures",
+  "type": "log alert",
+  "query": "logs(\"@env:dev @workflow:mif-gvhc-data-processing-pipeline (@error_code:(ARCHIVE_FAILED OR FILE_ARCHIVE_FAILED OR S3_ARCHIVE_FAILED OR SFTP_ARCHIVE_FAILED OR ARCHIVE_DIR_NOT_FOUND OR ARCHIVE_DIR_CREATE_FAILED))\").index(\"*\").rollup(\"count\").by(\"@component\").last(\"15m\") > 0",
+  "message": "A file could not be archived (SFTP or S3).\n\nSee the GVHC Inbound Pipeline dashboard.\n\n__NOTIFY__",
+  "tags": [
+    "pipeline:ccah-gvhc-inbound",
+    "workflow:mif-gvhc-data-processing-pipeline",
+    "env:dev",
+    "check:storage",
+    "team:incident-response"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "enable_logs_sample": true,
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "groupby_simple_monitor": false
+  }
+}
