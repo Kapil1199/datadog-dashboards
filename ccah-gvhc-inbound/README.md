@@ -1,13 +1,52 @@
 # CCAH / GVHC Inbound Pipeline
 
-Telemetry inventory for the CCAH and GVHC inbound member-file pipelines. It is taken from
-*FTR: CCAH and GVHC Inbound Pipeline Observability* (`clinnexus-common-observability` 0.1.1).
-The dashboard and monitors will go in this folder once the requirements are agreed.
+Datadog dashboard and monitors for the CCAH and GVHC inbound member-file pipelines, built from
+*FTR: CCAH and GVHC Inbound Pipeline Observability* (`clinnexus-common-observability` 0.1.1) and checked
+against what Datadog showed in dev.
 
 | Path | What it is |
 |---|---|
-| `catalog.json` | Machine-readable catalog: components, event names, levels, error codes and metrics per component |
-| `../tools/log_inventory.py` | Checks real Datadog logs against `catalog.json` (counts only, no raw logs) |
+| `dashboard.json` | Dashboard with 9 sections from the requirements: feed overview, file activity, record counts, data quality, storage, exceptions, pipeline health, deployments, alerts |
+| `monitors/NN-*.json` | 9 log monitors, one per file, multi-alert by workflow (and component) |
+| `monitors/create_all.sh` | Creates all monitors through the API (needs API keys; otherwise import them one by one) |
+| `build.py` | Generates `dashboard.json` and `monitors/`. **Edit this, not the JSON**, then run `python3 ccah-gvhc-inbound/build.py` |
+| `catalog.json` | Machine-readable catalog: components, event names, levels, error codes and metrics |
+
+## Install
+
+1. **Monitors first**, because the Alerts and availability widgets list them.
+   For each file in `monitors/`: Monitors → New Monitor → Import from JSON. Paste the file, and replace `__NOTIFY__` in
+   the message with your alert handles (for example `@webhook-<name> @someone@example.com`).
+   With API keys, `monitors/create_all.sh` does all of them; see `monitors/.env.example`.
+2. **Dashboard.** Dashboards → New Dashboard → ⚙ → Import dashboard JSON → paste `dashboard.json`.
+3. **Facets.** Log widgets group by `@workflow`, `@member_type`, `@component`, `@event_name`, `@operation`,
+   `@error_code`, `@error_type` and `@correlation_id`. The operation-time table also needs `@duration_ms` as a
+   **measure** (numeric facet). Create any that are missing from a log's side panel (⚙ → Create facet).
+
+## Template variables
+
+| Variable | Logs | Metrics | Values |
+|---|---|---|---|
+| `Env` | `@env:<value>` | `env:<value>` | `dev` (default), `qa`, `uat`, `prod` |
+| `Workflow` | `@workflow:<value>` | `workflow:<value>` | `mif-ccah-data-processing-pipeline`, `mif-gvhc-data-processing-pipeline`, `*` (both) |
+| `Correlation-ID` | `@correlation_id:<value>` | — | one run; used by the "Every line of one run" widget only |
+
+## Assumptions to verify
+
+- **Metric names use underscores** (`ecm.download_lambda_function.executions`): Datadog replaces `-`, as with the
+  H3C metrics. If Metrics → Summary shows hyphens, set `METRIC_UNDERSCORES = False` in `build.py` and rebuild.
+- **Metric tags** `env` and `workflow` exist on every `ecm.*` metric (the FTR says every point carries `workflow`).
+- **Feed** = workflow, split by `member_type`. Most dev logs have no `member_type` (runs started outside the
+  state machines), so those rows show N/A.
+- **File status** comes from step events: Received = download `FILE_PROCESSED`, File failed = `FILE_FAILED`,
+  Skipped = `FILE_SKIPPED`, Run failed = a `JOB_FAILED` for the run's `correlation_id`. The consolidator logs no
+  success event.
+- **Record counts are per run** (metric totals), not per file: per-file row-count fields are not confirmed.
+- **Storage:** Saved to S3 = other-documents `FILE_TRANSFER`; Copied to HealthCloud = `salesforce.route` lines.
+- **File ID and version** columns (`@file_id`, `version`) are empty until those fields are confirmed on the logs.
+- **Deployments** need a `version` tag and one Datadog event per deploy tagged `deployment`, `env`, `service`, `version`.
+- **35-day threshold** is shown by two tiles (files received in the last 35 days per workflow). Log monitors cannot
+  look back 35 days, so there is no monitor for it.
 
 ## How the two pipelines differ
 

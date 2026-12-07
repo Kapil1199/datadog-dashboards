@@ -1,0 +1,23 @@
+{
+  "name": "[Dev][CCAH/GVHC] Archive failures",
+  "type": "log alert",
+  "query": "logs(\"@env:dev (@error_code:(ARCHIVE_FAILED OR FILE_ARCHIVE_FAILED OR S3_ARCHIVE_FAILED OR SFTP_ARCHIVE_FAILED OR ARCHIVE_DIR_NOT_FOUND OR ARCHIVE_DIR_CREATE_FAILED))\").index(\"*\").rollup(\"count\").by(\"@workflow,@component\").last(\"15m\") > 0",
+  "message": "A file could not be archived (SFTP or S3).\n\nOpen the CCAH / GVHC Inbound Pipeline dashboard and filter on the alerting workflow.\n\n__NOTIFY__",
+  "tags": [
+    "pipeline:ccah-gvhc-inbound",
+    "env:dev",
+    "check:storage",
+    "team:incident-response"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "enable_logs_sample": true,
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "groupby_simple_monitor": false
+  }
+}

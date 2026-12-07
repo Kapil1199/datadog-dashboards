@@ -1,0 +1,23 @@
+{
+  "name": "[Dev][CCAH/GVHC] Salesforce upload failures",
+  "type": "log alert",
+  "query": "logs(\"@env:dev (@error_code:(SF_UPLOAD_FAILED OR SF_UPLOAD_EXCEPTION OR SF_ROUTING_FAILED OR SALESFORCE_ROUTING_FAILED OR SF_FOLDER_MOVE_FAILED OR SF_CONTENT_VERSION_CREATE_FAILED OR CPA_LOOKUP_FAILED))\").index(\"*\").rollup(\"count\").by(\"@workflow,@component\").last(\"15m\") > 0",
+  "message": "A file or record could not be sent to Salesforce.\n\nOpen the CCAH / GVHC Inbound Pipeline dashboard and filter on the alerting workflow.\n\n__NOTIFY__",
+  "tags": [
+    "pipeline:ccah-gvhc-inbound",
+    "env:dev",
+    "check:storage",
+    "team:incident-response"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "enable_logs_sample": true,
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "groupby_simple_monitor": false
+  }
+}

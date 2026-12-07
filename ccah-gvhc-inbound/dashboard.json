@@ -1,0 +1,3850 @@
+{
+  "title": "CCAH / GVHC Inbound Pipeline",
+  "description": "CCAH and GVHC inbound member-file pipelines (same steps; filter with Workflow). Built from ccah-gvhc-inbound/catalog.json by build.py.",
+  "layout_type": "ordered",
+  "reflow_type": "fixed",
+  "template_variables": [
+    {
+      "name": "Env",
+      "prefix": "env",
+      "available_values": [
+        "dev",
+        "qa",
+        "uat",
+        "prod"
+      ],
+      "default": "dev"
+    },
+    {
+      "name": "Workflow",
+      "prefix": "workflow",
+      "available_values": [
+        "mif-ccah-data-processing-pipeline",
+        "mif-gvhc-data-processing-pipeline"
+      ],
+      "default": "*"
+    },
+    {
+      "name": "Correlation-ID",
+      "prefix": "@correlation_id",
+      "available_values": [],
+      "default": "*"
+    }
+  ],
+  "widgets": [
+    {
+      "definition": {
+        "title": "Feed Overview",
+        "background_color": "vivid_blue",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "CCAH: files received in the last 35 days (red = none, threshold breached)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "@component:download-lambda-function @event_name:FILE_PROCESSED @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ],
+              "time": {
+                "type": "live",
+                "unit": "day",
+                "value": 35
+              }
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "GVHC: files received in the last 35 days (red = none, threshold breached)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "@component:download-lambda-function @event_name:FILE_PROCESSED @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ],
+              "time": {
+                "type": "live",
+                "unit": "day",
+                "value": 35
+              }
+            },
+            "layout": {
+              "x": 3,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "CCAH: pipeline runs failed (last 24 h)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "@event_name:JOB_FAILED @env:$Env.value @workflow:mif-ccah-data-processing-pipeline"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "cardinality",
+                        "metric": "@correlation_id"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ],
+              "time": {
+                "live_span": "1d"
+              }
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "GVHC: pipeline runs failed (last 24 h)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "@event_name:JOB_FAILED @env:$Env.value @workflow:mif-gvhc-data-processing-pipeline"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "cardinality",
+                        "metric": "@correlation_id"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ],
+              "time": {
+                "live_span": "1d"
+              }
+            },
+            "layout": {
+              "x": 9,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Files by status per feed: last 24 h",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "received",
+                      "search": {
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@workflow",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@member_type",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "failed",
+                      "search": {
+                        "query": "(@event_name:FILE_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@workflow",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@member_type",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "skipped",
+                      "search": {
+                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@workflow",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@member_type",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "runs_failed",
+                      "search": {
+                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "cardinality",
+                        "metric": "@correlation_id"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@workflow",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "cardinality",
+                            "order": "desc",
+                            "metric": "@correlation_id"
+                          }
+                        },
+                        {
+                          "facet": "@member_type",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "cardinality",
+                            "order": "desc",
+                            "metric": "@correlation_id"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "received",
+                      "alias": "Received"
+                    },
+                    {
+                      "formula": "failed",
+                      "alias": "File failed"
+                    },
+                    {
+                      "formula": "skipped",
+                      "alias": "Skipped"
+                    },
+                    {
+                      "formula": "runs_failed",
+                      "alias": "Runs failed"
+                    }
+                  ]
+                }
+              ],
+              "time": {
+                "live_span": "1d"
+              }
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Files by status per feed: last 30 days",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "received",
+                      "search": {
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@workflow",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@member_type",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "failed",
+                      "search": {
+                        "query": "(@event_name:FILE_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@workflow",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@member_type",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "skipped",
+                      "search": {
+                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@workflow",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@member_type",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "runs_failed",
+                      "search": {
+                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "cardinality",
+                        "metric": "@correlation_id"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@workflow",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "cardinality",
+                            "order": "desc",
+                            "metric": "@correlation_id"
+                          }
+                        },
+                        {
+                          "facet": "@member_type",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "cardinality",
+                            "order": "desc",
+                            "metric": "@correlation_id"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "received",
+                      "alias": "Received"
+                    },
+                    {
+                      "formula": "failed",
+                      "alias": "File failed"
+                    },
+                    {
+                      "formula": "skipped",
+                      "alias": "Skipped"
+                    },
+                    {
+                      "formula": "runs_failed",
+                      "alias": "Runs failed"
+                    }
+                  ]
+                }
+              ],
+              "time": {
+                "live_span": "1mo"
+              }
+            },
+            "layout": {
+              "x": 6,
+              "y": 2,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Last files received (newest first)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "list_stream",
+              "requests": [
+                {
+                  "response_format": "event_list",
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:$Workflow.value",
+                    "indexes": [],
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@workflow",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@member_type",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@correlation_id",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@file_id",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "version",
+                      "width": "auto"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 5,
+              "width": 12,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "note",
+              "content": "**Feed** = workflow (CCAH, GVHC), split by `member_type` where the run carries it. **Received** = download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any step. **Runs failed** = distinct `correlation_id` with a `JOB_FAILED`. Runs started outside the state machines have no `member_type` (shown as N/A). The 35-day tiles ignore the Workflow variable.",
+              "background_color": "gray",
+              "font_size": "14",
+              "text_align": "left",
+              "vertical_align": "top",
+              "show_tick": false,
+              "has_padding": true
+            },
+            "layout": {
+              "x": 0,
+              "y": 8,
+              "width": 12,
+              "height": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "File Activity",
+        "background_color": "vivid_purple",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Recent files: download step",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "list_stream",
+              "requests": [
+                {
+                  "response_format": "event_list",
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "(@component:download-lambda-function @event_name:(FILE_PROCESSED OR FILE_FAILED OR FILE_SKIPPED OR FILE_ARCHIVED)) @env:$Env.value @workflow:$Workflow.value",
+                    "indexes": [],
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@workflow",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@member_type",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@event_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "status",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_code",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@correlation_id",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@file_id",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "version",
+                      "width": "auto"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 4
+            }
+          },
+          {
+            "definition": {
+              "title": "Run outcome per step (start / complete / fail)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "list_stream",
+              "requests": [
+                {
+                  "response_format": "event_list",
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "(@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)) @env:$Env.value @workflow:$Workflow.value",
+                    "indexes": [],
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@workflow",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@member_type",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@component",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@event_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "status",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_code",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@correlation_id",
+                      "width": "auto"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 4,
+              "width": 12,
+              "height": 4
+            }
+          },
+          {
+            "definition": {
+              "title": "Every line of one run (set the Correlation-ID variable)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "list_stream",
+              "requests": [
+                {
+                  "response_format": "event_list",
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "$Correlation-ID @env:$Env.value -@event_name:OPERATION_COMPLETED",
+                    "indexes": [],
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@component",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@event_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "status",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@operation",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_code",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_type",
+                      "width": "auto"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 8,
+              "width": 12,
+              "height": 4
+            }
+          },
+          {
+            "definition": {
+              "title": "End-to-end pipeline duration (avg, minutes)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "response_format": "timeseries",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "avg:ecm.consolidation_lambda_function.pipeline.duration{$Env,$Workflow} by {workflow}",
+                      "aggregator": "avg"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1 / 60000",
+                      "alias": "minutes"
+                    }
+                  ],
+                  "display_type": "line",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "q": "tags:deployment env:$Env.value"
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 12,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "File download time and file size (avg)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "response_format": "timeseries",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "avg:ecm.download_lambda_function.sftp_download_duration{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "avg:ecm.download_lambda_function.file_size{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "download ms"
+                    },
+                    {
+                      "formula": "q2 / 1024",
+                      "alias": "size KiB"
+                    }
+                  ],
+                  "display_type": "line",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "q": "tags:deployment env:$Env.value"
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 12,
+              "width": 6,
+              "height": 3
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Record Counts",
+        "background_color": "vivid_green",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Raw \u2192 normalized: rows in file vs loaded vs rejected",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "rec",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.received{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "ok",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "bad",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.failed{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "files",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.files_processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "rec",
+                      "alias": "Received"
+                    },
+                    {
+                      "formula": "ok",
+                      "alias": "Loaded"
+                    },
+                    {
+                      "formula": "bad",
+                      "alias": "Failed"
+                    },
+                    {
+                      "formula": "rec - ok - bad",
+                      "alias": "Unaccounted (0 = all matched)",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "white_on_red"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "white_on_green"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "files",
+                      "alias": "Files"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Salesforce: rows received vs upserted vs failed",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "rec",
+                      "query": "sum:ecm.sales_force_glue_job.records.received{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "ok",
+                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "bad",
+                      "query": "sum:ecm.sales_force_glue_job.records.failed{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "files",
+                      "query": "sum:ecm.sales_force_glue_job.files_processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "rec",
+                      "alias": "Received"
+                    },
+                    {
+                      "formula": "ok",
+                      "alias": "Loaded"
+                    },
+                    {
+                      "formula": "bad",
+                      "alias": "Failed"
+                    },
+                    {
+                      "formula": "rec - ok - bad",
+                      "alias": "Unaccounted (0 = all matched)",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "white_on_red"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "white_on_green"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "files",
+                      "alias": "Files"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "HealthLake: rows received vs loaded",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "rec",
+                      "query": "sum:ecm.health_lake_glue_job.records.received{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "ok",
+                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "files",
+                      "query": "sum:ecm.health_lake_glue_job.files_processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "rec",
+                      "alias": "Received"
+                    },
+                    {
+                      "formula": "ok",
+                      "alias": "Loaded"
+                    },
+                    {
+                      "formula": "rec - ok",
+                      "alias": "Not loaded (0 = all matched)",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "white_on_red"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "white_on_green"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "files",
+                      "alias": "Files"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 3,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Validate: expected S3 files found / missing",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "rec",
+                      "query": "sum:ecm.validation_lambda_function.records.received{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "ok",
+                      "query": "sum:ecm.validation_lambda_function.records.processed{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "bad",
+                      "query": "sum:ecm.validation_lambda_function.records.failed{$Env,$Workflow} by {workflow}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "rec",
+                      "alias": "Checked"
+                    },
+                    {
+                      "formula": "ok",
+                      "alias": "Found"
+                    },
+                    {
+                      "formula": "bad",
+                      "alias": "Missing",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "white_on_red"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "white_on_green"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 3,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Rows loaded per day by step",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "response_format": "timeseries",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Raw\u2192normalized"
+                    },
+                    {
+                      "formula": "q2",
+                      "alias": "Salesforce"
+                    },
+                    {
+                      "formula": "q3",
+                      "alias": "HealthLake"
+                    }
+                  ],
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "q": "tags:deployment env:$Env.value"
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 6,
+              "width": 12,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "note",
+              "content": "Counts are **per run** (the metric totals each job records when it finishes), summed over the time range. A run normally carries one member file. Per-file counts need the row-count fields on `FILE_PROCESSED` / `RECORDS_LOADED` logs, which are not confirmed yet. HealthLake records no `records.failed`.",
+              "background_color": "gray",
+              "font_size": "14",
+              "text_align": "left",
+              "vertical_align": "top",
+              "show_tick": false,
+              "has_padding": true
+            },
+            "layout": {
+              "x": 0,
+              "y": 9,
+              "width": 12,
+              "height": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Data Quality",
+        "background_color": "vivid_orange",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Raw \u2192 normalized validation findings by reason code",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "toplist",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@error_code",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Runs with this finding",
+                      "limit": {
+                        "count": 25,
+                        "order": "desc"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "HealthLake rejected records by feed",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "toplist",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@component:health-lake-glue-job @event_name:RECORD_REJECTED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@workflow",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Rejected",
+                      "limit": {
+                        "count": 10,
+                        "order": "desc"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 4,
+              "y": 0,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Decryption / encryption warnings by code",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "toplist",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@event_name:ENCRYPTION status:(warn OR error OR critical)) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@error_code",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Lines",
+                      "limit": {
+                        "count": 25,
+                        "order": "desc"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 8,
+              "y": 0,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "File-level validation failures by step and reason",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED)) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@error_code",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Lines"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 3,
+              "width": 12,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Validation findings and rejected files",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "list_stream",
+              "requests": [
+                {
+                  "response_format": "event_list",
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "((@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) OR (@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED))) @env:$Env.value @workflow:$Workflow.value",
+                    "indexes": [],
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@workflow",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@component",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@event_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "status",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_code",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@correlation_id",
+                      "width": "auto"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 6,
+              "width": 12,
+              "height": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Storage (Other Documents)",
+        "background_color": "vivid_yellow",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Files processed (S3 or Salesforce)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": []
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Saved to S3",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:FILE_TRANSFER) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": []
+                }
+              ]
+            },
+            "layout": {
+              "x": 3,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Copied to HealthCloud (Salesforce routing)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@component:sftp-other-files-upload-lambda-function @event_name:SALESFORCE_CALL @operation:salesforce.route status:info) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": []
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "HealthCloud copy failures",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@component:sftp-other-files-upload-lambda-function (@error_code:(SF_*) OR @event_name:FILE_FAILED)) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 9,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Other-documents errors by code",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "toplist",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@component:sftp-other-files-upload-lambda-function status:(warn OR error OR critical)) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@error_code",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Lines",
+                      "limit": {
+                        "count": 25,
+                        "order": "desc"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Files and errors per day",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "response_format": "timeseries",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_errors{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "processed"
+                    },
+                    {
+                      "formula": "q2",
+                      "alias": "errors"
+                    }
+                  ],
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "q": "tags:deployment env:$Env.value"
+                }
+              ]
+            },
+            "layout": {
+              "x": 4,
+              "y": 2,
+              "width": 8,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Other-documents file lines",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "list_stream",
+              "requests": [
+                {
+                  "response_format": "event_list",
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "(@component:sftp-other-files-upload-lambda-function @operation:(other_file.process OR salesforce.route OR salesforce.upload)) @env:$Env.value @workflow:$Workflow.value",
+                    "indexes": [],
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@workflow",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@event_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "status",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@operation",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@file_id",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_code",
+                      "width": "auto"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 5,
+              "width": 12,
+              "height": 4
+            }
+          },
+          {
+            "definition": {
+              "type": "note",
+              "content": "The other-documents Lambda runs on its own schedule and carries no `member_type`. **Saved to S3** = `FILE_TRANSFER`; **Copied to HealthCloud** = Salesforce routing lines (`salesforce.route`). Confirm both against the Lambda's INFO message names.",
+              "background_color": "gray",
+              "font_size": "14",
+              "text_align": "left",
+              "vertical_align": "top",
+              "show_tick": false,
+              "has_padding": true
+            },
+            "layout": {
+              "x": 0,
+              "y": 9,
+              "width": 12,
+              "height": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Exceptions",
+        "background_color": "vivid_pink",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Files skipped / set aside",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@event_name:FILE_SKIPPED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_yellow"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Duplicates (CIN or transfer ID)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID)) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_yellow"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 3,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Expected files not found",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING)) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_yellow"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Runs with no consolidator result (24 h, approx.)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "a",
+                      "search": {
+                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "cardinality",
+                        "metric": "@correlation_id"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "b",
+                      "search": {
+                        "query": "(@component:consolidation-lambda-function @event_name:JOB_STARTED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "cardinality",
+                        "metric": "@correlation_id"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a - b"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_yellow"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ],
+              "time": {
+                "live_span": "1d"
+              }
+            },
+            "layout": {
+              "x": 9,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Members parked in TMPI",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@error_code:(ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_yellow"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Runs failed",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "cardinality",
+                        "metric": "@correlation_id"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 3,
+              "y": 2,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Exceptions that need action",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "list_stream",
+              "requests": [
+                {
+                  "response_format": "event_list",
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "(@event_name:(FILE_SKIPPED OR JOB_FAILED OR FILE_FAILED) OR @error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID OR NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) @env:$Env.value @workflow:$Workflow.value",
+                    "indexes": [],
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@workflow",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@member_type",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@component",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@event_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "status",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_code",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@correlation_id",
+                      "width": "auto"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 4,
+              "width": 12,
+              "height": 4
+            }
+          },
+          {
+            "definition": {
+              "type": "note",
+              "content": "**Runs with no consolidator result** = files the download step received in the last 24 h minus runs the consolidator started (distinct `correlation_id`). Runs still in progress and download runs started outside the state machines also count, so treat it as a pointer, not an exact number.",
+              "background_color": "gray",
+              "font_size": "14",
+              "text_align": "left",
+              "vertical_align": "top",
+              "show_tick": false,
+              "has_padding": true
+            },
+            "layout": {
+              "x": 0,
+              "y": 8,
+              "width": 12,
+              "height": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Pipeline Health",
+        "background_color": "vivid_red",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Jobs and errors by component (log lines)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "started",
+                      "search": {
+                        "query": "(@event_name:JOB_STARTED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "failed",
+                      "search": {
+                        "query": "(@event_name:JOB_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "opfail",
+                      "search": {
+                        "query": "(@event_name:OPERATION_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "warn",
+                      "search": {
+                        "query": "(status:warn) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "err",
+                      "search": {
+                        "query": "(status:(error OR critical)) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "started",
+                      "alias": "JOB_STARTED lines"
+                    },
+                    {
+                      "formula": "failed",
+                      "alias": "Job failed",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "white_on_red"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "white_on_green"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "opfail",
+                      "alias": "Operation failed",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "white_on_red"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "white_on_green"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "warn",
+                      "alias": "Warnings"
+                    },
+                    {
+                      "formula": "err",
+                      "alias": "Errors",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "white_on_red"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "white_on_green"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Failed operations by component and operation",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@event_name:OPERATION_FAILED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@operation",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@error_type",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Failures",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "white_on_red"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "white_on_green"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Failures by component (metric; 0 when none)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "response_format": "timeseries",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q0",
+                      "query": "sum:ecm.download_lambda_function.failures{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.validation_lambda_function.failures{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.failures{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.sales_force_glue_job.failures{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q4",
+                      "query": "sum:ecm.health_lake_glue_job.failures{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q5",
+                      "query": "sum:ecm.consolidation_lambda_function.failures{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q6",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.failures{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q0)",
+                      "alias": "Download"
+                    },
+                    {
+                      "formula": "default_zero(q1)",
+                      "alias": "Validate"
+                    },
+                    {
+                      "formula": "default_zero(q2)",
+                      "alias": "Raw\u2192normalized"
+                    },
+                    {
+                      "formula": "default_zero(q3)",
+                      "alias": "Salesforce"
+                    },
+                    {
+                      "formula": "default_zero(q4)",
+                      "alias": "HealthLake"
+                    },
+                    {
+                      "formula": "default_zero(q5)",
+                      "alias": "Consolidator"
+                    },
+                    {
+                      "formula": "default_zero(q6)",
+                      "alias": "Other documents"
+                    }
+                  ],
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "q": "tags:deployment env:$Env.value"
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 3,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Run duration by component (avg, seconds)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "response_format": "timeseries",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q0",
+                      "query": "avg:ecm.download_lambda_function.duration{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "avg:ecm.validation_lambda_function.duration{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "avg:ecm.raw_to_normalized_glue_job.duration{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "avg:ecm.sales_force_glue_job.duration{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q4",
+                      "query": "avg:ecm.health_lake_glue_job.duration{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q5",
+                      "query": "avg:ecm.consolidation_lambda_function.duration{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q6",
+                      "query": "avg:ecm.sftp_other_files_upload_lambda_function.duration{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q0 / 1000",
+                      "alias": "Download"
+                    },
+                    {
+                      "formula": "q1 / 1000",
+                      "alias": "Validate"
+                    },
+                    {
+                      "formula": "q2 / 1000",
+                      "alias": "Raw\u2192normalized"
+                    },
+                    {
+                      "formula": "q3 / 1000",
+                      "alias": "Salesforce"
+                    },
+                    {
+                      "formula": "q4 / 1000",
+                      "alias": "HealthLake"
+                    },
+                    {
+                      "formula": "q5 / 1000",
+                      "alias": "Consolidator"
+                    },
+                    {
+                      "formula": "q6 / 1000",
+                      "alias": "Other documents"
+                    }
+                  ],
+                  "display_type": "line",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "q": "tags:deployment env:$Env.value"
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 3,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Executions by component",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "response_format": "timeseries",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q0",
+                      "query": "sum:ecm.download_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.validation_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.sales_force_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q4",
+                      "query": "sum:ecm.health_lake_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q5",
+                      "query": "sum:ecm.consolidation_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q6",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q0",
+                      "alias": "Download"
+                    },
+                    {
+                      "formula": "q1",
+                      "alias": "Validate"
+                    },
+                    {
+                      "formula": "q2",
+                      "alias": "Raw\u2192normalized"
+                    },
+                    {
+                      "formula": "q3",
+                      "alias": "Salesforce"
+                    },
+                    {
+                      "formula": "q4",
+                      "alias": "HealthLake"
+                    },
+                    {
+                      "formula": "q5",
+                      "alias": "Consolidator"
+                    },
+                    {
+                      "formula": "q6",
+                      "alias": "Other documents"
+                    }
+                  ],
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "q": "tags:deployment env:$Env.value"
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 6,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Operation time by component and operation (ms)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "avg",
+                      "search": {
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "avg",
+                        "metric": "@duration_ms"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "avg",
+                            "order": "desc",
+                            "metric": "@duration_ms"
+                          }
+                        },
+                        {
+                          "facet": "@operation",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "avg",
+                            "order": "desc",
+                            "metric": "@duration_ms"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "max",
+                      "search": {
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "max",
+                        "metric": "@duration_ms"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "max",
+                            "order": "desc",
+                            "metric": "@duration_ms"
+                          }
+                        },
+                        {
+                          "facet": "@operation",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "max",
+                            "order": "desc",
+                            "metric": "@duration_ms"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "n",
+                      "search": {
+                        "query": "(@event_name:OPERATION_COMPLETED) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@operation",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "avg",
+                      "alias": "Avg ms"
+                    },
+                    {
+                      "formula": "max",
+                      "alias": "Max ms"
+                    },
+                    {
+                      "formula": "n",
+                      "alias": "Calls"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 6,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "SFTP errors by code",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "toplist",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@event_name:(SFTP_CONNECTION OR FILE_ARCHIVED) status:(error OR critical)) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@error_code",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Lines",
+                      "limit": {
+                        "count": 25,
+                        "order": "desc"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 9,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Retries by operation",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "toplist",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@event_name:RETRY) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@operation",
+                          "limit": 10,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Retries",
+                      "limit": {
+                        "count": 10,
+                        "order": "desc"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 4,
+              "y": 9,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "SFTP connect and DynamoDB write time (avg, ms)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "response_format": "timeseries",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "avg:ecm.download_lambda_function.sftp_connect_duration{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "avg:ecm.sftp_other_files_upload_lambda_function.sftp_connect_duration{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "avg:ecm.download_lambda_function.dynamodb_write_duration{$Env,$Workflow}",
+                      "aggregator": "avg"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "SFTP connect: download"
+                    },
+                    {
+                      "formula": "q2",
+                      "alias": "SFTP connect: other documents"
+                    },
+                    {
+                      "formula": "q3",
+                      "alias": "DynamoDB write: download"
+                    }
+                  ],
+                  "display_type": "line",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "q": "tags:deployment env:$Env.value"
+                }
+              ]
+            },
+            "layout": {
+              "x": 8,
+              "y": 9,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "SFTP, server and database availability",
+              "type": "manage_status",
+              "display_format": "countsAndList",
+              "color_preference": "text",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"pipeline:ccah-gvhc-inbound\" tag:\"check:availability\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true
+            },
+            "layout": {
+              "x": 0,
+              "y": 12,
+              "width": 6,
+              "height": 4
+            }
+          },
+          {
+            "definition": {
+              "title": "Steps that lost the trace context",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@error_code:TRACE_CONTEXT_MISSING) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_yellow"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 12,
+              "width": 3,
+              "height": 4
+            }
+          },
+          {
+            "definition": {
+              "title": "Database (DynamoDB) errors",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@component:download-lambda-function (@event_name:AUDIT_RECORD status:(error OR critical) OR @operation:dynamodb.write @event_name:OPERATION_FAILED)) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 9,
+              "y": 12,
+              "width": 3,
+              "height": 4
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Deployments",
+        "background_color": "gray",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Version seen per component (last 24 h)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_table",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(*) @env:$Env.value @workflow:$Workflow.value"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "version",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Log lines"
+                    }
+                  ]
+                }
+              ],
+              "time": {
+                "live_span": "1d"
+              }
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Executions with deployment markers",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "response_format": "timeseries",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q0",
+                      "query": "sum:ecm.download_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.validation_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.sales_force_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q4",
+                      "query": "sum:ecm.health_lake_glue_job.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q5",
+                      "query": "sum:ecm.consolidation_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q6",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Env,$Workflow}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q0",
+                      "alias": "Download"
+                    },
+                    {
+                      "formula": "q1",
+                      "alias": "Validate"
+                    },
+                    {
+                      "formula": "q2",
+                      "alias": "Raw\u2192normalized"
+                    },
+                    {
+                      "formula": "q3",
+                      "alias": "Salesforce"
+                    },
+                    {
+                      "formula": "q4",
+                      "alias": "HealthLake"
+                    },
+                    {
+                      "formula": "q5",
+                      "alias": "Consolidator"
+                    },
+                    {
+                      "formula": "q6",
+                      "alias": "Other documents"
+                    }
+                  ],
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "q": "tags:deployment env:$Env.value"
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "note",
+              "content": "Needs a `version` tag on logs and metrics, and one Datadog event per deploy tagged `deployment`, `env`, `service` and `version` (from CI/CD). Until both exist this section stays empty. Deployment history with status and duration comes from those events.",
+              "background_color": "gray",
+              "font_size": "14",
+              "text_align": "left",
+              "vertical_align": "top",
+              "show_tick": false,
+              "has_padding": true
+            },
+            "layout": {
+              "x": 0,
+              "y": 3,
+              "width": 12,
+              "height": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "title": "Alerts",
+        "background_color": "vivid_blue",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Open alerts: CCAH and GVHC (each pipeline is a group)",
+              "type": "manage_status",
+              "display_format": "countsAndList",
+              "color_preference": "text",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"pipeline:ccah-gvhc-inbound\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "groups",
+              "show_priority": false,
+              "show_last_triggered": true
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 4
+            }
+          },
+          {
+            "definition": {
+              "title": "All CCAH / GVHC monitors",
+              "type": "manage_status",
+              "display_format": "countsAndList",
+              "color_preference": "text",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"pipeline:ccah-gvhc-inbound\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 4
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "notify_list": []
+}

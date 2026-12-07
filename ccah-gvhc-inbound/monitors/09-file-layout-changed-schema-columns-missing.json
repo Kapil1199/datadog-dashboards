@@ -1,0 +1,23 @@
+{
+  "name": "[Dev][CCAH/GVHC] File layout changed (schema columns missing)",
+  "type": "log alert",
+  "query": "logs(\"@env:dev (@component:raw-to-normalized-glue-job @error_code:SCHEMA_COLUMNS_MISSING)\").index(\"*\").rollup(\"count\").by(\"@workflow\").last(\"1h\") > 0",
+  "message": "An incoming file is missing expected columns.\n\nOpen the CCAH / GVHC Inbound Pipeline dashboard and filter on the alerting workflow.\n\n__NOTIFY__",
+  "tags": [
+    "pipeline:ccah-gvhc-inbound",
+    "env:dev",
+    "check:data-quality",
+    "team:incident-response"
+  ],
+  "priority": 3,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "enable_logs_sample": true,
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "groupby_simple_monitor": false
+  }
+}
