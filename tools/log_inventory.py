@@ -378,7 +378,7 @@ def compare(catalog, comp, seen_events, seen_codes):
             notes.append(f"- event `{e}` is not in the catalog for this component")
             continue
         exp_levels = set(exp_events[e]["levels"])
-        extra = sorted(s for s in seen_events[e] if s not in exp_levels)
+        extra = sorted(s for s in seen_events[e] if exp_levels and s not in exp_levels)
         if extra:
             notes.append(f"- `{e}`: level(s) {', '.join(extra)} not in the catalog ({'/'.join(sorted(exp_levels))})")
         exp_codes = set(exp_events[e].get("error_codes", {}))

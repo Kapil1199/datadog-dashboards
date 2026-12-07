@@ -4,8 +4,10 @@
     "CCAH and GVHC emit the same components, metric names and event names; only workflow / member_type differ.",
     "The download and validate Lambdas are shared by both pipelines and set workflow per invocation.",
     "WARN / ERROR / CRITICAL log lines carry the specific code in error_code (plus error_type); INFO / DEBUG lines keep the detail in the message text.",
-    "error_codes maps each code to its level: ERROR unless the catalog marks it WARN or CRITICAL."
+    "error_codes maps each code to its level: ERROR unless the catalog marks it WARN or CRITICAL.",
+    "observed_not_in_ftr marks events seen in Datadog that the FTR does not list; their levels are not known yet (empty list)."
   ],
+  "log_field_paths": {"component": "@component", "event_name": "@event_name"},
   "workflows": {
     "ccah": "mif-ccah-data-processing-pipeline",
     "gvhc": "mif-gvhc-data-processing-pipeline"
@@ -72,7 +74,8 @@
       "events": {
         "JOB_STARTED": {"levels": ["INFO"]},
         "JOB_FAILED": {"levels": ["ERROR"], "error_codes": {"VALIDATOR_FAILED": "ERROR"}},
-        "VALIDATION": {"levels": ["INFO", "WARN", "ERROR"], "error_codes": {"NO_FILES_FOUND": "WARN", "NO_MATCHED_FILES": "WARN", "S3_FILES_MISSING": "ERROR", "S3_FILE_MISSING": "ERROR"}}
+        "VALIDATION": {"levels": ["INFO", "WARN", "ERROR"], "error_codes": {"NO_FILES_FOUND": "WARN", "NO_MATCHED_FILES": "WARN", "S3_FILES_MISSING": "ERROR", "S3_FILE_MISSING": "ERROR"}},
+        "PIPELINE_METADATA": {"levels": [], "observed_not_in_ftr": true}
       },
       "metrics": ["executions", "failures", "duration", "records.received", "records.processed", "records.failed", "lambda-invoke-duration", "s3-read-duration"]
     },
