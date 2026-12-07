@@ -5,7 +5,7 @@ monitors/NN-<pipeline>-*.json. The two pipelines differ only in the workflow val
 Edit this file, not the generated JSON, then run:  python3 ccah-gvhc-inbound/build.py
 
 Signal names come from catalog.json (the observability FTR) and from what Datadog showed:
-  logs:    @env, @workflow, @member_type, @component, @event_name, @operation,
+  logs:    env (tag), @workflow, @member_type, @component, @event_name, @operation,
            @error_code, @error_type, @correlation_id, status (log level)
   metrics: ecm.<component>.<name>, tagged env / workflow / member_type / operation
 """
@@ -209,7 +209,7 @@ def file_activity():
         stream("Run outcome per step (start / complete / fail)",
                "@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)", RUN_COLS),
         stream("Every line of one run (set the Correlation-ID variable)",
-               "$Correlation-ID @env:$Environment -@event_name:OPERATION_COMPLETED",
+               "$Correlation-ID $Environment -@event_name:OPERATION_COMPLETED",
                ["@component", "@event_name", "status", "@operation", "@error_code", "@error_type"], scope=False),
         timeseries("End-to-end pipeline duration (avg, minutes)",
                    [met_query("q1", CONS, "pipeline.duration", "avg", by=["operation"], count=False)],
@@ -448,7 +448,7 @@ def dashboard():
 
 def log_monitor(name, query, message, check, window="15m", by="@component", priority=2):
     by_part = f'.by("{by}")' if by else ""
-    q = f'logs("@env:{ENV_DEFAULT} @workflow:{WF} ({query})").index("*").rollup("count"){by_part}.last("{window}") > 0'
+    q = f'logs("env:{ENV_DEFAULT} @workflow:{WF} ({query})").index("*").rollup("count"){by_part}.last("{window}") > 0'
     return {
         "name": f"[{ENV_DEFAULT.capitalize()}][{LABEL}] {name}",
         "type": "log alert",
@@ -500,7 +500,7 @@ def monitors():
 def build_pipeline(label):
     global LABEL, WF, LOG_SCOPE, MET_SCOPE
     LABEL, WF = label, WORKFLOWS[label]
-    LOG_SCOPE = f"@env:$Environment @workflow:{WF}"
+    LOG_SCOPE = f"$Environment @workflow:{WF}"
     MET_SCOPE = f"$Environment,workflow:{WF}"
     return dashboard(), monitors()
 

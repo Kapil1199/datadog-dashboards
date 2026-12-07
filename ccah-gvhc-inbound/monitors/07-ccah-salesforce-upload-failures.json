@@ -1,7 +1,7 @@
 {
   "name": "[Dev][CCAH] Salesforce upload failures",
   "type": "log alert",
-  "query": "logs(\"@env:dev @workflow:mif-ccah-data-processing-pipeline (@error_code:(SF_UPLOAD_FAILED OR SF_UPLOAD_EXCEPTION OR SF_ROUTING_FAILED OR SALESFORCE_ROUTING_FAILED OR SF_FOLDER_MOVE_FAILED OR SF_CONTENT_VERSION_CREATE_FAILED OR CPA_LOOKUP_FAILED))\").index(\"*\").rollup(\"count\").by(\"@component\").last(\"15m\") > 0",
+  "query": "logs(\"env:dev @workflow:mif-ccah-data-processing-pipeline (@error_code:(SF_UPLOAD_FAILED OR SF_UPLOAD_EXCEPTION OR SF_ROUTING_FAILED OR SALESFORCE_ROUTING_FAILED OR SF_FOLDER_MOVE_FAILED OR SF_CONTENT_VERSION_CREATE_FAILED OR CPA_LOOKUP_FAILED))\").index(\"*\").rollup(\"count\").by(\"@component\").last(\"15m\") > 0",
   "message": "A file or record could not be sent to Salesforce.\n\nSee the CCAH Inbound Pipeline dashboard.\n\n__NOTIFY__",
   "tags": [
     "pipeline:ccah-gvhc-inbound",

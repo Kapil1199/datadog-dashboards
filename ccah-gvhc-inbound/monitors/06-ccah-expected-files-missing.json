@@ -1,7 +1,7 @@
 {
   "name": "[Dev][CCAH] Expected files missing",
   "type": "log alert",
-  "query": "logs(\"@env:dev @workflow:mif-ccah-data-processing-pipeline (@component:validation-lambda-function @error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING))\").index(\"*\").rollup(\"count\").last(\"1h\") > 0",
+  "query": "logs(\"env:dev @workflow:mif-ccah-data-processing-pipeline (@component:validation-lambda-function @error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING))\").index(\"*\").rollup(\"count\").last(\"1h\") > 0",
   "message": "The validate step did not find the expected files in S3.\n\nSee the CCAH Inbound Pipeline dashboard.\n\n__NOTIFY__",
   "tags": [
     "pipeline:ccah-gvhc-inbound",
