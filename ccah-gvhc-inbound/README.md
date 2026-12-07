@@ -25,7 +25,8 @@ A few events only GVHC emits are marked below.
 
 ## Log conventions
 
-- Confirmed in Datadog: `@component` and `@event_name` are top-level attributes.
+- Confirmed in Datadog: `@component`, `@event_name`, `@error_code` and `@error_type` are top-level attributes.
+- `error_type` values seen: `internal`, `dependency`, `validation`; WARN lines have none.
 
 - `event_name` is one of the shared pipeline event names, plus the library's `OPERATION_COMPLETED`
   (DEBUG) and `OPERATION_FAILED` (ERROR, `error_code:OPERATION_FAILED`) on every component.
@@ -68,7 +69,7 @@ The log level is Datadog's `status`. Codes are ERROR unless a level is shown.
 | `JOB_STARTED` | INFO | — |
 | `JOB_FAILED` | ERROR | `VALIDATOR_FAILED` |
 | `VALIDATION` | INFO / WARN / ERROR | `NO_FILES_FOUND` (WARN), `NO_MATCHED_FILES` (WARN), `S3_FILES_MISSING`, `S3_FILE_MISSING` |
-| `PIPELINE_METADATA` *(seen in Datadog, not in the FTR)* | ? | ? |
+| `PIPELINE_METADATA` *(seen in Datadog; FTR Section 3 trace fallback)* | WARN | `TRACE_CONTEXT_MISSING` (WARN) |
 
 ### `raw-to-normalized-glue-job` (step 3, metrics `ecm.raw-to-normalized-glue-job.*`)
 

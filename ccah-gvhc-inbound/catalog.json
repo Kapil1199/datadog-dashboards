@@ -5,9 +5,9 @@
     "The download and validate Lambdas are shared by both pipelines and set workflow per invocation.",
     "WARN / ERROR / CRITICAL log lines carry the specific code in error_code (plus error_type); INFO / DEBUG lines keep the detail in the message text.",
     "error_codes maps each code to its level: ERROR unless the catalog marks it WARN or CRITICAL.",
-    "observed_not_in_ftr marks events seen in Datadog that the FTR does not list; their levels are not known yet (empty list)."
+    "observed_not_in_ftr marks events seen in Datadog that the FTR's event tables do not list."
   ],
-  "log_field_paths": {"component": "@component", "event_name": "@event_name"},
+  "log_field_paths": {"component": "@component", "event_name": "@event_name", "error_code": "@error_code (facet)", "error_type": "@error_type"},
   "workflows": {
     "ccah": "mif-ccah-data-processing-pipeline",
     "gvhc": "mif-gvhc-data-processing-pipeline"
@@ -27,6 +27,8 @@
     "on_log_lines": ["event_name", "error_code (WARN+)", "error_type (WARN+)", "exception (inside except)", "execution_id", "correlation_id / pipeline_run_id", "state_machine_name", "file_id (other-documents, per file)", "operation / duration_ms (library events)"],
     "root_span": ["operation=pipeline.run", "pipeline.state_machine", "pipeline.name", "pipeline.status", "correlation_id", "execution_id"]
   },
+  "error_types_seen": {"internal": "code / job failures", "dependency": "external calls (SFTP, S3, ...)", "validation": "input validation", "": "WARN lines carry no error_type"},
+  "trace_fallback": "Any step whose input has no trace carrier logs WARN error_code TRACE_CONTEXT_MISSING (FTR Section 3) and rebuilds the trace from correlation_id; seen as validation-lambda-function PIPELINE_METADATA.",
   "library_events": {
     "OPERATION_COMPLETED": {"levels": ["DEBUG"]},
     "OPERATION_FAILED": {"levels": ["ERROR"], "error_codes": {"OPERATION_FAILED": "ERROR"}}
@@ -75,7 +77,7 @@
         "JOB_STARTED": {"levels": ["INFO"]},
         "JOB_FAILED": {"levels": ["ERROR"], "error_codes": {"VALIDATOR_FAILED": "ERROR"}},
         "VALIDATION": {"levels": ["INFO", "WARN", "ERROR"], "error_codes": {"NO_FILES_FOUND": "WARN", "NO_MATCHED_FILES": "WARN", "S3_FILES_MISSING": "ERROR", "S3_FILE_MISSING": "ERROR"}},
-        "PIPELINE_METADATA": {"levels": [], "observed_not_in_ftr": true}
+        "PIPELINE_METADATA": {"levels": ["WARN"], "error_codes": {"TRACE_CONTEXT_MISSING": "WARN"}, "observed_not_in_ftr": true}
       },
       "metrics": ["executions", "failures", "duration", "records.received", "records.processed", "records.failed", "lambda-invoke-duration", "s3-read-duration"]
     },
