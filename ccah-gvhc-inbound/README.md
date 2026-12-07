@@ -1,0 +1,173 @@
+# CCAH / GVHC Inbound Pipeline
+
+Telemetry inventory for the CCAH and GVHC inbound member-file pipelines. It is taken from
+*FTR: CCAH and GVHC Inbound Pipeline Observability* (`clinnexus-common-observability` 0.1.1).
+The dashboard and monitors will go in this folder once the requirements are agreed.
+
+| Path | What it is |
+|---|---|
+| `catalog.json` | Machine-readable catalog: components, event names, levels, error codes and metrics per component |
+| `../tools/log_inventory.py` | Checks real Datadog logs against `catalog.json` (counts only, no raw logs) |
+
+## How the two pipelines differ
+
+They emit the same components, metric names, span trees and event names. Only these differ:
+
+| Field | CCAH | GVHC |
+|---|---|---|
+| `workflow` | `mif-ccah-data-processing-pipeline` | `mif-gvhc-data-processing-pipeline` |
+| `member_type` | `ccah_new`, `ccah_eligible`, `ccah_enrolled` | `gvhc_new`, `gvhc_eligible`, `gvhc_enrolled` |
+| State machine / root span | `ccah-{new,eligible,enrolled}-member-pipeline` | `gvhc-ccah-{new,eligible,enrolled}-member-pipeline` |
+
+The download and validate Lambdas are shared and set `workflow` per invocation.
+`member_type` is absent on Airflow runs and on the other-documents Lambda.
+A few events only GVHC emits are marked below.
+
+## Log conventions
+
+- `event_name` is one of the shared pipeline event names, plus the library's `OPERATION_COMPLETED`
+  (DEBUG) and `OPERATION_FAILED` (ERROR, `error_code:OPERATION_FAILED`) on every component.
+- WARN / ERROR / CRITICAL lines carry `error_code` and `error_type`, plus `exception` when logged in an
+  `except` block. Filter monitors on `error_code`.
+- INFO / DEBUG lines keep their detail in the message text.
+  The download and other-documents Lambdas start it with the name, for example `INFO: TRANSFER_SUCCESS`.
+- IDs on logs: `execution_id` (Lambda request ID or Glue `JOB_RUN_ID`), `correlation_id` / `pipeline_run_id`,
+  and `state_machine_name`. The other-documents Lambda also adds `file_id`.
+
+## Events by component
+
+The log level is Datadog's `status`. Codes are ERROR unless a level is shown.
+
+### `download-lambda-function` (step 1, metrics `ecm.download-lambda-function.*`)
+
+| event_name | Levels | error_code (level if not ERROR) |
+|---|---|---|
+| `JOB_STARTED` | DEBUG / INFO | — |
+| `JOB_CONFIG` | INFO / ERROR | `ARCHIVE_PATH_MISSING` |
+| `JOB_PROGRESS` | DEBUG | — |
+| `JOB_FAILED` | INFO / ERROR | `LAMBDA_FAILED` |
+| `RETRY` | WARN | `RETRY_ATTEMPT` (WARN) |
+| `FILES_DISCOVERED` | DEBUG / INFO / ERROR | `LISTING_FAILED`, `LISTING_TIMEOUT` |
+| `FILE_SKIPPED` | DEBUG / INFO | — |
+| `FILE_PROCESSING` | DEBUG | — |
+| `FILE_PROCESSED` | INFO | — |
+| `FILE_FAILED` | ERROR | `FILE_PROCESSING_FAILED`, `RETRIEVAL_FAILED`, `TRANSFER_INITIATION_FAILED` |
+| `FILE_TRANSFER` | INFO | — |
+| `FILE_ARCHIVED` | ERROR | `ARCHIVE_FAILED`, `ARCHIVE_PATH_CREATION_FAILED` |
+| `SFTP_CONNECTION` | INFO / ERROR | `PRIVATE_KEY_LOAD_FAILED`, `SFTP_CLIENT_FAILED`, `SFTP_CONNECT_FAILED`, `SFTP_CREDENTIALS_MISSING`, `SFTP_PASSWORD_MISSING`, `SFTP_PRIVATE_KEY_MISSING` |
+| `PIPELINE_METADATA` | INFO / ERROR | `XCOM_METADATA_UPLOAD_FAILED` |
+| `AUDIT_RECORD` | WARN / ERROR | `DB_PUT_FAILED`, `DB_STATUS_UPDATE_FAILED`, `DB_UPDATE_FAILED`, `DB_UPDATE_FAILED_AFTER_ARCHIVE_FAILURE`, `DUPLICATE_TRANSFER_ID` (WARN) |
+| `NOTIFICATION` | DEBUG / INFO / WARN / ERROR | `NOTIFICATION_FAILED`, `NOTIFICATION_SKIPPED` (WARN) |
+
+### `validation-lambda-function` (step 2, metrics `ecm.validation-lambda-function.*`)
+
+| event_name | Levels | error_code (level if not ERROR) |
+|---|---|---|
+| `JOB_STARTED` | INFO | — |
+| `JOB_FAILED` | ERROR | `VALIDATOR_FAILED` |
+| `VALIDATION` | INFO / WARN / ERROR | `NO_FILES_FOUND` (WARN), `NO_MATCHED_FILES` (WARN), `S3_FILES_MISSING`, `S3_FILE_MISSING` |
+
+### `raw-to-normalized-glue-job` (step 3, metrics `ecm.raw-to-normalized-glue-job.*`)
+
+| event_name | Levels | error_code (level if not ERROR) |
+|---|---|---|
+| `JOB_STARTED` | INFO | — |
+| `JOB_CONFIG` | DEBUG / INFO | — |
+| `JOB_PROGRESS` | INFO | — |
+| `JOB_COMPLETED` | INFO / WARN | `ALL_FILES_FAILED` (WARN) |
+| `JOB_FAILED` | ERROR | `AWS_CLIENTS_INIT_FAILED`, `JOB_FAILED`, `SPARK_CONTEXT_INIT_FAILED` |
+| `FILES_DISCOVERED` | DEBUG / INFO / ERROR | `LANDING_SCAN_FAILED`, `S3_INPUT_PATH_PARSE_FAILED` |
+| `FILE_SKIPPED` *(GVHC only)* | WARN | `UNSUPPORTED_FILE_EXTENSION` (WARN) |
+| `FILE_PROCESSING` | DEBUG / INFO | — |
+| `FILE_PROCESSED` | INFO | — |
+| `FILE_FAILED` | ERROR | `FILE_PROCESSING_FAILED` |
+| `FILE_TRANSFER` | DEBUG / INFO / WARN / ERROR | `H3C_UPLOAD_FAILED`, `H3C_UPLOAD_SKIPPED_NO_SFTP` (WARN), `S3_COPY_TO_IN_FOLDER_FAILED`, `SFTP_UPLOAD_FAILED` |
+| `FILE_ARCHIVED` | INFO / ERROR | `FILE_MOVE_AFTER_ERROR_FAILED`, `INVALID_FILE_MOVE_FAILED` |
+| `VALIDATION` | DEBUG / INFO / WARN | `ALL_RECORDS_QUARANTINED` (WARN), `DUPLICATE_CIN_RECORDS` (WARN), `MANDATORY_VALIDATION_FAILED_RECORDS` (WARN), `MISSING_CIN_RECORDS` (WARN), `SCHEMA_COLUMNS_MISSING` (WARN) |
+| `DATA_TRANSFORM` | DEBUG / INFO | — |
+| `MEMBER_MATCHING` | INFO / WARN / ERROR | `ALL_ROWS_TMPI_PARKED` (WARN), `TMPI_PARKING_FAILED` |
+| `SFTP_CONNECTION` | DEBUG / INFO / WARN / ERROR | `SFTP_CLIENT_UNAVAILABLE` (WARN), `SFTP_CONNECT_FAILED`, `SFTP_CREDENTIALS_MISSING`, `SFTP_SECRET_READ_FAILED` |
+| `SALESFORCE_CALL` | DEBUG / INFO / ERROR | `SALESFORCE_ROUTING_FAILED` |
+| `ENCRYPTION` | INFO / WARN / ERROR | `KMS_ENCRYPTION_FAILED`, `ORIGINAL_RECORD_JSON_PARSE_FAILED` (WARN) |
+| `STORAGE` | DEBUG / INFO / ERROR | `H3C_EXCLUSIONS_WRITE_FAILED` |
+| `PIPELINE_METADATA` | INFO / ERROR | `XCOM_METADATA_WRITE_FAILED` |
+| `NOTIFICATION` | DEBUG / INFO / ERROR | `SFTP_UPLOAD_FAILURE_ALERT_FAILED`, `SNS_SUMMARY_FAILED` |
+
+### `sales-force-glue-job` (step 4a, metrics `ecm.sales-force-glue-job.*`)
+
+| event_name | Levels | error_code (level if not ERROR) |
+|---|---|---|
+| `JOB_STARTED` | INFO | — |
+| `JOB_CONFIG` | INFO / ERROR | `SECRET_READ_FAILED` |
+| `JOB_PROGRESS` | INFO | — |
+| `JOB_COMPLETED` | DEBUG | — |
+| `JOB_FAILED` | ERROR / CRITICAL | `JOB_FAILED` (ERROR/CRITICAL) |
+| `FILES_DISCOVERED` | INFO / WARN | `NO_FILES_RESOLVED` (WARN) |
+| `FILE_SKIPPED` | INFO / WARN | `FILE_EMPTY` (WARN) |
+| `FILE_PROCESSING` | DEBUG / INFO | — |
+| `FILE_PROCESSED` | INFO | — |
+| `FILE_FAILED` | DEBUG / ERROR | `FILE_NOT_FOUND`, `FILE_PROCESSING_FAILED`, `FILE_READ_FAILED`, `PARQUET_CORRUPT` |
+| `FILE_ARCHIVED` | DEBUG / INFO / WARN | `S3_ARCHIVE_FAILED` (WARN) |
+| `DATA_TRANSFORM` | DEBUG / INFO | — |
+| `MEMBER_MATCHING` | INFO / WARN / ERROR | `AUDIT_WRITE_FAILED` (WARN), `TMPI_PARKING_FAILED` (ERROR/CRITICAL) |
+| `RECORDS_LOADED` | DEBUG / INFO | — |
+| `SALESFORCE_CALL` | DEBUG / INFO / WARN / ERROR | `CPA_LOOKUP_FAILED`, `SF_ROUTING_FAILED`, `SF_ROUTING_INBOUND` (WARN) |
+| `ENCRYPTION` | DEBUG / INFO / ERROR / CRITICAL | `BATCH_DECRYPT_VALUE_FAILED`, `KMS_DECRYPTION_FAILED` |
+| `STORAGE` | DEBUG / INFO / ERROR | `AUDIT_SAVE_FAILED` |
+| `PIPELINE_METADATA` | INFO / WARN / ERROR | `KMS_FAILURE_METADATA_WRITE_FAILED`, `NO_FILES_METADATA_WRITE_FAILED`, `RTN_OUTPUT_EMPTY` (WARN), `RTN_OUTPUT_LITERAL_PARSE_FAILED` (WARN), `RTN_OUTPUT_NO_PROCESSED_FILES` (WARN), `RTN_OUTPUT_PARSE_FAILED` (WARN), `XCOM_METADATA_WRITE_FAILED`, `RTN_OUTPUT_S3_FETCH_FAILED` (WARN (GVHC only)) |
+| `NOTIFICATION` | ERROR | `SNS_NOTIFICATION_FAILED` |
+
+### `health-lake-glue-job` (step 4b, metrics `ecm.health-lake-glue-job.*`)
+
+| event_name | Levels | error_code (level if not ERROR) |
+|---|---|---|
+| `JOB_STARTED` | INFO | — |
+| `JOB_CONFIG` | INFO | — |
+| `JOB_PROGRESS` | INFO | — |
+| `JOB_COMPLETED` | INFO | — |
+| `JOB_FAILED` | ERROR | `JOB_FAILED` |
+| `FILES_DISCOVERED` | INFO / WARN | `S3_SCAN_FALLBACK` (WARN) |
+| `FILE_PROCESSING` | INFO / WARN | `FILE_TYPE_DETECT_FAILED` (WARN) |
+| `FILE_FAILED` | ERROR | `FILE_PROCESSING_FAILED` |
+| `RECORDS_LOADED` | INFO | — |
+| `RECORD_REJECTED` | DEBUG / ERROR | `RECORD_FAILED` |
+| `ENCRYPTION` | INFO / WARN | `DECRYPT_COLUMN_MISSING` (WARN) |
+| `STORAGE` | INFO / WARN / ERROR | `ORG_ID_MAP_LOAD_FAILED` (WARN), `ORG_ID_MAP_NOT_FOUND` (WARN), `ORG_ID_MAP_SAVE_FAILED` |
+| `PIPELINE_METADATA` | INFO / WARN / ERROR | `RTN_OUTPUT_MISSING` (WARN), `RTN_OUTPUT_NOT_DICT` (WARN), `RTN_OUTPUT_PARSE_FAILED` (WARN), `XCOM_METADATA_WRITE_FAILED` |
+| `NOTIFICATION` | INFO / ERROR | `SNS_SUMMARY_FAILED` |
+
+### `consolidation-lambda-function` (step 5, metrics `ecm.consolidation-lambda-function.*`)
+
+| event_name | Levels | error_code (level if not ERROR) |
+|---|---|---|
+| `JOB_STARTED` | INFO | — |
+| `JOB_CONFIG` | ERROR | `SSM_READ_FAILED` |
+| `JOB_FAILED` | ERROR | `CONSOLIDATION_FAILED` |
+| `FILE_ARCHIVED` | INFO / WARN | `FILE_ARCHIVE_FAILED` (WARN) |
+| `PIPELINE_METADATA` | INFO / WARN | `METADATA_FETCH_FAILED` (WARN) |
+| `NOTIFICATION` | ERROR | `SNS_PUBLISH_FAILED` |
+
+### `sftp-other-files-upload-lambda-function` (step scheduled (outside the state machines), metrics `ecm.sftp-other-files-upload-lambda-function.*`)
+
+| event_name | Levels | error_code (level if not ERROR) |
+|---|---|---|
+| `JOB_STARTED` | INFO | — |
+| `JOB_CONFIG` | INFO / ERROR | `ARCHIVE_PATH_MISSING` |
+| `JOB_COMPLETED` | INFO | — |
+| `JOB_FAILED` | INFO / ERROR | `LAMBDA_FAILED` |
+| `RETRY` | WARN | `RETRY_ATTEMPT` (WARN) |
+| `FILES_DISCOVERED` | INFO / ERROR | `SFTP_LIST_FAILED` |
+| `FILE_SKIPPED` | DEBUG / INFO | — |
+| `FILE_PROCESSING` | INFO | — |
+| `FILE_FAILED` | ERROR | `FILE_PROCESSING_FAILED`, `OTHER_PAYER_FILE_FAILED` |
+| `FILE_TRANSFER` | INFO | — |
+| `FILE_ARCHIVED` | DEBUG / INFO / ERROR | `ARCHIVE_DIR_CREATE_FAILED`, `ARCHIVE_DIR_NOT_FOUND`, `SFTP_ARCHIVE_FAILED` |
+| `SFTP_CONNECTION` | INFO / ERROR | `PRIVATE_KEY_LOAD_FAILED`, `SFTP_CLIENT_UNAVAILABLE`, `SFTP_CONNECT_FAILED`, `SFTP_SECRET_EMPTY` |
+| `SALESFORCE_CALL` | DEBUG / INFO / ERROR | `SF_CONTENT_DOCUMENT_ID_MISSING`, `SF_CONTENT_VERSION_CREATE_FAILED`, `SF_CONTENT_VERSION_FETCH_FAILED`, `SF_FOLDER_ID_NOT_CONFIGURED`, `SF_FOLDER_MEMBER_NOT_FOUND`, `SF_FOLDER_MEMBER_QUERY_FAILED`, `SF_FOLDER_MOVE_FAILED`, `SF_LIBRARY_ID_NOT_CONFIGURED`, `SF_UPLOAD_EXCEPTION`, `SF_UPLOAD_FAILED` |
+| `STORAGE` | DEBUG | — |
+| `AUDIT_RECORD` | DEBUG / WARN / ERROR | `AUDIT_RECORD_WRITE_FAILED`, `DUPLICATE_TRANSFER_ID` (WARN), `STATUS_UPDATE_FAILED` |
+
+## Check against real logs
+
+The catalog says what *should* be emitted. Before building widgets, confirm the exact attribute paths
+and what is actually in Datadog. See [`../tools/README.md`](../tools/README.md).

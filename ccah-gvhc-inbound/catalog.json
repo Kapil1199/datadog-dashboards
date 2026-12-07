@@ -1,0 +1,223 @@
+{
+  "source": "FTR: CCAH and GVHC Inbound Pipeline Observability (clinnexus-common-observability 0.1.1), Sections 1-6",
+  "notes": [
+    "CCAH and GVHC emit the same components, metric names and event names; only workflow / member_type differ.",
+    "The download and validate Lambdas are shared by both pipelines and set workflow per invocation.",
+    "WARN / ERROR / CRITICAL log lines carry the specific code in error_code (plus error_type); INFO / DEBUG lines keep the detail in the message text.",
+    "error_codes maps each code to its level: ERROR unless the catalog marks it WARN or CRITICAL."
+  ],
+  "workflows": {
+    "ccah": "mif-ccah-data-processing-pipeline",
+    "gvhc": "mif-gvhc-data-processing-pipeline"
+  },
+  "service": "data-processing-service",
+  "metric_platform_prefix": "ecm",
+  "member_types": {
+    "ccah": ["ccah_new", "ccah_eligible", "ccah_enrolled"],
+    "gvhc": ["gvhc_new", "gvhc_eligible", "gvhc_enrolled"]
+  },
+  "state_machines": {
+    "ccah": ["ccah-new-member-pipeline", "ccah-eligible-member-pipeline", "ccah-enrolled-member-pipeline"],
+    "gvhc": ["gvhc-ccah-new-member-pipeline", "gvhc-ccah-eligible-member-pipeline", "gvhc-ccah-enrolled-member-pipeline"]
+  },
+  "common_attributes": {
+    "on_every_signal": ["component", "workflow", "service.name", "deployment.environment.name", "member_type (absent for Airflow / other-documents runs)", "aws.service.name"],
+    "on_log_lines": ["event_name", "error_code (WARN+)", "error_type (WARN+)", "exception (inside except)", "execution_id", "correlation_id / pipeline_run_id", "state_machine_name", "file_id (other-documents, per file)", "operation / duration_ms (library events)"],
+    "root_span": ["operation=pipeline.run", "pipeline.state_machine", "pipeline.name", "pipeline.status", "correlation_id", "execution_id"]
+  },
+  "library_events": {
+    "OPERATION_COMPLETED": {"levels": ["DEBUG"]},
+    "OPERATION_FAILED": {"levels": ["ERROR"], "error_codes": {"OPERATION_FAILED": "ERROR"}}
+  },
+  "components": {
+    "download-lambda-function": {
+      "order": "1",
+      "state": "DownloadMemberFilesFromSftp",
+      "kind": "lambda",
+      "shared_by_both_workflows": true,
+      "run_operation": "file-transfer",
+      "metric_prefix": "ecm.download-lambda-function.",
+      "events": {
+        "JOB_STARTED": {"levels": ["DEBUG", "INFO"]},
+        "JOB_CONFIG": {"levels": ["INFO", "ERROR"], "error_codes": {"ARCHIVE_PATH_MISSING": "ERROR"}},
+        "JOB_PROGRESS": {"levels": ["DEBUG"]},
+        "JOB_FAILED": {"levels": ["INFO", "ERROR"], "error_codes": {"LAMBDA_FAILED": "ERROR"}},
+        "RETRY": {"levels": ["WARN"], "error_codes": {"RETRY_ATTEMPT": "WARN"}},
+        "FILES_DISCOVERED": {"levels": ["DEBUG", "INFO", "ERROR"], "error_codes": {"LISTING_FAILED": "ERROR", "LISTING_TIMEOUT": "ERROR"}},
+        "FILE_SKIPPED": {"levels": ["DEBUG", "INFO"]},
+        "FILE_PROCESSING": {"levels": ["DEBUG"]},
+        "FILE_PROCESSED": {"levels": ["INFO"]},
+        "FILE_FAILED": {"levels": ["ERROR"], "error_codes": {"FILE_PROCESSING_FAILED": "ERROR", "RETRIEVAL_FAILED": "ERROR", "TRANSFER_INITIATION_FAILED": "ERROR"}},
+        "FILE_TRANSFER": {"levels": ["INFO"]},
+        "FILE_ARCHIVED": {"levels": ["ERROR"], "error_codes": {"ARCHIVE_FAILED": "ERROR", "ARCHIVE_PATH_CREATION_FAILED": "ERROR"}},
+        "SFTP_CONNECTION": {"levels": ["INFO", "ERROR"], "error_codes": {"PRIVATE_KEY_LOAD_FAILED": "ERROR", "SFTP_CLIENT_FAILED": "ERROR", "SFTP_CONNECT_FAILED": "ERROR", "SFTP_CREDENTIALS_MISSING": "ERROR", "SFTP_PASSWORD_MISSING": "ERROR", "SFTP_PRIVATE_KEY_MISSING": "ERROR"}},
+        "PIPELINE_METADATA": {"levels": ["INFO", "ERROR"], "error_codes": {"XCOM_METADATA_UPLOAD_FAILED": "ERROR"}},
+        "AUDIT_RECORD": {"levels": ["WARN", "ERROR"], "error_codes": {"DB_PUT_FAILED": "ERROR", "DB_STATUS_UPDATE_FAILED": "ERROR", "DB_UPDATE_FAILED": "ERROR", "DB_UPDATE_FAILED_AFTER_ARCHIVE_FAILURE": "ERROR", "DUPLICATE_TRANSFER_ID": "WARN"}},
+        "NOTIFICATION": {"levels": ["DEBUG", "INFO", "WARN", "ERROR"], "error_codes": {"NOTIFICATION_FAILED": "ERROR", "NOTIFICATION_SKIPPED": "WARN"}}
+      },
+      "metrics": [
+        "executions", "failures", "duration", "processing.duration", "retry.count", "files-processed", "file-size", "files-errors",
+        "lambda-invoke-duration", "config-load-duration", "request-validate-duration", "s3-read-duration", "s3-upload-duration",
+        "sftp-connect-duration", "sftp-list-duration", "sftp-download-duration", "sftp-archive-duration", "secrets-read-duration",
+        "dynamodb-write-duration", "sns-publish-duration", "transfer-describe-duration", "transfer-listing-duration", "transfer-initiate-duration"
+      ]
+    },
+    "validation-lambda-function": {
+      "order": "2",
+      "state": "ValidateS3Files",
+      "kind": "lambda",
+      "shared_by_both_workflows": true,
+      "run_operation": "file-validation",
+      "metric_prefix": "ecm.validation-lambda-function.",
+      "events": {
+        "JOB_STARTED": {"levels": ["INFO"]},
+        "JOB_FAILED": {"levels": ["ERROR"], "error_codes": {"VALIDATOR_FAILED": "ERROR"}},
+        "VALIDATION": {"levels": ["INFO", "WARN", "ERROR"], "error_codes": {"NO_FILES_FOUND": "WARN", "NO_MATCHED_FILES": "WARN", "S3_FILES_MISSING": "ERROR", "S3_FILE_MISSING": "ERROR"}}
+      },
+      "metrics": ["executions", "failures", "duration", "records.received", "records.processed", "records.failed", "lambda-invoke-duration", "s3-read-duration"]
+    },
+    "raw-to-normalized-glue-job": {
+      "order": "3",
+      "state": "TransformRawToNormalizedMembers",
+      "kind": "glue",
+      "run_operation": "raw-to-normalized",
+      "metric_prefix": "ecm.raw-to-normalized-glue-job.",
+      "events": {
+        "JOB_STARTED": {"levels": ["INFO"]},
+        "JOB_CONFIG": {"levels": ["DEBUG", "INFO"]},
+        "JOB_PROGRESS": {"levels": ["INFO"]},
+        "JOB_COMPLETED": {"levels": ["INFO", "WARN"], "error_codes": {"ALL_FILES_FAILED": "WARN"}},
+        "JOB_FAILED": {"levels": ["ERROR"], "error_codes": {"AWS_CLIENTS_INIT_FAILED": "ERROR", "JOB_FAILED": "ERROR", "SPARK_CONTEXT_INIT_FAILED": "ERROR"}},
+        "FILES_DISCOVERED": {"levels": ["DEBUG", "INFO", "ERROR"], "error_codes": {"LANDING_SCAN_FAILED": "ERROR", "S3_INPUT_PATH_PARSE_FAILED": "ERROR"}},
+        "FILE_SKIPPED": {"levels": ["WARN"], "error_codes": {"UNSUPPORTED_FILE_EXTENSION": "WARN"}, "gvhc_only": true},
+        "FILE_PROCESSING": {"levels": ["DEBUG", "INFO"]},
+        "FILE_PROCESSED": {"levels": ["INFO"]},
+        "FILE_FAILED": {"levels": ["ERROR"], "error_codes": {"FILE_PROCESSING_FAILED": "ERROR"}},
+        "FILE_TRANSFER": {"levels": ["DEBUG", "INFO", "WARN", "ERROR"], "error_codes": {"H3C_UPLOAD_FAILED": "ERROR", "H3C_UPLOAD_SKIPPED_NO_SFTP": "WARN", "S3_COPY_TO_IN_FOLDER_FAILED": "ERROR", "SFTP_UPLOAD_FAILED": "ERROR"}},
+        "FILE_ARCHIVED": {"levels": ["INFO", "ERROR"], "error_codes": {"FILE_MOVE_AFTER_ERROR_FAILED": "ERROR", "INVALID_FILE_MOVE_FAILED": "ERROR"}},
+        "VALIDATION": {"levels": ["DEBUG", "INFO", "WARN"], "error_codes": {"ALL_RECORDS_QUARANTINED": "WARN", "DUPLICATE_CIN_RECORDS": "WARN", "MANDATORY_VALIDATION_FAILED_RECORDS": "WARN", "MISSING_CIN_RECORDS": "WARN", "SCHEMA_COLUMNS_MISSING": "WARN"}},
+        "DATA_TRANSFORM": {"levels": ["DEBUG", "INFO"]},
+        "MEMBER_MATCHING": {"levels": ["INFO", "WARN", "ERROR"], "error_codes": {"ALL_ROWS_TMPI_PARKED": "WARN", "TMPI_PARKING_FAILED": "ERROR"}},
+        "SFTP_CONNECTION": {"levels": ["DEBUG", "INFO", "WARN", "ERROR"], "error_codes": {"SFTP_CLIENT_UNAVAILABLE": "WARN", "SFTP_CONNECT_FAILED": "ERROR", "SFTP_CREDENTIALS_MISSING": "ERROR", "SFTP_SECRET_READ_FAILED": "ERROR"}},
+        "SALESFORCE_CALL": {"levels": ["DEBUG", "INFO", "ERROR"], "error_codes": {"SALESFORCE_ROUTING_FAILED": "ERROR"}},
+        "ENCRYPTION": {"levels": ["INFO", "WARN", "ERROR"], "error_codes": {"KMS_ENCRYPTION_FAILED": "ERROR", "ORIGINAL_RECORD_JSON_PARSE_FAILED": "WARN"}},
+        "STORAGE": {"levels": ["DEBUG", "INFO", "ERROR"], "error_codes": {"H3C_EXCLUSIONS_WRITE_FAILED": "ERROR"}},
+        "PIPELINE_METADATA": {"levels": ["INFO", "ERROR"], "error_codes": {"XCOM_METADATA_WRITE_FAILED": "ERROR"}},
+        "NOTIFICATION": {"levels": ["DEBUG", "INFO", "ERROR"], "error_codes": {"SFTP_UPLOAD_FAILURE_ALERT_FAILED": "ERROR", "SNS_SUMMARY_FAILED": "ERROR"}}
+      },
+      "metrics": [
+        "executions", "failures", "duration", "records.received", "records.processed", "records.failed", "files-processed", "files-errors",
+        "salesforce.files-uploaded", "salesforce.files-upload-failed", "salesforce.failed-records-files-uploaded",
+        "secrets-read-duration", "s3-upload-duration"
+      ]
+    },
+    "sales-force-glue-job": {
+      "order": "4a",
+      "state": "UploadDataForSalesforce",
+      "kind": "glue",
+      "run_operation": "salesforce-upload",
+      "metric_prefix": "ecm.sales-force-glue-job.",
+      "events": {
+        "JOB_STARTED": {"levels": ["INFO"]},
+        "JOB_CONFIG": {"levels": ["INFO", "ERROR"], "error_codes": {"SECRET_READ_FAILED": "ERROR"}},
+        "JOB_PROGRESS": {"levels": ["INFO"]},
+        "JOB_COMPLETED": {"levels": ["DEBUG"]},
+        "JOB_FAILED": {"levels": ["ERROR", "CRITICAL"], "error_codes": {"JOB_FAILED": "ERROR/CRITICAL"}},
+        "FILES_DISCOVERED": {"levels": ["INFO", "WARN"], "error_codes": {"NO_FILES_RESOLVED": "WARN"}},
+        "FILE_SKIPPED": {"levels": ["INFO", "WARN"], "error_codes": {"FILE_EMPTY": "WARN"}},
+        "FILE_PROCESSING": {"levels": ["DEBUG", "INFO"]},
+        "FILE_PROCESSED": {"levels": ["INFO"]},
+        "FILE_FAILED": {"levels": ["DEBUG", "ERROR"], "error_codes": {"FILE_NOT_FOUND": "ERROR", "FILE_PROCESSING_FAILED": "ERROR", "FILE_READ_FAILED": "ERROR", "PARQUET_CORRUPT": "ERROR"}},
+        "FILE_ARCHIVED": {"levels": ["DEBUG", "INFO", "WARN"], "error_codes": {"S3_ARCHIVE_FAILED": "WARN"}},
+        "DATA_TRANSFORM": {"levels": ["DEBUG", "INFO"]},
+        "MEMBER_MATCHING": {"levels": ["INFO", "WARN", "ERROR"], "error_codes": {"AUDIT_WRITE_FAILED": "WARN", "TMPI_PARKING_FAILED": "ERROR/CRITICAL"}},
+        "RECORDS_LOADED": {"levels": ["DEBUG", "INFO"]},
+        "SALESFORCE_CALL": {"levels": ["DEBUG", "INFO", "WARN", "ERROR"], "error_codes": {"CPA_LOOKUP_FAILED": "ERROR", "SF_ROUTING_FAILED": "ERROR", "SF_ROUTING_INBOUND": "WARN"}},
+        "ENCRYPTION": {"levels": ["DEBUG", "INFO", "ERROR", "CRITICAL"], "error_codes": {"BATCH_DECRYPT_VALUE_FAILED": "ERROR", "KMS_DECRYPTION_FAILED": "ERROR"}},
+        "STORAGE": {"levels": ["DEBUG", "INFO", "ERROR"], "error_codes": {"AUDIT_SAVE_FAILED": "ERROR"}},
+        "PIPELINE_METADATA": {"levels": ["INFO", "WARN", "ERROR"], "error_codes": {"KMS_FAILURE_METADATA_WRITE_FAILED": "ERROR", "NO_FILES_METADATA_WRITE_FAILED": "ERROR", "RTN_OUTPUT_EMPTY": "WARN", "RTN_OUTPUT_LITERAL_PARSE_FAILED": "WARN", "RTN_OUTPUT_NO_PROCESSED_FILES": "WARN", "RTN_OUTPUT_PARSE_FAILED": "WARN", "XCOM_METADATA_WRITE_FAILED": "ERROR", "RTN_OUTPUT_S3_FETCH_FAILED": "WARN (GVHC only)"}},
+        "NOTIFICATION": {"levels": ["ERROR"], "error_codes": {"SNS_NOTIFICATION_FAILED": "ERROR"}}
+      },
+      "metrics": [
+        "executions", "failures", "duration", "records.received", "records.processed", "records.failed", "files-processed",
+        "salesforce.files-uploaded", "salesforce.files-upload-failed", "salesforce.failed-records-files-uploaded",
+        "secrets-read-duration", "s3-upload-duration"
+      ]
+    },
+    "health-lake-glue-job": {
+      "order": "4b",
+      "state": "UploadDataForHealthLake",
+      "kind": "glue",
+      "run_operation": "healthlake-upload",
+      "metric_prefix": "ecm.health-lake-glue-job.",
+      "events": {
+        "JOB_STARTED": {"levels": ["INFO"]},
+        "JOB_CONFIG": {"levels": ["INFO"]},
+        "JOB_PROGRESS": {"levels": ["INFO"]},
+        "JOB_COMPLETED": {"levels": ["INFO"]},
+        "JOB_FAILED": {"levels": ["ERROR"], "error_codes": {"JOB_FAILED": "ERROR"}},
+        "FILES_DISCOVERED": {"levels": ["INFO", "WARN"], "error_codes": {"S3_SCAN_FALLBACK": "WARN"}},
+        "FILE_PROCESSING": {"levels": ["INFO", "WARN"], "error_codes": {"FILE_TYPE_DETECT_FAILED": "WARN"}},
+        "FILE_FAILED": {"levels": ["ERROR"], "error_codes": {"FILE_PROCESSING_FAILED": "ERROR"}},
+        "RECORDS_LOADED": {"levels": ["INFO"]},
+        "RECORD_REJECTED": {"levels": ["DEBUG", "ERROR"], "error_codes": {"RECORD_FAILED": "ERROR"}},
+        "ENCRYPTION": {"levels": ["INFO", "WARN"], "error_codes": {"DECRYPT_COLUMN_MISSING": "WARN"}},
+        "STORAGE": {"levels": ["INFO", "WARN", "ERROR"], "error_codes": {"ORG_ID_MAP_LOAD_FAILED": "WARN", "ORG_ID_MAP_NOT_FOUND": "WARN", "ORG_ID_MAP_SAVE_FAILED": "ERROR"}},
+        "PIPELINE_METADATA": {"levels": ["INFO", "WARN", "ERROR"], "error_codes": {"RTN_OUTPUT_MISSING": "WARN", "RTN_OUTPUT_NOT_DICT": "WARN", "RTN_OUTPUT_PARSE_FAILED": "WARN", "XCOM_METADATA_WRITE_FAILED": "ERROR"}},
+        "NOTIFICATION": {"levels": ["INFO", "ERROR"], "error_codes": {"SNS_SUMMARY_FAILED": "ERROR"}}
+      },
+      "metrics": [
+        "executions", "failures", "duration", "records.received", "records.processed", "files-processed",
+        "s3-read-duration", "s3-upload-duration", "sns-publish-duration"
+      ]
+    },
+    "consolidation-lambda-function": {
+      "order": "5",
+      "state": "ConsolidateResult",
+      "kind": "lambda",
+      "run_operation": "pipeline-consolidation",
+      "metric_prefix": "ecm.consolidation-lambda-function.",
+      "events": {
+        "JOB_STARTED": {"levels": ["INFO"]},
+        "JOB_CONFIG": {"levels": ["ERROR"], "error_codes": {"SSM_READ_FAILED": "ERROR"}},
+        "JOB_FAILED": {"levels": ["ERROR"], "error_codes": {"CONSOLIDATION_FAILED": "ERROR"}},
+        "FILE_ARCHIVED": {"levels": ["INFO", "WARN"], "error_codes": {"FILE_ARCHIVE_FAILED": "WARN"}},
+        "PIPELINE_METADATA": {"levels": ["INFO", "WARN"], "error_codes": {"METADATA_FETCH_FAILED": "WARN"}},
+        "NOTIFICATION": {"levels": ["ERROR"], "error_codes": {"SNS_PUBLISH_FAILED": "ERROR"}}
+      },
+      "metrics": ["executions", "failures", "duration", "pipeline.duration", "lambda-invoke-duration", "s3-read-duration"]
+    },
+    "sftp-other-files-upload-lambda-function": {
+      "order": "scheduled (outside the state machines)",
+      "state": null,
+      "kind": "lambda",
+      "run_operation": "other-files-upload",
+      "metric_prefix": "ecm.sftp-other-files-upload-lambda-function.",
+      "events": {
+        "JOB_STARTED": {"levels": ["INFO"]},
+        "JOB_CONFIG": {"levels": ["INFO", "ERROR"], "error_codes": {"ARCHIVE_PATH_MISSING": "ERROR"}},
+        "JOB_COMPLETED": {"levels": ["INFO"]},
+        "JOB_FAILED": {"levels": ["INFO", "ERROR"], "error_codes": {"LAMBDA_FAILED": "ERROR"}},
+        "RETRY": {"levels": ["WARN"], "error_codes": {"RETRY_ATTEMPT": "WARN"}},
+        "FILES_DISCOVERED": {"levels": ["INFO", "ERROR"], "error_codes": {"SFTP_LIST_FAILED": "ERROR"}},
+        "FILE_SKIPPED": {"levels": ["DEBUG", "INFO"]},
+        "FILE_PROCESSING": {"levels": ["INFO"]},
+        "FILE_FAILED": {"levels": ["ERROR"], "error_codes": {"FILE_PROCESSING_FAILED": "ERROR", "OTHER_PAYER_FILE_FAILED": "ERROR"}},
+        "FILE_TRANSFER": {"levels": ["INFO"]},
+        "FILE_ARCHIVED": {"levels": ["DEBUG", "INFO", "ERROR"], "error_codes": {"ARCHIVE_DIR_CREATE_FAILED": "ERROR", "ARCHIVE_DIR_NOT_FOUND": "ERROR", "SFTP_ARCHIVE_FAILED": "ERROR"}},
+        "SFTP_CONNECTION": {"levels": ["INFO", "ERROR"], "error_codes": {"PRIVATE_KEY_LOAD_FAILED": "ERROR", "SFTP_CLIENT_UNAVAILABLE": "ERROR", "SFTP_CONNECT_FAILED": "ERROR", "SFTP_SECRET_EMPTY": "ERROR"}},
+        "SALESFORCE_CALL": {"levels": ["DEBUG", "INFO", "ERROR"], "error_codes": {
+          "SF_CONTENT_DOCUMENT_ID_MISSING": "ERROR", "SF_CONTENT_VERSION_CREATE_FAILED": "ERROR", "SF_CONTENT_VERSION_FETCH_FAILED": "ERROR",
+          "SF_FOLDER_ID_NOT_CONFIGURED": "ERROR", "SF_FOLDER_MEMBER_NOT_FOUND": "ERROR", "SF_FOLDER_MEMBER_QUERY_FAILED": "ERROR",
+          "SF_FOLDER_MOVE_FAILED": "ERROR", "SF_LIBRARY_ID_NOT_CONFIGURED": "ERROR", "SF_UPLOAD_EXCEPTION": "ERROR", "SF_UPLOAD_FAILED": "ERROR"}},
+        "STORAGE": {"levels": ["DEBUG"]},
+        "AUDIT_RECORD": {"levels": ["DEBUG", "WARN", "ERROR"], "error_codes": {"AUDIT_RECORD_WRITE_FAILED": "ERROR", "DUPLICATE_TRANSFER_ID": "WARN", "STATUS_UPDATE_FAILED": "ERROR"}}
+      },
+      "metrics": [
+        "executions", "failures", "duration", "processing.duration", "retry.count", "files-processed", "file-size", "files-errors",
+        "lambda-invoke-duration", "config-load-duration", "request-validate-duration", "secrets-read-duration", "sftp-connect-duration",
+        "sftp-list-duration", "sftp-download-duration", "sftp-archive-duration", "s3-upload-duration", "s3-read-duration", "dynamodb-write-duration"
+      ]
+    }
+  }
+}
