@@ -990,7 +990,6 @@
                         "aggregation": "max",
                         "metric": "@attributes.duration_ms"
                       },
-                      "storage": "hot",
                       "group_by": [
                         {
                           "facet": "trace_id",
@@ -1003,7 +1002,7 @@
                         },
                         {
                           "facet": "@attributes.pipeline",
-                          "limit": 500,
+                          "limit": 2,
                           "sort": {
                             "aggregation": "max",
                             "order": "desc",
@@ -1012,7 +1011,7 @@
                         },
                         {
                           "facet": "@attributes.status",
-                          "limit": 500,
+                          "limit": 3,
                           "sort": {
                             "aggregation": "max",
                             "order": "desc",
@@ -1021,7 +1020,7 @@
                         },
                         {
                           "facet": "version",
-                          "limit": 500,
+                          "limit": 3,
                           "sort": {
                             "aggregation": "max",
                             "order": "desc",
@@ -2809,20 +2808,10 @@
                         "aggregation": "sum",
                         "metric": "@attributes.payables_generated"
                       },
-                      "storage": "hot",
                       "group_by": [
                         {
                           "facet": "trace_id",
-                          "limit": 500,
-                          "sort": {
-                            "aggregation": "sum",
-                            "order": "desc",
-                            "metric": "@attributes.payables_generated"
-                          }
-                        },
-                        {
-                          "facet": "@attributes.pipeline",
-                          "limit": 500,
+                          "limit": 30,
                           "sort": {
                             "aggregation": "sum",
                             "order": "desc",
@@ -2831,7 +2820,7 @@
                         },
                         {
                           "facet": "@attributes.payer",
-                          "limit": 500,
+                          "limit": 30,
                           "sort": {
                             "aggregation": "sum",
                             "order": "desc",
@@ -2840,7 +2829,7 @@
                         },
                         {
                           "facet": "@attributes.contract",
-                          "limit": 500,
+                          "limit": 10,
                           "sort": {
                             "aggregation": "sum",
                             "order": "desc",
@@ -2862,20 +2851,10 @@
                         "aggregation": "sum",
                         "metric": "@attributes.files_generated"
                       },
-                      "storage": "hot",
                       "group_by": [
                         {
                           "facet": "trace_id",
-                          "limit": 500,
-                          "sort": {
-                            "aggregation": "sum",
-                            "order": "desc",
-                            "metric": "@attributes.files_generated"
-                          }
-                        },
-                        {
-                          "facet": "@attributes.pipeline",
-                          "limit": 500,
+                          "limit": 30,
                           "sort": {
                             "aggregation": "sum",
                             "order": "desc",
@@ -2884,7 +2863,7 @@
                         },
                         {
                           "facet": "@attributes.payer",
-                          "limit": 500,
+                          "limit": 30,
                           "sort": {
                             "aggregation": "sum",
                             "order": "desc",
@@ -2893,7 +2872,7 @@
                         },
                         {
                           "facet": "@attributes.contract",
-                          "limit": 500,
+                          "limit": 10,
                           "sort": {
                             "aggregation": "sum",
                             "order": "desc",
@@ -2927,235 +2906,7 @@
                         "order": "desc"
                       }
                     ]
-                  },
-                  "text_formats": [
-                    [],
-                    [
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "capitation"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Capitation"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "decline_outreach"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Outreach"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "completed"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Completed"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "completed_with_errors"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Completed with errors"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "completed_with_exceptions"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Completed with exceptions"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "failed"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Failed"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "el_portal_contract_mismatch"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "EL portal contract mismatch"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "accounts"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Accounts"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "time_trackers"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Time trackers"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "decline"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Decline"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "outreach"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Outreach"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "validation"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Validation"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "runtime"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Runtime"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "healthcloud"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "HealthCloud"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "ctt"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "CTT"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "missing_column"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Missing column"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "unreadable"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Unreadable"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "upload"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Upload"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "manual"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Manual"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "success"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Success"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "error"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Error"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "contains",
-                          "value": "_"
-                        },
-                        "replace": {
-                          "type": "substring",
-                          "substring": "_",
-                          "with": " "
-                        }
-                      }
-                    ],
-                    [],
-                    []
-                  ]
+                  }
                 }
               ],
               "has_search_bar": "auto",
@@ -4379,12 +4130,6 @@
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "p95:ecm.cmd_claim_processor_glue_job.processing.duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:*,stage:*} by {pipeline,stage}",
-                      "aggregator": "max"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q3",
                       "query": "max:ecm.cmd_claim_processor_glue_job.processing.duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:*,stage:*} by {pipeline,stage}",
                       "aggregator": "max"
                     }
@@ -4406,19 +4151,6 @@
                     },
                     {
                       "formula": "q2 / 60000",
-                      "alias": "95th percentile",
-                      "cell_display_mode": "number",
-                      "conditional_formats": [
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "green_on_white",
-                          "hide_value": true
-                        }
-                      ]
-                    },
-                    {
-                      "formula": "q3 / 60000",
                       "alias": "Longest",
                       "cell_display_mode": "number",
                       "conditional_formats": [
@@ -4436,7 +4168,7 @@
                     "order_by": [
                       {
                         "type": "formula",
-                        "index": 2,
+                        "index": 1,
                         "order": "desc"
                       }
                     ]
@@ -4922,7 +4654,6 @@
                         "aggregation": "max",
                         "metric": "@attributes.duration_ms"
                       },
-                      "storage": "hot",
                       "group_by": [
                         {
                           "facet": "trace_id",
@@ -4935,7 +4666,7 @@
                         },
                         {
                           "facet": "@attributes.pipeline",
-                          "limit": 500,
+                          "limit": 2,
                           "sort": {
                             "aggregation": "max",
                             "order": "desc",
@@ -4944,7 +4675,7 @@
                         },
                         {
                           "facet": "version",
-                          "limit": 500,
+                          "limit": 3,
                           "sort": {
                             "aggregation": "max",
                             "order": "desc",
@@ -5230,7 +4961,7 @@
           },
           {
             "definition": {
-              "title": "Time per external call, 95th percentile (seconds)",
+              "title": "Time per external call (seconds)",
               "title_size": "16",
               "title_align": "left",
               "show_legend": true,
@@ -5246,22 +4977,22 @@
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "p95:ecm.cmd_claim_processor_glue_job.salesforce_query_duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}"
+                      "query": "avg:ecm.cmd_claim_processor_glue_job.salesforce_query_duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "p95:ecm.cmd_claim_processor_glue_job.s3_upload_duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}"
+                      "query": "avg:ecm.cmd_claim_processor_glue_job.s3_upload_duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "p95:ecm.cmd_claim_processor_glue_job.dynamodb_write_duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}"
+                      "query": "avg:ecm.cmd_claim_processor_glue_job.dynamodb_write_duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q4",
-                      "query": "p95:ecm.cmd_claim_processor_glue_job.dynamodb_query_duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}"
+                      "query": "avg:ecm.cmd_claim_processor_glue_job.dynamodb_query_duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}"
                     }
                   ],
                   "formulas": [
@@ -6741,11 +6472,10 @@
                       "compute": {
                         "aggregation": "count"
                       },
-                      "storage": "hot",
                       "group_by": [
                         {
                           "facet": "env",
-                          "limit": 500,
+                          "limit": 5,
                           "sort": {
                             "aggregation": "count",
                             "order": "desc"
@@ -6753,7 +6483,7 @@
                         },
                         {
                           "facet": "@attributes.pipeline",
-                          "limit": 500,
+                          "limit": 2,
                           "sort": {
                             "aggregation": "count",
                             "order": "desc"
@@ -6761,7 +6491,7 @@
                         },
                         {
                           "facet": "version",
-                          "limit": 500,
+                          "limit": 20,
                           "sort": {
                             "aggregation": "count",
                             "order": "desc"
@@ -7091,37 +6821,13 @@
               "requests": [
                 {
                   "query": {
-                    "data_source": "ci_pipeline_stream",
-                    "query_string": "ci_level:pipeline @ci.provider.name:jenkins @ci.pipeline.name:*claim*processor* $Environment",
-                    "indexes": []
+                    "data_source": "event_stream",
+                    "query_string": "source:jenkins service:claim-generator",
+                    "event_size": "l"
                   },
                   "columns": [
                     {
-                      "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@ci.status",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@duration",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@ci.pipeline.name",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@ci.pipeline.number",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "version",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@git.commit.sha",
+                      "field": "stream",
                       "width": "auto"
                     }
                   ],

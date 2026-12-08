@@ -43,7 +43,7 @@ def cnt(metric, *extra, group=(), payer=False, roll=None):
 def dist(agg, metric, *extra, group=(), roll=None):
     filt, clause = by(*group) if group else ([], "")
     q = "%s:%s%s%s%s" % (agg, M, metric, mf(*(list(extra) + filt)), clause)
-    return q + (".rollup(%s, %d)" % ("max" if agg in ("max", "p95") else "avg", roll) if roll else "")
+    return q + (".rollup(%s, %d)" % ("max" if agg == "max" else "avg", roll) if roll else "")
 
 
 LOGS = "%s %s $Environment $Version @attributes.pipeline:$Pipeline.value -@attributes.pipeline:rebill" % (LWF, SVC)
@@ -102,6 +102,8 @@ def mq(name, query, agg="sum"):
 
 
 def lq(name, search, agg="count", measure=None, group=()):
+    """Log query. group = [(facet, limit), ...]. Datadog rejects a query whose group limits multiply to more than
+    10,000, so each facet gets a small limit (a run has one pipeline, status and version)."""
     compute = {"aggregation": agg}
     if measure:
         compute["metric"] = measure
@@ -109,8 +111,8 @@ def lq(name, search, agg="count", measure=None, group=()):
     if measure:
         sort["metric"] = measure
     return {"data_source": "logs", "name": name, "indexes": ["*"], "search": {"query": search},
-            "compute": compute, "storage": "hot",
-            "group_by": [{"facet": g, "limit": 500, "sort": sort} for g in group]}
+            "compute": compute,
+            "group_by": [{"facet": g, "limit": n, "sort": sort} for g, n in group]}
 
 
 def keys_of(queries):
@@ -272,7 +274,7 @@ daily = group("2 · Daily Runs", "vivid_blue", [
     status("Missed-run checks (1:30 AM PT)", 'tag:"%s" tag:"check:daily-run"' % WF, w=4, h=3),
     table("Runs: ID, pipeline, status, code version and duration (minutes)",
           [lq("q1", "%s %s" % (ev("RUN_COMPLETED"), LOGS), "max", "@attributes.duration_ms",
-              [RUN, "@attributes.pipeline", "@attributes.status", "version"])],
+              [(RUN, 500), ("@attributes.pipeline", 2), ("@attributes.status", 3), ("version", 3)])],
           [col("q1 / 60000", "Duration (min)")], h=4, links=RUN_LINKS),
     stream("Run starts: actual start (time) vs scheduled start",
            "%s %s" % (ev("RUN_STARTED"), LOGS),
@@ -323,9 +325,9 @@ payables = group("5 · Payables", "green", [
          "so a contract with no payables reads as 0 (acceptance criterion 4).", color="green"),
     table("Payables per payer contract, per run",
           [lq("q1", "%s %s" % (ev("PAYER_COUNTS"), LOGS_PC), "sum", "@attributes.payables_generated",
-              [RUN, "@attributes.pipeline", "@attributes.payer", "@attributes.contract"]),
+              [(RUN, 30), ("@attributes.payer", 30), ("@attributes.contract", 10)]),
            lq("q2", "%s %s" % (ev("PAYER_COUNTS"), LOGS_PC), "sum", "@attributes.files_generated",
-              [RUN, "@attributes.pipeline", "@attributes.payer", "@attributes.contract"])],
+              [(RUN, 30), ("@attributes.payer", 30), ("@attributes.contract", 10)])],
           [col("default_zero(q1)", "Payables generated", show_zero=True),
            col("default_zero(q2)", "Claim files generated", show_zero=True)], h=4, sort_by=0, links=RUN_LINKS),
     table("Payables per payer contract", [
@@ -378,15 +380,14 @@ proc = group("7 · Processing Time", "vivid_orange", [
         [{"formula": "q1 / 60000", "alias": "Stage"}])], duration=True),
     table("Stage duration (minutes)", [
         mq("q1", dist("avg", "processing.duration", group=["pipeline", "stage"]), "avg"),
-        mq("q2", dist("p95", "processing.duration", group=["pipeline", "stage"]), "max"),
-        mq("q3", dist("max", "processing.duration", group=["pipeline", "stage"]), "max")],
-        [col("q1 / 60000", "Average"), col("q2 / 60000", "95th percentile"), col("q3 / 60000", "Longest")], w=6, h=4),
+        mq("q2", dist("max", "processing.duration", group=["pipeline", "stage"]), "max")],
+        [col("q1 / 60000", "Average"), col("q2 / 60000", "Longest")], w=6, h=4),
     table("Run duration per run (minutes)",
           [lq("q1", "%s %s" % (ev("RUN_COMPLETED"), LOGS), "max", "@attributes.duration_ms",
-              [RUN, "@attributes.pipeline", "version"])],
+              [(RUN, 500), ("@attributes.pipeline", 2), ("version", 3)])],
           [col("q1 / 60000", "Duration (min)")], w=6, h=4, links=RUN_LINKS),
-    chart("Time per external call, 95th percentile (seconds)", [series(
-        [mq("q%d" % i, dist("p95", "%s_duration" % c), "max") for i, (c, _) in enumerate(CALLS, 1)],
+    chart("Time per external call (seconds)", [series(
+        [mq("q%d" % i, dist("avg", "%s_duration" % c), "avg") for i, (c, _) in enumerate(CALLS, 1)],
         [{"formula": "q%d / 1000" % i, "alias": n} for i, (_, n) in enumerate(CALLS, 1)], display="line")],
         duration=True),
 ])
@@ -426,19 +427,14 @@ health = group("8 · Pipeline Health", "vivid_pink", [
 deploy = group("9 · Deployments", "gray", [
     table("Code version per environment and pipeline",
           [lq("q1", "%s %s %s -@attributes.pipeline:rebill" % (ev("RUN_STARTED"), LWF, SVC), "count", None,
-              ["env", "@attributes.pipeline", "version"])],
+              [("env", 5), ("@attributes.pipeline", 2), ("version", 20)])],
           [col("q1", "Runs started")], w=5, h=3),
     chart("Runs per code version (markers = Jenkins deployments)", [series(
         [mq("q1", cnt("executions", group=["version"], roll=HOUR))], [{"formula": "q1", "alias": "Runs"}])], w=7, h=3),
     ({"title": "Deployment history from Jenkins: status, duration and version", "title_size": "16", "title_align": "left",
       "type": "list_stream",
-      "requests": [{"query": {"data_source": "ci_pipeline_stream",
-                              "query_string": "ci_level:pipeline @ci.provider.name:jenkins @ci.pipeline.name:*claim*processor* $Environment",
-                              "indexes": []},
-                    "columns": [{"field": "timestamp", "width": "auto"}, {"field": "@ci.status", "width": "auto"},
-                                {"field": "@duration", "width": "auto"}, {"field": "@ci.pipeline.name", "width": "auto"},
-                                {"field": "@ci.pipeline.number", "width": "auto"}, {"field": "version", "width": "auto"},
-                                {"field": "@git.commit.sha", "width": "auto"}],
+      "requests": [{"query": {"data_source": "event_stream", "query_string": "%s" % JENKINS, "event_size": "l"},
+                    "columns": [{"field": "stream", "width": "auto"}],
                     "response_format": "event_list"}]}, 7, 4),
     stream("Code version used by each run", "%s %s" % (ev("RUN_STARTED"), LOGS),
            ["@attributes.pipeline", "trace_id", "version"], w=5, h=4),
