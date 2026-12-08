@@ -91,13 +91,13 @@
             "layout": {
               "x": 0,
               "y": 0,
-              "width": 6,
-              "height": 2
+              "width": 3,
+              "height": 3
             }
           },
           {
             "definition": {
-              "title": "Pipeline runs failed",
+              "title": "Files failed (any step)",
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
@@ -111,7 +111,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@event_name:FILE_FAILED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -145,25 +145,33 @@
               ]
             },
             "layout": {
-              "x": 6,
+              "x": 3,
               "y": 0,
-              "width": 6,
-              "height": 2
+              "width": 3,
+              "height": 3
             }
           },
           {
             "definition": {
-              "title": "Files by status per feed",
+              "title": "Files received per day by member type",
               "title_size": "16",
               "title_align": "left",
-              "type": "query_table",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
               "requests": [
                 {
-                  "response_format": "scalar",
+                  "response_format": "timeseries",
                   "queries": [
                     {
                       "data_source": "logs",
-                      "name": "received",
+                      "name": "q1",
                       "search": {
                         "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
@@ -186,161 +194,37 @@
                           }
                         }
                       ]
-                    },
-                    {
-                      "data_source": "logs",
-                      "name": "failed",
-                      "search": {
-                        "query": "(@event_name:FILE_FAILED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@member_type",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "data_source": "logs",
-                      "name": "skipped",
-                      "search": {
-                        "query": "(@event_name:FILE_SKIPPED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@member_type",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "data_source": "logs",
-                      "name": "runs_failed",
-                      "search": {
-                        "query": "(@event_name:JOB_FAILED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "cardinality",
-                        "metric": "trace_id"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@member_type",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "cardinality",
-                            "order": "desc",
-                            "metric": "trace_id"
-                          }
-                        }
-                      ]
                     }
                   ],
                   "formulas": [
                     {
-                      "formula": "received",
-                      "alias": "Received"
-                    },
-                    {
-                      "formula": "failed",
-                      "alias": "File failed"
-                    },
-                    {
-                      "formula": "skipped",
-                      "alias": "Skipped"
-                    },
-                    {
-                      "formula": "runs_failed",
-                      "alias": "Runs failed"
+                      "formula": "q1",
+                      "alias": "files"
                     }
-                  ]
+                  ],
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
                 }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 2,
-              "width": 12,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Last files received (newest first)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "list_stream",
-              "requests": [
+              ],
+              "events": [
                 {
-                  "response_format": "event_list",
-                  "query": {
-                    "data_source": "logs_stream",
-                    "query_string": "(@component:download-lambda-function @event_name:FILE_PROCESSED) $Environment @workflow:mif-gvhc-data-processing-pipeline",
-                    "indexes": [],
-                    "storage": "hot"
-                  },
-                  "columns": [
-                    {
-                      "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@attributes.log_filename",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@member_type",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "trace_id",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "version",
-                      "width": "auto"
-                    }
-                  ]
+                  "q": "tags:deployment $Environment"
                 }
               ]
             },
             "layout": {
-              "x": 0,
-              "y": 5,
-              "width": 12,
+              "x": 6,
+              "y": 0,
+              "width": 6,
               "height": 3
             }
           },
           {
             "definition": {
               "type": "note",
-              "content": "**Feed** = this pipeline's workflow, split by `member_type` where the run carries it. **Received** = distinct file names (`@attributes.log_filename`) on download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any step. **Runs failed** = distinct `trace_id` with a `JOB_FAILED`. Runs started outside the state machines have no `member_type` (shown as N/A).",
+              "content": "**Feed** = this pipeline's workflow, split by `member_type` where the run carries it (N/A = started outside the state machines). **Received** = distinct `@attributes.log_filename` on download `FILE_PROCESSED`. The last bar shows when the last file arrived; for the 35-day threshold, select 35 days or more.",
               "background_color": "gray",
               "font_size": "14",
               "text_align": "left",
@@ -350,7 +234,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 8,
+              "y": 3,
               "width": 12,
               "height": 1
             }
@@ -368,7 +252,7 @@
         "widgets": [
           {
             "definition": {
-              "title": "Recent files: download step",
+              "title": "Recent files",
               "title_size": "16",
               "title_align": "left",
               "type": "list_stream",
@@ -427,116 +311,6 @@
           },
           {
             "definition": {
-              "title": "Run outcome per step (start / complete / fail)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "list_stream",
-              "requests": [
-                {
-                  "response_format": "event_list",
-                  "query": {
-                    "data_source": "logs_stream",
-                    "query_string": "(@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)) $Environment @workflow:mif-gvhc-data-processing-pipeline",
-                    "indexes": [],
-                    "storage": "hot"
-                  },
-                  "columns": [
-                    {
-                      "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@member_type",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@component",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@event_name",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "status",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@error_code",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "trace_id",
-                      "width": "auto"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 4,
-              "width": 12,
-              "height": 4
-            }
-          },
-          {
-            "definition": {
-              "title": "Every line of one run (set the Trace-ID variable)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "list_stream",
-              "requests": [
-                {
-                  "response_format": "event_list",
-                  "query": {
-                    "data_source": "logs_stream",
-                    "query_string": "$Trace-ID $Environment -@event_name:OPERATION_COMPLETED",
-                    "indexes": [],
-                    "storage": "hot"
-                  },
-                  "columns": [
-                    {
-                      "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@component",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@event_name",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "status",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@operation",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@error_code",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@error_type",
-                      "width": "auto"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 8,
-              "width": 12,
-              "height": 4
-            }
-          },
-          {
-            "definition": {
               "title": "End-to-end pipeline duration (avg, minutes)",
               "title_size": "16",
               "title_align": "left",
@@ -580,7 +354,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 12,
+              "y": 4,
               "width": 6,
               "height": 3
             }
@@ -640,9 +414,64 @@
             },
             "layout": {
               "x": 6,
-              "y": 12,
+              "y": 4,
               "width": 6,
               "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Every line of one run (set the Trace-ID variable)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "list_stream",
+              "requests": [
+                {
+                  "response_format": "event_list",
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "$Trace-ID $Environment -@event_name:OPERATION_COMPLETED",
+                    "indexes": [],
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@component",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@event_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "status",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@operation",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_code",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_type",
+                      "width": "auto"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 7,
+              "width": 12,
+              "height": 4
             }
           }
         ]
@@ -658,10 +487,14 @@
         "widgets": [
           {
             "definition": {
-              "title": "Raw \u2192 normalized: rows in file vs loaded vs rejected",
+              "title": "Raw \u2192 normalized rows (total = rows in files)",
               "title_size": "16",
               "title_align": "left",
-              "type": "query_table",
+              "type": "sunburst",
+              "hide_total": false,
+              "legend": {
+                "type": "automatic"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -683,64 +516,45 @@
                       "name": "bad",
                       "query": "sum:ecm.raw_to_normalized_glue_job.records.failed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "files",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.files_processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
                     }
                   ],
                   "formulas": [
-                    {
-                      "formula": "rec",
-                      "alias": "Received"
-                    },
                     {
                       "formula": "ok",
                       "alias": "Loaded"
                     },
                     {
-                      "formula": "bad",
+                      "formula": "default_zero(bad)",
                       "alias": "Failed"
                     },
                     {
-                      "formula": "rec - ok - bad",
-                      "alias": "Unaccounted (0 = all matched)",
-                      "conditional_formats": [
-                        {
-                          "comparator": ">",
-                          "value": 0,
-                          "palette": "white_on_red"
-                        },
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "white_on_green"
-                        }
-                      ]
-                    },
-                    {
-                      "formula": "files",
-                      "alias": "Files"
+                      "formula": "rec - ok - default_zero(bad)",
+                      "alias": "Unaccounted"
                     }
-                  ]
+                  ],
+                  "style": {
+                    "palette": "datadog16"
+                  }
                 }
               ]
             },
             "layout": {
               "x": 0,
               "y": 0,
-              "width": 6,
+              "width": 4,
               "height": 3
             }
           },
           {
             "definition": {
-              "title": "Salesforce: rows received vs upserted vs failed",
+              "title": "Salesforce rows (total = rows received)",
               "title_size": "16",
               "title_align": "left",
-              "type": "query_table",
+              "type": "sunburst",
+              "hide_total": false,
+              "legend": {
+                "type": "automatic"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -762,64 +576,45 @@
                       "name": "bad",
                       "query": "sum:ecm.sales_force_glue_job.records.failed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "files",
-                      "query": "sum:ecm.sales_force_glue_job.files_processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
                     }
                   ],
                   "formulas": [
-                    {
-                      "formula": "rec",
-                      "alias": "Received"
-                    },
                     {
                       "formula": "ok",
                       "alias": "Loaded"
                     },
                     {
-                      "formula": "bad",
+                      "formula": "default_zero(bad)",
                       "alias": "Failed"
                     },
                     {
-                      "formula": "rec - ok - bad",
-                      "alias": "Unaccounted (0 = all matched)",
-                      "conditional_formats": [
-                        {
-                          "comparator": ">",
-                          "value": 0,
-                          "palette": "white_on_red"
-                        },
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "white_on_green"
-                        }
-                      ]
-                    },
-                    {
-                      "formula": "files",
-                      "alias": "Files"
+                      "formula": "rec - ok - default_zero(bad)",
+                      "alias": "Unaccounted"
                     }
-                  ]
+                  ],
+                  "style": {
+                    "palette": "datadog16"
+                  }
                 }
               ]
             },
             "layout": {
-              "x": 6,
+              "x": 4,
               "y": 0,
-              "width": 6,
+              "width": 4,
               "height": 3
             }
           },
           {
             "definition": {
-              "title": "HealthLake: rows received vs loaded",
+              "title": "HealthLake rows (total = rows received)",
               "title_size": "16",
               "title_align": "left",
-              "type": "query_table",
+              "type": "sunburst",
+              "hide_total": false,
+              "legend": {
+                "type": "automatic"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -835,125 +630,41 @@
                       "name": "ok",
                       "query": "sum:ecm.health_lake_glue_job.records.processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "files",
-                      "query": "sum:ecm.health_lake_glue_job.files_processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
                     }
                   ],
                   "formulas": [
-                    {
-                      "formula": "rec",
-                      "alias": "Received"
-                    },
                     {
                       "formula": "ok",
                       "alias": "Loaded"
                     },
                     {
                       "formula": "rec - ok",
-                      "alias": "Not loaded (0 = all matched)",
-                      "conditional_formats": [
-                        {
-                          "comparator": ">",
-                          "value": 0,
-                          "palette": "white_on_red"
-                        },
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "white_on_green"
-                        }
-                      ]
-                    },
-                    {
-                      "formula": "files",
-                      "alias": "Files"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 3,
-              "width": 6,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Validate: expected S3 files found / missing",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_table",
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "rec",
-                      "query": "sum:ecm.validation_lambda_function.records.received{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "ok",
-                      "query": "sum:ecm.validation_lambda_function.records.processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "bad",
-                      "query": "sum:ecm.validation_lambda_function.records.failed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
+                      "alias": "Not loaded"
                     }
                   ],
-                  "formulas": [
-                    {
-                      "formula": "rec",
-                      "alias": "Checked"
-                    },
-                    {
-                      "formula": "ok",
-                      "alias": "Found"
-                    },
-                    {
-                      "formula": "bad",
-                      "alias": "Missing",
-                      "conditional_formats": [
-                        {
-                          "comparator": ">",
-                          "value": 0,
-                          "palette": "white_on_red"
-                        },
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "white_on_green"
-                        }
-                      ]
-                    }
-                  ]
+                  "style": {
+                    "palette": "datadog16"
+                  }
                 }
               ]
             },
             "layout": {
-              "x": 6,
-              "y": 3,
-              "width": 6,
+              "x": 8,
+              "y": 0,
+              "width": 4,
               "height": 3
             }
           },
           {
             "definition": {
-              "title": "Member files sent to Salesforce",
+              "title": "Raw \u2192 normalized files sent to Salesforce Inbound",
               "title_size": "16",
               "title_align": "left",
-              "type": "query_table",
+              "type": "sunburst",
+              "hide_total": false,
+              "legend": {
+                "type": "automatic"
+              },
               "requests": [
                 {
                   "response_format": "scalar",
@@ -969,166 +680,137 @@
                       "name": "b",
                       "query": "sum:ecm.raw_to_normalized_glue_job.salesforce.files_upload_failed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "a",
+                      "alias": "Uploaded"
                     },
                     {
-                      "data_source": "metrics",
-                      "name": "c",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.salesforce.failed_records_files_uploaded{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
+                      "formula": "default_zero(b)",
+                      "alias": "Upload failed"
+                    }
+                  ],
+                  "style": {
+                    "palette": "datadog16"
+                  }
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 3,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Salesforce job files routed",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "sunburst",
+              "hide_total": false,
+              "legend": {
+                "type": "automatic"
+              },
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
                     {
                       "data_source": "metrics",
-                      "name": "d",
+                      "name": "a",
                       "query": "sum:ecm.sales_force_glue_job.salesforce.files_uploaded{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
-                      "name": "e",
+                      "name": "b",
                       "query": "sum:ecm.sales_force_glue_job.salesforce.files_upload_failed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "g",
-                      "query": "sum:ecm.sales_force_glue_job.salesforce.failed_records_files_uploaded{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
                   "formulas": [
                     {
                       "formula": "a",
-                      "alias": "Raw\u2192normalized: uploaded to Inbound"
+                      "alias": "Routed"
                     },
                     {
                       "formula": "default_zero(b)",
-                      "alias": "Raw\u2192normalized: upload failed",
-                      "conditional_formats": [
-                        {
-                          "comparator": ">",
-                          "value": 0,
-                          "palette": "white_on_red"
-                        },
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "white_on_green"
-                        }
-                      ]
+                      "alias": "Upload failed"
+                    }
+                  ],
+                  "style": {
+                    "palette": "datadog16"
+                  }
+                }
+              ]
+            },
+            "layout": {
+              "x": 4,
+              "y": 3,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Failed-records files sent to Salesforce",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "a",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.salesforce.failed_records_files_uploaded{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
                     },
                     {
-                      "formula": "c",
-                      "alias": "Raw\u2192normalized: failed-records files"
+                      "data_source": "metrics",
+                      "name": "b",
+                      "query": "sum:ecm.sales_force_glue_job.salesforce.failed_records_files_uploaded{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(a) + default_zero(b)"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_yellow"
                     },
                     {
-                      "formula": "d",
-                      "alias": "Salesforce job: routed"
-                    },
-                    {
-                      "formula": "default_zero(e)",
-                      "alias": "Salesforce job: upload failed",
-                      "conditional_formats": [
-                        {
-                          "comparator": ">",
-                          "value": 0,
-                          "palette": "white_on_red"
-                        },
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "white_on_green"
-                        }
-                      ]
-                    },
-                    {
-                      "formula": "g",
-                      "alias": "Salesforce job: failed-records files"
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
                     }
                   ]
                 }
               ]
             },
             "layout": {
-              "x": 0,
-              "y": 6,
-              "width": 12,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Rows loaded per day by step",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "timeseries",
-              "show_legend": true,
-              "legend_layout": "auto",
-              "legend_columns": [
-                "avg",
-                "max",
-                "sum",
-                "value"
-              ],
-              "requests": [
-                {
-                  "response_format": "timeseries",
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q2",
-                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q3",
-                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1",
-                      "alias": "Raw\u2192normalized"
-                    },
-                    {
-                      "formula": "q2",
-                      "alias": "Salesforce"
-                    },
-                    {
-                      "formula": "q3",
-                      "alias": "HealthLake"
-                    }
-                  ],
-                  "display_type": "bars",
-                  "style": {
-                    "palette": "dog_classic"
-                  }
-                }
-              ],
-              "events": [
-                {
-                  "q": "tags:deployment $Environment"
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 8,
-              "width": 12,
+              "x": 8,
+              "y": 3,
+              "width": 4,
               "height": 3
             }
           },
           {
             "definition": {
               "type": "note",
-              "content": "Counts are **per run** (the metric totals each job records when it finishes), summed over the time range. A run normally carries one member file. Per-file counts need the row-count fields on `FILE_PROCESSED` / `RECORDS_LOADED` logs, which are not confirmed yet. HealthLake records no `records.failed`.",
+              "content": "Row counts are **per run** (job totals), summed over the time range; the ring total is the rows received and **Unaccounted** (received \u2212 loaded \u2212 failed) should be 0. HealthLake records no `records.failed`, so its second slice is rows not loaded.",
               "background_color": "gray",
               "font_size": "14",
               "text_align": "left",
@@ -1138,7 +820,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 11,
+              "y": 6,
               "width": 12,
               "height": 1
             }
@@ -1156,7 +838,7 @@
         "widgets": [
           {
             "definition": {
-              "title": "Raw \u2192 normalized validation findings by reason code",
+              "title": "Rejected rows: raw \u2192 normalized findings by reason code",
               "title_size": "16",
               "title_align": "left",
               "type": "toplist",
@@ -1192,7 +874,7 @@
                   "formulas": [
                     {
                       "formula": "q1",
-                      "alias": "Runs with this finding",
+                      "alias": "Runs",
                       "limit": {
                         "count": 25,
                         "order": "desc"
@@ -1205,16 +887,131 @@
             "layout": {
               "x": 0,
               "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "File-level validation failures by step and reason",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "toplist",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY)) $Environment @workflow:mif-gvhc-data-processing-pipeline"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@error_code",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Lines",
+                      "limit": {
+                        "count": 25,
+                        "order": "desc"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Validate: expected S3 files",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "sunburst",
+              "hide_total": false,
+              "legend": {
+                "type": "automatic"
+              },
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "ok",
+                      "query": "sum:ecm.validation_lambda_function.records.processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "bad",
+                      "query": "sum:ecm.validation_lambda_function.records.failed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "ok",
+                      "alias": "Found"
+                    },
+                    {
+                      "formula": "default_zero(bad)",
+                      "alias": "Missing"
+                    }
+                  ],
+                  "style": {
+                    "palette": "datadog16"
+                  }
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 3,
               "width": 4,
               "height": 3
             }
           },
           {
             "definition": {
-              "title": "HealthLake rejected records by member type",
+              "title": "HealthLake records rejected",
               "title_size": "16",
               "title_align": "left",
-              "type": "toplist",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
               "requests": [
                 {
                   "response_format": "scalar",
@@ -1232,26 +1029,24 @@
                         "aggregation": "count"
                       },
                       "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@member_type",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
+                      "group_by": []
                     }
                   ],
                   "formulas": [
                     {
-                      "formula": "q1",
-                      "alias": "Rejected",
-                      "limit": {
-                        "count": 10,
-                        "order": "desc"
-                      }
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_yellow"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
                     }
                   ]
                 }
@@ -1259,7 +1054,7 @@
             },
             "layout": {
               "x": 4,
-              "y": 0,
+              "y": 3,
               "width": 4,
               "height": 3
             }
@@ -1290,7 +1085,7 @@
                       "group_by": [
                         {
                           "facet": "@component",
-                          "limit": 10,
+                          "limit": 25,
                           "sort": {
                             "aggregation": "count",
                             "order": "desc"
@@ -1298,7 +1093,7 @@
                         },
                         {
                           "facet": "@error_code",
-                          "limit": 10,
+                          "limit": 25,
                           "sort": {
                             "aggregation": "count",
                             "order": "desc"
@@ -1322,123 +1117,9 @@
             },
             "layout": {
               "x": 8,
-              "y": 0,
+              "y": 3,
               "width": 4,
               "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "File-level validation failures by step and reason",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_table",
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "search": {
-                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED)) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@component",
-                          "limit": 25,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
-                        {
-                          "facet": "@error_code",
-                          "limit": 25,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1",
-                      "alias": "Lines"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 3,
-              "width": 12,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Validation findings and rejected files",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "list_stream",
-              "requests": [
-                {
-                  "response_format": "event_list",
-                  "query": {
-                    "data_source": "logs_stream",
-                    "query_string": "((@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn) OR (@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED))) $Environment @workflow:mif-gvhc-data-processing-pipeline",
-                    "indexes": [],
-                    "storage": "hot"
-                  },
-                  "columns": [
-                    {
-                      "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@member_type",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@component",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@event_name",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "status",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@error_code",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "trace_id",
-                      "width": "auto"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 6,
-              "width": 12,
-              "height": 4
             }
           }
         ]
@@ -1452,41 +1133,6 @@
         "type": "group",
         "layout_type": "ordered",
         "widgets": [
-          {
-            "definition": {
-              "title": "Files processed (S3 or Salesforce)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "autoscale": true,
-              "precision": 0,
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1"
-                    }
-                  ],
-                  "conditional_formats": []
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 0,
-              "width": 3,
-              "height": 2
-            }
-          },
           {
             "definition": {
               "title": "Saved to S3",
@@ -1525,9 +1171,9 @@
               ]
             },
             "layout": {
-              "x": 3,
+              "x": 0,
               "y": 0,
-              "width": 3,
+              "width": 4,
               "height": 2
             }
           },
@@ -1569,9 +1215,9 @@
               ]
             },
             "layout": {
-              "x": 6,
+              "x": 4,
               "y": 0,
-              "width": 3,
+              "width": 4,
               "height": 2
             }
           },
@@ -1591,7 +1237,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@component:sftp-other-files-upload-lambda-function (@error_code:(SF_*) OR @event_name:FILE_FAILED)) $Environment @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:sftp-other-files-upload-lambda-function (@error_code:SF_* OR @event_name:FILE_FAILED)) $Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1624,15 +1270,75 @@
               ]
             },
             "layout": {
-              "x": 9,
+              "x": 8,
               "y": 0,
-              "width": 3,
+              "width": 4,
               "height": 2
             }
           },
           {
             "definition": {
-              "title": "Other-documents errors by code",
+              "title": "Files processed and errors per day",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "response_format": "timeseries",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_errors{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "processed"
+                    },
+                    {
+                      "formula": "default_zero(q2)",
+                      "alias": "errors"
+                    }
+                  ],
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "q": "tags:deployment $Environment"
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 8,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Other-documents warnings and errors by code",
               "title_size": "16",
               "title_align": "left",
               "type": "toplist",
@@ -1679,7 +1385,7 @@
               ]
             },
             "layout": {
-              "x": 0,
+              "x": 8,
               "y": 2,
               "width": 4,
               "height": 3
@@ -1687,119 +1393,8 @@
           },
           {
             "definition": {
-              "title": "Files and errors per day",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "timeseries",
-              "show_legend": true,
-              "legend_layout": "auto",
-              "legend_columns": [
-                "avg",
-                "max",
-                "sum",
-                "value"
-              ],
-              "requests": [
-                {
-                  "response_format": "timeseries",
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q2",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_errors{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1",
-                      "alias": "processed"
-                    },
-                    {
-                      "formula": "q2",
-                      "alias": "errors"
-                    }
-                  ],
-                  "display_type": "bars",
-                  "style": {
-                    "palette": "dog_classic"
-                  }
-                }
-              ],
-              "events": [
-                {
-                  "q": "tags:deployment $Environment"
-                }
-              ]
-            },
-            "layout": {
-              "x": 4,
-              "y": 2,
-              "width": 8,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Other-documents file lines",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "list_stream",
-              "requests": [
-                {
-                  "response_format": "event_list",
-                  "query": {
-                    "data_source": "logs_stream",
-                    "query_string": "(@component:sftp-other-files-upload-lambda-function @operation:(other_file.process OR salesforce.route OR salesforce.upload)) $Environment @workflow:mif-gvhc-data-processing-pipeline",
-                    "indexes": [],
-                    "storage": "hot"
-                  },
-                  "columns": [
-                    {
-                      "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@event_name",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "status",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@operation",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@file_id",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@error_code",
-                      "width": "auto"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 5,
-              "width": 12,
-              "height": 4
-            }
-          },
-          {
-            "definition": {
               "type": "note",
-              "content": "The other-documents Lambda runs on its own schedule and carries no `member_type`. **Saved to S3** = `FILE_TRANSFER`; **Copied to HealthCloud** = Salesforce routing lines (`salesforce.route`). Confirm both against the Lambda's INFO message names.",
+              "content": "The other-documents Lambda runs on its own schedule and carries no `member_type`. **Saved to S3** = `FILE_TRANSFER`; **Copied to HealthCloud** = Salesforce routing lines (`salesforce.route`).",
               "background_color": "gray",
               "font_size": "14",
               "text_align": "left",
@@ -1809,7 +1404,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 9,
+              "y": 5,
               "width": 12,
               "height": 1
             }
@@ -1827,7 +1422,7 @@
         "widgets": [
           {
             "definition": {
-              "title": "Files skipped / set aside",
+              "title": "Unknown / skipped files held",
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
@@ -1937,62 +1532,7 @@
           },
           {
             "definition": {
-              "title": "Expected files not found",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "autoscale": true,
-              "precision": 0,
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "search": {
-                        "query": "(@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING)) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": []
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1"
-                    }
-                  ],
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "white_on_yellow"
-                    },
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "white_on_green"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 6,
-              "y": 0,
-              "width": 3,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Runs with no consolidator result (approx.)",
+              "title": "Runs with no final status (approx.)",
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
@@ -2056,7 +1596,7 @@
               ]
             },
             "layout": {
-              "x": 9,
+              "x": 6,
               "y": 0,
               "width": 3,
               "height": 2
@@ -2111,127 +1651,16 @@
               ]
             },
             "layout": {
-              "x": 0,
-              "y": 2,
+              "x": 9,
+              "y": 0,
               "width": 3,
               "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Runs failed",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "autoscale": true,
-              "precision": 0,
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "search": {
-                        "query": "(@event_name:JOB_FAILED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "cardinality",
-                        "metric": "trace_id"
-                      },
-                      "storage": "hot",
-                      "group_by": []
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1"
-                    }
-                  ],
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "white_on_red"
-                    },
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "white_on_green"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 3,
-              "y": 2,
-              "width": 3,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Exceptions that need action",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "list_stream",
-              "requests": [
-                {
-                  "response_format": "event_list",
-                  "query": {
-                    "data_source": "logs_stream",
-                    "query_string": "(@event_name:(FILE_SKIPPED OR JOB_FAILED OR FILE_FAILED) OR @error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID OR NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)) $Environment @workflow:mif-gvhc-data-processing-pipeline",
-                    "indexes": [],
-                    "storage": "hot"
-                  },
-                  "columns": [
-                    {
-                      "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@member_type",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@component",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@event_name",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "status",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@error_code",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "trace_id",
-                      "width": "auto"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 4,
-              "width": 12,
-              "height": 4
             }
           },
           {
             "definition": {
               "type": "note",
-              "content": "**Runs with no consolidator result** = runs whose download step received a file minus runs the consolidator started (distinct `trace_id`). Runs still in progress and download runs started outside the state machines also count, so treat it as a pointer, not an exact number.",
+              "content": "**Runs with no final status** = runs whose download step received a file minus runs the consolidator started (distinct `trace_id`). Runs still in progress also count, so treat it as a pointer.",
               "background_color": "gray",
               "font_size": "14",
               "text_align": "left",
@@ -2241,7 +1670,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 8,
+              "y": 2,
               "width": 12,
               "height": 1
             }
@@ -2581,285 +2010,7 @@
           },
           {
             "definition": {
-              "title": "Jobs and errors by component (log lines)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_table",
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "started",
-                      "search": {
-                        "query": "(@event_name:JOB_STARTED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@component",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "data_source": "logs",
-                      "name": "failed",
-                      "search": {
-                        "query": "(@event_name:JOB_FAILED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@component",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "data_source": "logs",
-                      "name": "opfail",
-                      "search": {
-                        "query": "(@event_name:OPERATION_FAILED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@component",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "data_source": "logs",
-                      "name": "warn",
-                      "search": {
-                        "query": "(status:warn) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@component",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "data_source": "logs",
-                      "name": "err",
-                      "search": {
-                        "query": "(status:(error OR critical)) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@component",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "started",
-                      "alias": "JOB_STARTED lines"
-                    },
-                    {
-                      "formula": "failed",
-                      "alias": "Job failed",
-                      "conditional_formats": [
-                        {
-                          "comparator": ">",
-                          "value": 0,
-                          "palette": "white_on_red"
-                        },
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "white_on_green"
-                        }
-                      ]
-                    },
-                    {
-                      "formula": "opfail",
-                      "alias": "Operation failed",
-                      "conditional_formats": [
-                        {
-                          "comparator": ">",
-                          "value": 0,
-                          "palette": "white_on_red"
-                        },
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "white_on_green"
-                        }
-                      ]
-                    },
-                    {
-                      "formula": "warn",
-                      "alias": "Warnings"
-                    },
-                    {
-                      "formula": "err",
-                      "alias": "Errors",
-                      "conditional_formats": [
-                        {
-                          "comparator": ">",
-                          "value": 0,
-                          "palette": "white_on_red"
-                        },
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "white_on_green"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 4,
-              "width": 6,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Failed operations by component and operation",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_table",
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "search": {
-                        "query": "(@event_name:OPERATION_FAILED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@component",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
-                        {
-                          "facet": "@operation",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
-                        {
-                          "facet": "@error_type",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1",
-                      "alias": "Failures",
-                      "conditional_formats": [
-                        {
-                          "comparator": ">",
-                          "value": 0,
-                          "palette": "white_on_red"
-                        },
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "white_on_green"
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 6,
-              "y": 4,
-              "width": 6,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Failures by component (metric; 0 when none)",
+              "title": "Executions by component",
               "title_size": "16",
               "title_align": "left",
               "type": "timeseries",
@@ -2878,73 +2029,73 @@
                     {
                       "data_source": "metrics",
                       "name": "q0",
-                      "query": "sum:ecm.download_lambda_function.failures{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.download_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q1",
-                      "query": "sum:ecm.validation_lambda_function.failures{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.validation_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.failures{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q3",
-                      "query": "sum:ecm.sales_force_glue_job.failures{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sales_force_glue_job.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q4",
-                      "query": "sum:ecm.health_lake_glue_job.failures{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.health_lake_glue_job.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q5",
-                      "query": "sum:ecm.consolidation_lambda_function.failures{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.consolidation_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
                       "name": "q6",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.failures{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
                   ],
                   "formulas": [
                     {
-                      "formula": "default_zero(q0)",
+                      "formula": "q0",
                       "alias": "Download"
                     },
                     {
-                      "formula": "default_zero(q1)",
+                      "formula": "q1",
                       "alias": "Validate"
                     },
                     {
-                      "formula": "default_zero(q2)",
+                      "formula": "q2",
                       "alias": "Raw\u2192normalized"
                     },
                     {
-                      "formula": "default_zero(q3)",
+                      "formula": "q3",
                       "alias": "Salesforce"
                     },
                     {
-                      "formula": "default_zero(q4)",
+                      "formula": "q4",
                       "alias": "HealthLake"
                     },
                     {
-                      "formula": "default_zero(q5)",
+                      "formula": "q5",
                       "alias": "Consolidator"
                     },
                     {
-                      "formula": "default_zero(q6)",
+                      "formula": "q6",
                       "alias": "Other documents"
                     }
                   ],
@@ -2962,7 +2113,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 7,
+              "y": 4,
               "width": 6,
               "height": 3
             }
@@ -3072,134 +2223,150 @@
             },
             "layout": {
               "x": 6,
-              "y": 7,
+              "y": 4,
               "width": 6,
               "height": 3
             }
           },
           {
             "definition": {
-              "title": "Executions by component",
+              "title": "Failed operations by component and operation",
               "title_size": "16",
               "title_align": "left",
-              "type": "timeseries",
-              "show_legend": true,
-              "legend_layout": "auto",
-              "legend_columns": [
-                "avg",
-                "max",
-                "sum",
-                "value"
-              ],
-              "requests": [
-                {
-                  "response_format": "timeseries",
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q0",
-                      "query": "sum:ecm.download_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.validation_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q2",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q3",
-                      "query": "sum:ecm.sales_force_glue_job.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q4",
-                      "query": "sum:ecm.health_lake_glue_job.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q5",
-                      "query": "sum:ecm.consolidation_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q6",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q0",
-                      "alias": "Download"
-                    },
-                    {
-                      "formula": "q1",
-                      "alias": "Validate"
-                    },
-                    {
-                      "formula": "q2",
-                      "alias": "Raw\u2192normalized"
-                    },
-                    {
-                      "formula": "q3",
-                      "alias": "Salesforce"
-                    },
-                    {
-                      "formula": "q4",
-                      "alias": "HealthLake"
-                    },
-                    {
-                      "formula": "q5",
-                      "alias": "Consolidator"
-                    },
-                    {
-                      "formula": "q6",
-                      "alias": "Other documents"
-                    }
-                  ],
-                  "display_type": "bars",
-                  "style": {
-                    "palette": "dog_classic"
-                  }
-                }
-              ],
-              "events": [
-                {
-                  "q": "tags:deployment $Environment"
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 10,
-              "width": 6,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Operation time by component and operation (ms)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_table",
+              "type": "toplist",
               "requests": [
                 {
                   "response_format": "scalar",
                   "queries": [
                     {
                       "data_source": "logs",
-                      "name": "avg",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@event_name:OPERATION_FAILED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@operation",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Failures",
+                      "limit": {
+                        "count": 25,
+                        "order": "desc"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 7,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Retries by operation",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "toplist",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@event_name:RETRY) $Environment @workflow:mif-gvhc-data-processing-pipeline"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@operation",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Retries",
+                      "limit": {
+                        "count": 25,
+                        "order": "desc"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 4,
+              "y": 7,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Slowest operations (avg ms)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "toplist",
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
                       "search": {
                         "query": "(@event_name:OPERATION_COMPLETED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
@@ -3231,146 +2398,12 @@
                           }
                         }
                       ]
-                    },
-                    {
-                      "data_source": "logs",
-                      "name": "max",
-                      "search": {
-                        "query": "(@event_name:OPERATION_COMPLETED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "max",
-                        "metric": "@duration_ms"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@component",
-                          "limit": 25,
-                          "sort": {
-                            "aggregation": "max",
-                            "order": "desc",
-                            "metric": "@duration_ms"
-                          }
-                        },
-                        {
-                          "facet": "@operation",
-                          "limit": 25,
-                          "sort": {
-                            "aggregation": "max",
-                            "order": "desc",
-                            "metric": "@duration_ms"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "data_source": "logs",
-                      "name": "n",
-                      "search": {
-                        "query": "(@event_name:OPERATION_COMPLETED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@component",
-                          "limit": 25,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
-                        {
-                          "facet": "@operation",
-                          "limit": 25,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "avg",
-                      "alias": "Avg ms"
-                    },
-                    {
-                      "formula": "max",
-                      "alias": "Max ms"
-                    },
-                    {
-                      "formula": "n",
-                      "alias": "Calls"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 6,
-              "y": 10,
-              "width": 6,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "SFTP errors by code",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "toplist",
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "search": {
-                        "query": "(@event_name:(SFTP_CONNECTION OR FILE_ARCHIVED) status:(error OR critical)) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@component",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
-                        {
-                          "facet": "@error_code",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
                     }
                   ],
                   "formulas": [
                     {
                       "formula": "q1",
-                      "alias": "Lines",
+                      "alias": "Avg ms",
                       "limit": {
                         "count": 25,
                         "order": "desc"
@@ -3381,71 +2414,8 @@
               ]
             },
             "layout": {
-              "x": 0,
-              "y": 13,
-              "width": 4,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Retries by operation",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "toplist",
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "search": {
-                        "query": "(@event_name:RETRY) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": [
-                        {
-                          "facet": "@component",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        },
-                        {
-                          "facet": "@operation",
-                          "limit": 10,
-                          "sort": {
-                            "aggregation": "count",
-                            "order": "desc"
-                          }
-                        }
-                      ]
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1",
-                      "alias": "Retries",
-                      "limit": {
-                        "count": 10,
-                        "order": "desc"
-                      }
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 4,
-              "y": 13,
+              "x": 8,
+              "y": 7,
               "width": 4,
               "height": 3
             }
@@ -3514,34 +2484,65 @@
               ]
             },
             "layout": {
-              "x": 8,
-              "y": 13,
-              "width": 4,
+              "x": 0,
+              "y": 10,
+              "width": 6,
               "height": 3
             }
           },
           {
             "definition": {
-              "title": "SFTP, server and database availability",
-              "type": "manage_status",
-              "display_format": "countsAndList",
-              "color_preference": "text",
-              "hide_zero_counts": true,
-              "show_status": true,
-              "last_triggered_format": "relative",
-              "query": "tag:\"pipeline:ccah-gvhc-inbound\" tag:\"workflow:mif-gvhc-data-processing-pipeline\" tag:\"check:availability\"",
-              "sort": "status,asc",
-              "count": 50,
-              "start": 0,
-              "summary_type": "monitors",
-              "show_priority": false,
-              "show_last_triggered": true
+              "title": "Database (DynamoDB) errors",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "search": {
+                        "query": "(@component:download-lambda-function @event_name:AUDIT_RECORD status:(error OR critical)) $Environment @workflow:mif-gvhc-data-processing-pipeline"
+                      },
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "storage": "hot",
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "white_on_red"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "white_on_green"
+                    }
+                  ]
+                }
+              ]
             },
             "layout": {
-              "x": 0,
-              "y": 16,
-              "width": 6,
-              "height": 4
+              "x": 6,
+              "y": 10,
+              "width": 3,
+              "height": 3
             }
           },
           {
@@ -3593,65 +2594,10 @@
               ]
             },
             "layout": {
-              "x": 6,
-              "y": 16,
-              "width": 3,
-              "height": 4
-            }
-          },
-          {
-            "definition": {
-              "title": "Database (DynamoDB) errors",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "autoscale": true,
-              "precision": 0,
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "search": {
-                        "query": "(@component:download-lambda-function (@event_name:AUDIT_RECORD status:(error OR critical) OR @operation:dynamodb.write @event_name:OPERATION_FAILED)) $Environment @workflow:mif-gvhc-data-processing-pipeline"
-                      },
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "storage": "hot",
-                      "group_by": []
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1"
-                    }
-                  ],
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "white_on_red"
-                    },
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "white_on_green"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
               "x": 9,
-              "y": 16,
+              "y": 10,
               "width": 3,
-              "height": 4
+              "height": 3
             }
           }
         ]
@@ -3670,7 +2616,7 @@
               "title": "Version seen per component",
               "title_size": "16",
               "title_align": "left",
-              "type": "query_table",
+              "type": "toplist",
               "requests": [
                 {
                   "response_format": "scalar",
@@ -3711,7 +2657,11 @@
                   "formulas": [
                     {
                       "formula": "q1",
-                      "alias": "Log lines"
+                      "alias": "Log lines",
+                      "limit": {
+                        "count": 25,
+                        "order": "desc"
+                      }
                     }
                   ]
                 }
@@ -3726,118 +2676,8 @@
           },
           {
             "definition": {
-              "title": "Executions with deployment markers",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "timeseries",
-              "show_legend": true,
-              "legend_layout": "auto",
-              "legend_columns": [
-                "avg",
-                "max",
-                "sum",
-                "value"
-              ],
-              "requests": [
-                {
-                  "response_format": "timeseries",
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q0",
-                      "query": "sum:ecm.download_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.validation_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q2",
-                      "query": "sum:ecm.raw_to_normalized_glue_job.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q3",
-                      "query": "sum:ecm.sales_force_glue_job.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q4",
-                      "query": "sum:ecm.health_lake_glue_job.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q5",
-                      "query": "sum:ecm.consolidation_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q6",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.executions{$Environment,workflow:mif-gvhc-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q0",
-                      "alias": "Download"
-                    },
-                    {
-                      "formula": "q1",
-                      "alias": "Validate"
-                    },
-                    {
-                      "formula": "q2",
-                      "alias": "Raw\u2192normalized"
-                    },
-                    {
-                      "formula": "q3",
-                      "alias": "Salesforce"
-                    },
-                    {
-                      "formula": "q4",
-                      "alias": "HealthLake"
-                    },
-                    {
-                      "formula": "q5",
-                      "alias": "Consolidator"
-                    },
-                    {
-                      "formula": "q6",
-                      "alias": "Other documents"
-                    }
-                  ],
-                  "display_type": "bars",
-                  "style": {
-                    "palette": "dog_classic"
-                  }
-                }
-              ],
-              "events": [
-                {
-                  "q": "tags:deployment $Environment"
-                }
-              ]
-            },
-            "layout": {
-              "x": 6,
-              "y": 0,
-              "width": 6,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
               "type": "note",
-              "content": "Needs a `version` tag on logs and metrics, and one Datadog event per deploy tagged `deployment`, `env`, `service` and `version` (from CI/CD). Until both exist this section stays empty. Deployment history with status and duration comes from those events.",
+              "content": "Needs a `version` tag on logs and metrics, and one Datadog event per deploy tagged `deployment`, `env`, `service` and `version` (from CI/CD); deploys then show as markers on every timeseries. Until both exist this section stays empty.",
               "background_color": "gray",
               "font_size": "14",
               "text_align": "left",
@@ -3846,10 +2686,10 @@
               "has_padding": true
             },
             "layout": {
-              "x": 0,
-              "y": 3,
-              "width": 12,
-              "height": 1
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 3
             }
           }
         ]
@@ -3865,7 +2705,7 @@
         "widgets": [
           {
             "definition": {
-              "title": "Open alerts: GVHC (by component)",
+              "title": "GVHC monitors: open alerts first, SFTP / server / database availability included",
               "type": "manage_status",
               "display_format": "countsAndList",
               "color_preference": "text",
@@ -3883,31 +2723,7 @@
             "layout": {
               "x": 0,
               "y": 0,
-              "width": 6,
-              "height": 4
-            }
-          },
-          {
-            "definition": {
-              "title": "All GVHC monitors",
-              "type": "manage_status",
-              "display_format": "countsAndList",
-              "color_preference": "text",
-              "hide_zero_counts": true,
-              "show_status": true,
-              "last_triggered_format": "relative",
-              "query": "tag:\"pipeline:ccah-gvhc-inbound\" tag:\"workflow:mif-gvhc-data-processing-pipeline\"",
-              "sort": "status,asc",
-              "count": 50,
-              "start": 0,
-              "summary_type": "monitors",
-              "show_priority": false,
-              "show_last_triggered": true
-            },
-            "layout": {
-              "x": 6,
-              "y": 0,
-              "width": 6,
+              "width": 12,
               "height": 4
             }
           }

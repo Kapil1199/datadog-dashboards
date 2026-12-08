@@ -163,7 +163,6 @@ def group(title, color, widgets):
 FILE_NAME = "@attributes.log_filename"  # file name on download FILE_PROCESSED logs
 # One pipeline run = one trace (FTR Section 3), so the trace ID identifies a run.
 RUN_ID = "trace_id"
-RUN_COLS = ["@member_type", "@component", "@event_name", "status", "@error_code", RUN_ID]
 
 
 def ev(comp, events, extra=""):
@@ -173,46 +172,45 @@ def ev(comp, events, extra=""):
 
 
 # ----------------------------------------------------------------------- sections
+# Each piece of data appears once, in the group it belongs to. Only two lists remain: the recent-files
+# list the requirements ask for (File Activity) and the drill-down into one run (Trace-ID).
+
+def sunburst(title, queries, formulas, width=3, height=3):
+    """Parts of a whole (e.g. loaded / failed / unaccounted of received rows)."""
+    return w(titled("sunburst", title, hide_total=False, legend={"type": "automatic"}, requests=[{
+        "response_format": "scalar", "queries": queries, "formulas": formulas,
+        "style": {"palette": "datadog16"}}]), width, height)
+
+
+def bars(title, query, group_by, alias, limit=25, width=6, height=3, agg="count", measure=None):
+    """Horizontal bars, one per group."""
+    return toplist(title, [log_query("q1", query, agg, measure, group_by=group_by, limit=limit)],
+                   [f("q1", alias, limit={"count": limit, "order": "desc"})], width=width, height=height)
+
 
 def feed_overview():
     received = ev(DL, "FILE_PROCESSED")
-    items = []
-    items.append(query_value(
-        "Files received (red = none in the selected time range)",
-        [log_query("q1", received, "cardinality", FILE_NAME)], "q1", RED_IF_NONE, width=6))
-    items.append(query_value(
-        "Pipeline runs failed",
-        [log_query("q1", "@event_name:JOB_FAILED", "cardinality", RUN_ID)], "q1", RED_IF_ANY, width=6))
-    status_queries = [
-        log_query("received", received, "cardinality", FILE_NAME, group_by=["@member_type"]),
-        log_query("failed", "@event_name:FILE_FAILED", group_by=["@member_type"]),
-        log_query("skipped", "@event_name:FILE_SKIPPED", group_by=["@member_type"]),
-        log_query("runs_failed", "@event_name:JOB_FAILED", "cardinality", RUN_ID,
-                  group_by=["@member_type"]),
-    ]
-    status_formulas = [f("received", "Received"), f("failed", "File failed"), f("skipped", "Skipped"),
-                       f("runs_failed", "Runs failed")]
-    items.append(table("Files by status per feed", status_queries, status_formulas, width=12))
-    items.append(stream("Last files received (newest first)", received,
-                        [FILE_NAME, "@member_type", RUN_ID, "version"], height=3))
-    items.append(note(
-        "**Feed** = this pipeline's workflow, split by `member_type` where the run carries it. "
-        "**Received** = distinct file names (`@attributes.log_filename`) on download Lambda `FILE_PROCESSED` (the file reached S3). **File failed** = `FILE_FAILED` in any "
-        "step. **Runs failed** = distinct `trace_id` with a `JOB_FAILED`. Runs started outside the state machines "
-        "have no `member_type` (shown as N/A)."))
-    return group("Feed Overview", "vivid_blue", items)
+    return group("Feed Overview", "vivid_blue", [
+        query_value("Files received (red = none in the selected time range)",
+                    [log_query("q1", received, "cardinality", FILE_NAME)], "q1", RED_IF_NONE, width=3, height=3),
+        query_value("Files failed (any step)",
+                    [log_query("q1", "@event_name:FILE_FAILED", "cardinality", RUN_ID)], "q1", RED_IF_ANY,
+                    width=3, height=3),
+        timeseries("Files received per day by member type",
+                   [log_query("q1", received, "cardinality", FILE_NAME, group_by=["@member_type"])],
+                   [f("q1", "files")], width=6),
+        note("**Feed** = this pipeline's workflow, split by `member_type` where the run carries it (N/A = started "
+             "outside the state machines). **Received** = distinct `@attributes.log_filename` on download "
+             "`FILE_PROCESSED`. The last bar shows when the last file arrived; for the 35-day threshold, select 35 days "
+             "or more."),
+    ])
 
 
 def file_activity():
     file_events = ["FILE_PROCESSED", "FILE_FAILED", "FILE_SKIPPED", "FILE_ARCHIVED"]
     return group("File Activity", "vivid_purple", [
-        stream("Recent files: download step", ev(DL, file_events),
+        stream("Recent files", ev(DL, file_events),
                [FILE_NAME, "@member_type", "@event_name", "status", "@error_code", RUN_ID, "version"]),
-        stream("Run outcome per step (start / complete / fail)",
-               "@event_name:(JOB_STARTED OR JOB_COMPLETED OR JOB_FAILED)", RUN_COLS),
-        stream("Every line of one run (set the Trace-ID variable)",
-               "$Trace-ID $Environment -@event_name:OPERATION_COMPLETED",
-               ["@component", "@event_name", "status", "@operation", "@error_code", "@error_type"], scope=False),
         timeseries("End-to-end pipeline duration (avg, minutes)",
                    [met_query("q1", CONS, "pipeline.duration", "avg", by=["operation"], count=False)],
                    [f("q1 / 60000", "minutes")], display="line"),
@@ -220,209 +218,144 @@ def file_activity():
                    [met_query("q1", DL, "sftp-download-duration", "avg", count=False),
                     met_query("q2", DL, "file-size", "avg", count=False)],
                    [f("q1", "download ms"), f("q2 / 1024", "size KiB")], display="line"),
+        stream("Every line of one run (set the Trace-ID variable)",
+               "$Trace-ID $Environment -@event_name:OPERATION_COMPLETED",
+               ["@component", "@event_name", "status", "@operation", "@error_code", "@error_type"], scope=False),
     ])
 
 
 def record_counts():
-    def step_table(title, comp, failed=True):
-        qs = [met_query("rec", comp, "records.received"),
-              met_query("ok", comp, "records.processed")]
-        fs = [f("rec", "Received"), f("ok", "Loaded")]
+    def rows(title, comp, failed=True):
+        qs = [met_query("rec", comp, "records.received"), met_query("ok", comp, "records.processed")]
+        fs = [f("ok", "Loaded")]
         if failed:
             qs.append(met_query("bad", comp, "records.failed"))
-            fs += [f("bad", "Failed"), f("rec - ok - bad", "Unaccounted (0 = all matched)",
-                                         conditional_formats=RED_IF_ANY)]
+            fs += [f("default_zero(bad)", "Failed"), f("rec - ok - default_zero(bad)", "Unaccounted")]
         else:
-            fs.append(f("rec - ok", "Not loaded (0 = all matched)", conditional_formats=RED_IF_ANY))
-        qs.append(met_query("files", comp, "files-processed"))
-        fs.append(f("files", "Files"))
-        return table(title, qs, fs, width=6)
+            fs.append(f("rec - ok", "Not loaded"))
+        return sunburst(title, qs, fs, width=4)
 
     return group("Record Counts", "vivid_green", [
-        step_table("Raw → normalized: rows in file vs loaded vs rejected", RTN),
-        step_table("Salesforce: rows received vs upserted vs failed", SF),
-        step_table("HealthLake: rows received vs loaded", HL, failed=False),
-        table("Validate: expected S3 files found / missing",
-              [met_query("rec", VAL, "records.received"),
-               met_query("ok", VAL, "records.processed"),
-               met_query("bad", VAL, "records.failed")],
-              [f("rec", "Checked"), f("ok", "Found"), f("bad", "Missing", conditional_formats=RED_IF_ANY)]),
-        table("Member files sent to Salesforce",
-              [met_query("a", RTN, "salesforce.files-uploaded"), met_query("b", RTN, "salesforce.files-upload-failed"),
-               met_query("c", RTN, "salesforce.failed-records-files-uploaded"),
-               met_query("d", SF, "salesforce.files-uploaded"), met_query("e", SF, "salesforce.files-upload-failed"),
-               met_query("g", SF, "salesforce.failed-records-files-uploaded")],
-              [f("a", "Raw→normalized: uploaded to Inbound"),
-               f("default_zero(b)", "Raw→normalized: upload failed", conditional_formats=RED_IF_ANY),
-               f("c", "Raw→normalized: failed-records files"),
-               f("d", "Salesforce job: routed"),
-               f("default_zero(e)", "Salesforce job: upload failed", conditional_formats=RED_IF_ANY),
-               f("g", "Salesforce job: failed-records files")], width=12, height=2),
-        timeseries("Rows loaded per day by step",
-                   [met_query("q1", RTN, "records.processed"), met_query("q2", SF, "records.processed"),
-                    met_query("q3", HL, "records.processed")],
-                   [f("q1", "Raw→normalized"), f("q2", "Salesforce"), f("q3", "HealthLake")], width=12),
-        note("Counts are **per run** (the metric totals each job records when it finishes), summed over the time "
-             "range. A run normally carries one member file. Per-file counts need the row-count fields on "
-             "`FILE_PROCESSED` / `RECORDS_LOADED` logs, which are not confirmed yet. HealthLake records no `records.failed`."),
+        rows("Raw → normalized rows (total = rows in files)", RTN),
+        rows("Salesforce rows (total = rows received)", SF),
+        rows("HealthLake rows (total = rows received)", HL, failed=False),
+        sunburst("Raw → normalized files sent to Salesforce Inbound",
+                 [met_query("a", RTN, "salesforce.files-uploaded"), met_query("b", RTN, "salesforce.files-upload-failed")],
+                 [f("a", "Uploaded"), f("default_zero(b)", "Upload failed")], width=4),
+        sunburst("Salesforce job files routed",
+                 [met_query("a", SF, "salesforce.files-uploaded"), met_query("b", SF, "salesforce.files-upload-failed")],
+                 [f("a", "Routed"), f("default_zero(b)", "Upload failed")], width=4),
+        query_value("Failed-records files sent to Salesforce",
+                    [met_query("a", RTN, "salesforce.failed-records-files-uploaded"),
+                     met_query("b", SF, "salesforce.failed-records-files-uploaded")],
+                    "default_zero(a) + default_zero(b)", YELLOW_IF_ANY, width=4, height=3),
+        note("Row counts are **per run** (job totals), summed over the time range; the ring total is the rows "
+             "received and **Unaccounted** (received − loaded − failed) should be 0. HealthLake records no "
+             "`records.failed`, so its second slice is rows not loaded."),
     ])
 
 
 def data_quality():
     rtn_warn = ev(RTN, "VALIDATION", "status:warn")
     file_level = ("@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR "
-                  "ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY OR "
-                  "PARQUET_CORRUPT OR FILE_READ_FAILED OR FILE_NOT_FOUND OR FILE_PROCESSING_FAILED)")
+                  "ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR SF_ROUTING_INBOUND OR FILE_EMPTY)")
     return group("Data Quality", "vivid_orange", [
-        toplist("Raw → normalized validation findings by reason code",
-                [log_query("q1", rtn_warn, group_by=["@error_code"], limit=25)],
-                [f("q1", "Runs with this finding", limit={"count": 25, "order": "desc"})]),
-        toplist("HealthLake rejected records by member type",
-                [log_query("q1", ev(HL, "RECORD_REJECTED"), group_by=["@member_type"])],
-                [f("q1", "Rejected", limit={"count": 10, "order": "desc"})]),
-        toplist("Decryption / encryption warnings by code",
-                [log_query("q1", "@event_name:ENCRYPTION status:(warn OR error OR critical)",
-                           group_by=["@component", "@error_code"])],
-                [f("q1", "Lines", limit={"count": 25, "order": "desc"})]),
-        table("File-level validation failures by step and reason",
-              [log_query("q1", file_level, group_by=["@component", "@error_code"], limit=25)],
-              [f("q1", "Lines")], width=12),
-        stream("Validation findings and rejected files",
-               f"({rtn_warn}) OR ({file_level})", ["@member_type", "@component", "@event_name", "status", "@error_code",
-                                                   RUN_ID]),
+        bars("Rejected rows: raw → normalized findings by reason code", rtn_warn, ["@error_code"], "Runs",
+             width=6),
+        bars("File-level validation failures by step and reason", file_level, ["@component", "@error_code"],
+             "Lines", width=6),
+        sunburst("Validate: expected S3 files",
+                 [met_query("ok", VAL, "records.processed"), met_query("bad", VAL, "records.failed")],
+                 [f("ok", "Found"), f("default_zero(bad)", "Missing")], width=4),
+        query_value("HealthLake records rejected", [log_query("q1", ev(HL, "RECORD_REJECTED"))], "q1",
+                    YELLOW_IF_ANY, width=4, height=3),
+        bars("Decryption / encryption warnings by code",
+             "@event_name:ENCRYPTION status:(warn OR error OR critical)", ["@component", "@error_code"], "Lines",
+             width=4),
     ])
 
 
 def storage():
     other = f"@component:{OTHER}"
-    sf_errors = "@error_code:(SF_*)"
     return group("Storage (Other Documents)", "vivid_yellow", [
-        query_value("Files processed (S3 or Salesforce)",
-                    [met_query("q1", OTHER, "files-processed")], "q1"),
-        query_value("Saved to S3",
-                    [log_query("q1", f"{other} @event_name:FILE_TRANSFER")], "q1"),
+        query_value("Saved to S3", [log_query("q1", f"{other} @event_name:FILE_TRANSFER")], "q1", width=4),
         query_value("Copied to HealthCloud (Salesforce routing)",
                     [log_query("q1", f"{other} @event_name:SALESFORCE_CALL @operation:salesforce.route status:info")],
-                    "q1"),
+                    "q1", width=4),
         query_value("HealthCloud copy failures",
-                    [log_query("q1", f"{other} ({sf_errors} OR @event_name:FILE_FAILED)")], "q1", RED_IF_ANY),
-        toplist("Other-documents errors by code",
-                [log_query("q1", f"{other} status:(warn OR error OR critical)", group_by=["@error_code"], limit=25)],
-                [f("q1", "Lines", limit={"count": 25, "order": "desc"})], width=4),
-        timeseries("Files and errors per day",
+                    [log_query("q1", f"{other} (@error_code:SF_* OR @event_name:FILE_FAILED)")], "q1", RED_IF_ANY,
+                    width=4),
+        timeseries("Files processed and errors per day",
                    [met_query("q1", OTHER, "files-processed"), met_query("q2", OTHER, "files-errors")],
-                   [f("q1", "processed"), f("q2", "errors")], width=8),
-        stream("Other-documents file lines",
-               f"{other} @operation:(other_file.process OR salesforce.route OR salesforce.upload)",
-               ["@event_name", "status", "@operation", "@file_id", "@error_code"]),
+                   [f("q1", "processed"), f("default_zero(q2)", "errors")], width=8),
+        bars("Other-documents warnings and errors by code", f"{other} status:(warn OR error OR critical)",
+             ["@error_code"], "Lines", width=4),
         note("The other-documents Lambda runs on its own schedule and carries no `member_type`. **Saved to S3** = "
-             "`FILE_TRANSFER`; **Copied to HealthCloud** = Salesforce routing lines (`salesforce.route`). Confirm both "
-             "against the Lambda's INFO message names."),
+             "`FILE_TRANSFER`; **Copied to HealthCloud** = Salesforce routing lines (`salesforce.route`)."),
     ])
 
 
 def exceptions():
     return group("Exceptions", "vivid_pink", [
-        query_value("Files skipped / set aside", [log_query("q1", "@event_name:FILE_SKIPPED")], "q1", YELLOW_IF_ANY),
+        query_value("Unknown / skipped files held", [log_query("q1", "@event_name:FILE_SKIPPED")], "q1",
+                    YELLOW_IF_ANY),
         query_value("Duplicates (CIN or transfer ID)",
                     [log_query("q1", "@error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID)")], "q1",
                     YELLOW_IF_ANY),
-        query_value("Expected files not found",
-                    [log_query("q1", "@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING)")],
-                    "q1", YELLOW_IF_ANY),
-        query_value("Runs with no consolidator result (approx.)",
+        query_value("Runs with no final status (approx.)",
                     [log_query("a", ev(DL, "FILE_PROCESSED"), "cardinality", RUN_ID),
                      log_query("b", ev(CONS, "JOB_STARTED"), "cardinality", RUN_ID)],
                     "a - b", YELLOW_IF_ANY),
         query_value("Members parked in TMPI",
                     [log_query("q1", "@error_code:(ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)")], "q1",
                     YELLOW_IF_ANY),
-        query_value("Runs failed", [log_query("q1", "@event_name:JOB_FAILED", "cardinality", RUN_ID)],
-                    "q1", RED_IF_ANY),
-        stream("Exceptions that need action",
-               "@event_name:(FILE_SKIPPED OR JOB_FAILED OR FILE_FAILED) OR @error_code:(DUPLICATE_CIN_RECORDS OR "
-               "DUPLICATE_TRANSFER_ID OR NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR "
-               "ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED)", RUN_COLS),
-        note("**Runs with no consolidator result** = runs whose download step received a file minus runs "
-             "the consolidator started (distinct `trace_id`). Runs still in progress and download runs started "
-             "outside the state machines also count, so treat it as a pointer, not an exact number."),
+        note("**Runs with no final status** = runs whose download step received a file minus runs the consolidator "
+             "started (distinct `trace_id`). Runs still in progress also count, so treat it as a pointer."),
     ])
 
 
 def pipeline_health():
-    jobs = [log_query("started", "@event_name:JOB_STARTED", group_by=["@component"]),
-            log_query("failed", "@event_name:JOB_FAILED", group_by=["@component"]),
-            log_query("opfail", "@event_name:OPERATION_FAILED", group_by=["@component"]),
-            log_query("warn", "status:warn", group_by=["@component"]),
-            log_query("err", "status:(error OR critical)", group_by=["@component"])]
     tiles = [query_value(f"{SHORT[c]} failures", [met_query("q1", c, "failures")], "default_zero(q1)", RED_IF_ANY,
                          width=3 if i < 4 else 4) for i, c in enumerate(COMPONENTS)]
     return group("Pipeline Health", "vivid_red", tiles + [
-        table("Jobs and errors by component (log lines)", jobs,
-              [f("started", "JOB_STARTED lines"), f("failed", "Job failed", conditional_formats=RED_IF_ANY),
-               f("opfail", "Operation failed", conditional_formats=RED_IF_ANY),
-               f("warn", "Warnings"), f("err", "Errors", conditional_formats=RED_IF_ANY)]),
-        table("Failed operations by component and operation",
-              [log_query("q1", "@event_name:OPERATION_FAILED", group_by=["@component", "@operation", "@error_type"])],
-              [f("q1", "Failures", conditional_formats=RED_IF_ANY)]),
-        timeseries("Failures by component (metric; 0 when none)",
-                   [met_query(f"q{i}", c, "failures") for i, c in enumerate(COMPONENTS)],
-                   [f(f"default_zero(q{i})", SHORT[c]) for i, c in enumerate(COMPONENTS)]),
-        timeseries("Run duration by component (avg, seconds)",
-                   [met_query(f"q{i}", c, "duration", "avg", count=False) for i, c in enumerate(COMPONENTS)],
-                   [f(f"q{i} / 1000", SHORT[c]) for i, c in enumerate(COMPONENTS)], display="line"),
         timeseries("Executions by component",
                    [met_query(f"q{i}", c, "executions") for i, c in enumerate(COMPONENTS)],
                    [f(f"q{i}", SHORT[c]) for i, c in enumerate(COMPONENTS)]),
-        table("Operation time by component and operation (ms)",
-              [log_query("avg", "@event_name:OPERATION_COMPLETED", "avg", "@duration_ms",
-                         group_by=["@component", "@operation"], limit=25),
-               log_query("max", "@event_name:OPERATION_COMPLETED", "max", "@duration_ms",
-                         group_by=["@component", "@operation"], limit=25),
-               log_query("n", "@event_name:OPERATION_COMPLETED", group_by=["@component", "@operation"], limit=25)],
-              [f("avg", "Avg ms"), f("max", "Max ms"), f("n", "Calls")]),
-        toplist("SFTP errors by code",
-                [log_query("q1", "@event_name:(SFTP_CONNECTION OR FILE_ARCHIVED) status:(error OR critical)",
-                           group_by=["@component", "@error_code"])],
-                [f("q1", "Lines", limit={"count": 25, "order": "desc"})]),
-        toplist("Retries by operation",
-                [log_query("q1", "@event_name:RETRY", group_by=["@component", "@operation"])],
-                [f("q1", "Retries", limit={"count": 10, "order": "desc"})]),
+        timeseries("Run duration by component (avg, seconds)",
+                   [met_query(f"q{i}", c, "duration", "avg", count=False) for i, c in enumerate(COMPONENTS)],
+                   [f(f"q{i} / 1000", SHORT[c]) for i, c in enumerate(COMPONENTS)], display="line"),
+        bars("Failed operations by component and operation", "@event_name:OPERATION_FAILED",
+             ["@component", "@operation"], "Failures", width=4),
+        bars("Retries by operation", "@event_name:RETRY", ["@component", "@operation"], "Retries", width=4),
+        bars("Slowest operations (avg ms)", "@event_name:OPERATION_COMPLETED", ["@component", "@operation"],
+             "Avg ms", agg="avg", measure="@duration_ms", width=4),
         timeseries("SFTP connect and DynamoDB write time (avg, ms)",
                    [met_query("q1", DL, "sftp-connect-duration", "avg", count=False),
                     met_query("q2", OTHER, "sftp-connect-duration", "avg", count=False),
                     met_query("q3", DL, "dynamodb-write-duration", "avg", count=False)],
                    [f("q1", "SFTP connect: download"), f("q2", "SFTP connect: other documents"),
-                    f("q3", "DynamoDB write: download")], display="line", width=4),
-        monitors_widget("SFTP, server and database availability",
-                        f'tag:"{PIPELINE_TAG}" tag:"workflow:{WF}" tag:"check:availability"', width=6),
-        query_value("Steps that lost the trace context",
-                    [log_query("q1", "@error_code:TRACE_CONTEXT_MISSING")], "q1", YELLOW_IF_ANY, width=3, height=4),
+                    f("q3", "DynamoDB write: download")], display="line", width=6),
         query_value("Database (DynamoDB) errors",
-                    [log_query("q1", f"@component:{DL} (@event_name:AUDIT_RECORD status:(error OR critical) OR "
-                                     "@operation:dynamodb.write @event_name:OPERATION_FAILED)")],
-                    "q1", RED_IF_ANY, width=3, height=4),
+                    [log_query("q1", f"@component:{DL} @event_name:AUDIT_RECORD status:(error OR critical)")],
+                    "q1", RED_IF_ANY, width=3, height=3),
+        query_value("Steps that lost the trace context",
+                    [log_query("q1", "@error_code:TRACE_CONTEXT_MISSING")], "q1", YELLOW_IF_ANY, width=3, height=3),
     ])
 
 
 def deployments():
     return group("Deployments", "gray", [
-        table("Version seen per component",
-              [log_query("q1", "*", group_by=["@component", "version"], limit=25)], [f("q1", "Log lines")]),
-        timeseries("Executions with deployment markers",
-                   [met_query(f"q{i}", c, "executions") for i, c in enumerate(COMPONENTS)],
-                   [f(f"q{i}", SHORT[c]) for i, c in enumerate(COMPONENTS)]),
+        bars("Version seen per component", "*", ["@component", "version"], "Log lines", width=6),
         note("Needs a `version` tag on logs and metrics, and one Datadog event per deploy tagged `deployment`, `env`, "
-             "`service` and `version` (from CI/CD). Until both exist this section stays empty. Deployment history with "
-             "status and duration comes from those events."),
+             "`service` and `version` (from CI/CD); deploys then show as markers on every timeseries. Until both exist "
+             "this section stays empty.", width=6, height=3),
     ])
 
 
 def alerts():
     return group("Alerts", "vivid_blue", [
-        monitors_widget(f"Open alerts: {LABEL} (by component)", f'tag:"{PIPELINE_TAG}" tag:"workflow:{WF}"',
-                        summary="groups"),
-        monitors_widget(f"All {LABEL} monitors", f'tag:"{PIPELINE_TAG}" tag:"workflow:{WF}"'),
+        monitors_widget(f"{LABEL} monitors: open alerts first, SFTP / server / database availability included",
+                        f'tag:"{PIPELINE_TAG}" tag:"workflow:{WF}"', summary="groups", width=12),
     ])
 
 
