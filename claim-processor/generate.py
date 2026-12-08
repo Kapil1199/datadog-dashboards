@@ -1,122 +1,209 @@
 #!/usr/bin/env python3
-"""Generates dashboard.json and monitors/*.json in this folder. Edit here, then run: python3 generate.py"""
+"""Generates dashboard.json and monitors/*.json in this folder. Edit here, then run: python3 generate.py
+
+The dashboard follows the team's Datadog dashboard guidelines: pipeline-flow order, plain-language titles,
+one row per entity with values as columns, text-only colors, blank for no data in tables, and 0 in tiles.
+"""
 import json, os, sys
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
-M = "ecm.cmd_claim_processor_glue_job."
+
+# ---------------------------------------------------------------- names the telemetry uses
+M = "ecm.cmd_claim_processor_glue_job."            # metric prefix
 SVC = "service:claim-generator"
-EV = "@event.name"          # log attribute holding event_name (RUN_STARTED, ...)
-RUN = "trace_id"            # one trace per Glue run = run ID
-CAP, OUT_P, REB = "capitation", "decline_outreach", "rebill"   # pipeline tag values
+MWF = "workflow:claim-processing"                  # metric tag
+LWF = "@workflow:claim-processing"                 # log attribute
+WF = MWF                                           # monitor tag; the Alerts widgets select on it
+EV = "@event.name"                                 # log attribute holding event_name
+RUN = "trace_id"                                   # one trace per run = run ID
+CAP, OUT_P, REB = "capitation", "decline_outreach", "rebill"
 LABEL = {CAP: "Capitation", OUT_P: "Outreach", REB: "Rebill"}
 JENKINS = "source:jenkins service:claim-generator"
-WF = "workflow:claim-processing"          # monitor tag (alerts widgets select on it)
-LWF = "@workflow:claim-processing"        # log attribute every log widget filters on
 DD_APP = "https://app.datadoghq.com"
 
-MF = "{$Environment,$Pipeline,%s}" % SVC                       # run-level metrics
-MFP = "{$Environment,$Pipeline,$Payer,$Contract,%s}" % SVC     # payer-contract metrics
-MFR = "{$Environment,$Payer-Contract,pipeline:%s,%s}" % (REB, SVC)  # rebill metrics
-LF = "%s %s $Environment @attributes.pipeline:$Pipeline.value" % (LWF, SVC)
-LFP = LF + " @attributes.payer:$Payer.value @attributes.contract:$Contract.value"
+# ---------------------------------------------------------------- filters
+def mf(*extra, payer=False, rebill=False):
+    tags = ["$Environment"]
+    if rebill:
+        tags += ["$Payer-Contract", "pipeline:%s" % REB]
+    else:
+        tags += ["$Pipeline"] + (["$Payer", "$Contract"] if payer else [])
+    tags += ["$Version", SVC, MWF] + list(extra)
+    return "{%s}" % ",".join(tags)
+
+
+def by(*tags):
+    """by-clause plus the matching <tag>:* filters (guideline 3.2: no N/A rows)."""
+    return [t + ":*" for t in tags], " by {%s}" % ",".join(tags)
+
+
+def cnt(metric, *extra, group=(), payer=False, rebill=False, roll=None):
+    filt, clause = by(*group) if group else ([], "")
+    q = "sum:%s%s%s%s.as_count()" % (M, metric, mf(*(list(extra) + filt), payer=payer, rebill=rebill), clause)
+    return q + (".rollup(sum, %d)" % roll if roll else "")
+
+
+def dist(agg, metric, *extra, group=(), roll=None):
+    filt, clause = by(*group) if group else ([], "")
+    q = "%s:%s%s%s%s" % (agg, M, metric, mf(*(list(extra) + filt)), clause)
+    return q + (".rollup(%s, %d)" % ("max" if agg in ("max", "p95") else "avg", roll) if roll else "")
+
+
+LOGS = "%s %s $Environment $Version @attributes.pipeline:$Pipeline.value" % (LWF, SVC)
+LOGS_PC = LOGS + " @attributes.payer:$Payer.value @attributes.contract:$Contract.value"
 
 
 def ev(*names):
     return "%s:(%s)" % (EV, " OR ".join(names)) if len(names) > 1 else "%s:%s" % (EV, names[0])
 
 
-RED = [{"comparator": ">", "value": 0, "palette": "white_on_red"}]
-MISMATCH = [{"comparator": ">", "value": 0, "palette": "white_on_red"},
-            {"comparator": "<", "value": 0, "palette": "white_on_red"},
-            {"comparator": "=", "value": 0, "palette": "white_on_green"}]
-RUN_LINKS = [
-    {"label": "View run trace", "link": DD_APP + "/apm/trace/{{%s.value}}" % RUN},
-    {"label": "View run logs", "link": DD_APP + "/logs?query=%s%%3A{{%s.value}}" % (RUN, RUN)},
-]
+# ---------------------------------------------------------------- readable tag values (guideline 2.5)
+NAMES = {
+    "capitation": "Capitation", "decline_outreach": "Outreach", "rebill": "Rebill",
+    "completed": "Completed", "completed_with_errors": "Completed with errors",
+    "completed_with_exceptions": "Completed with exceptions", "failed": "Failed",
+    "el_portal_contract_mismatch": "EL portal contract mismatch",
+    "accounts": "Accounts", "time_trackers": "Time trackers", "decline": "Decline", "outreach": "Outreach",
+    "validation": "Validation", "runtime": "Runtime", "healthcloud": "HealthCloud", "ctt": "CTT",
+    "missing_column": "Missing column", "unreadable": "Unreadable", "upload": "Upload", "manual": "Manual",
+    "success": "Success", "error": "Error",
+}
+ENUM_KEYS = {"pipeline", "status", "reason", "source", "kind", "stage", "flow", "outcome", "trigger",
+             "change_type", "@attributes.pipeline", "@attributes.status", "@event.name"}
+
+
+def text_formats(keys):
+    out = []
+    for k in keys:
+        if k not in ENUM_KEYS:
+            out.append([])
+            continue
+        rules = [{"match": {"type": "is", "value": v}, "replace": {"type": "all", "with": n}} for v, n in NAMES.items()]
+        rules.append({"match": {"type": "contains", "value": "_"},
+                      "replace": {"type": "substring", "substring": "_", "with": " "}})
+        out.append(rules)
+    return out
+
+
+# ---------------------------------------------------------------- colors (guidelines 4 and 5)
+HIDE = {"comparator": "<=", "value": 0, "palette": "green_on_white", "hide_value": True}
+PAL = {"fail": "red_on_white", "warn": "yellow_on_white", "ok": "green_on_white"}
+
+
+def col(formula, alias, kind=None, show_zero=False):
+    cf = [] if show_zero else [HIDE]
+    if kind == "mismatch":
+        cf += [{"comparator": ">", "value": 0, "palette": "red_on_white"},
+               {"comparator": "<", "value": 0, "palette": "red_on_white"}]
+    elif kind:
+        cf += [{"comparator": ">", "value": 0, "palette": PAL[kind]}]
+    return {"formula": formula, "alias": alias, "cell_display_mode": "number", "conditional_formats": cf}
 
 
 def mq(name, query, agg="sum"):
     return {"data_source": "metrics", "name": name, "query": query, "aggregator": agg}
 
 
-def lq(name, search, agg="count", metric=None, group_by=(), limit=500):
+def lq(name, search, agg="count", measure=None, group=()):
     compute = {"aggregation": agg}
-    if metric:
-        compute["metric"] = metric
-    q = {"data_source": "logs", "name": name, "search": {"query": search}, "indexes": ["*"],
-         "compute": compute, "storage": "hot", "group_by": []}
-    for f in group_by:
-        q["group_by"].append({"facet": f, "limit": limit,
-                              "sort": {"aggregation": agg, "order": "desc", **({"metric": metric} if metric else {})}})
-    return q
+    if measure:
+        compute["metric"] = measure
+    sort = {"aggregation": agg, "order": "desc"}
+    if measure:
+        sort["metric"] = measure
+    return {"data_source": "logs", "name": name, "indexes": ["*"], "search": {"query": search},
+            "compute": compute, "storage": "hot",
+            "group_by": [{"facet": g, "limit": 500, "sort": sort} for g in group]}
 
 
-def f(formula, alias, cf=None, limit=None, number_format=None):
-    d = {"formula": formula, "alias": alias}
-    if cf:
-        d["conditional_formats"] = cf
-    if limit:
-        d["limit"] = {"count": limit, "order": "desc"}
-    return d
+def keys_of(queries):
+    q = queries[0]
+    if q["data_source"] == "logs":
+        return [g["facet"] for g in q["group_by"]]
+    if " by {" in q["query"]:
+        return q["query"].split(" by {")[1].split("}")[0].split(",")
+    return []
 
 
-def table(title, queries, formulas, w=12, h=4, links=None):
+def table(title, queries, cols, w=12, h=3, sort_by=None, links=None):
+    req = {"queries": queries, "response_format": "scalar", "formulas": cols,
+           "sort": {"count": 500, "order_by": [{"type": "formula", "index": len(cols) - 1 if sort_by is None else sort_by,
+                                                "order": "desc"}]}}
+    keys = keys_of(queries)
+    if any(k in ENUM_KEYS for k in keys):
+        req["text_formats"] = text_formats(keys)
     d = {"title": title, "title_size": "16", "title_align": "left", "type": "query_table",
-         "has_search_bar": "auto",
-         "requests": [{"response_format": "scalar", "queries": queries, "formulas": formulas}]}
+         "requests": [req], "has_search_bar": "auto"}
     if links:
         d["custom_links"] = links
     return d, w, h
 
 
-def ts(title, requests, w=6, h=3, markers=None, events=True, legend=True):
-    d = {"title": title, "title_size": "16", "title_align": "left", "type": "timeseries",
-         "show_legend": legend, "legend_layout": "auto", "legend_columns": ["avg", "max", "sum", "value"],
-         "requests": requests}
+def tile(title, queries, formula, kind=None, w=2, h=2, unit=None):
+    """Query value tile: shows 0, never blank (guideline 5.2)."""
+    cf = []
+    if kind in ("fail", "warn"):
+        cf = [{"comparator": "<=", "value": 0, "palette": "green_on_white"},
+              {"comparator": ">", "value": 0, "palette": PAL[kind]}]
+    elif kind == "ok":
+        cf = [{"comparator": ">", "value": 0, "palette": "green_on_white"}]
+    fm = {"formula": formula}
+    if unit:
+        fm["number_format"] = {"unit": {"type": "custom_unit_label", "label": unit}}
+    req = {"queries": queries, "formulas": [fm], "response_format": "scalar"}
+    if cf:
+        req["conditional_formats"] = cf
+    return ({"title": title, "title_size": "16", "title_align": "left", "type": "query_value",
+             "requests": [req], "autoscale": True, "precision": 0}, w, h)
+
+
+def series(queries, formulas, display="bars", palette="dog_classic"):
+    return {"queries": [{k: v for k, v in q.items() if k != "aggregator"} for q in queries],
+            "formulas": formulas, "response_format": "timeseries", "style": {"palette": palette},
+            "display_type": display}
+
+
+def chart(title, requests, w=12, h=3, duration=False, markers=None):
+    d = {"title": title, "title_size": "16", "title_align": "left", "show_legend": True, "legend_layout": "auto",
+         "legend_columns": ["avg", "max"] if duration else ["avg", "sum", "value"],
+         "type": "timeseries", "requests": requests,
+         "events": [{"q": "%s $Environment" % JENKINS}]}
     if markers:
         d["markers"] = markers
-    if events:
-        d["events"] = [{"q": "%s $Environment" % JENKINS}]
     return d, w, h
 
 
-def tsreq(queries, formulas, display="bars", palette="dog_classic"):
-    return {"response_format": "timeseries", "queries": queries, "formulas": formulas,
-            "display_type": display, "style": {"palette": palette, "line_type": "solid", "line_width": "normal"}}
+def toplist(title, query, alias, w=4, h=3):
+    return ({"title": title, "title_size": "16", "title_align": "left", "type": "toplist",
+             "requests": [{"queries": [mq("q1", query)], "response_format": "scalar",
+                           "formulas": [{"formula": "q1", "alias": alias, "limit": {"count": 25, "order": "desc"}}]}],
+             "style": {"display": {"type": "stacked", "legend": "automatic"}}}, w, h)
 
 
-def qv(title, query, cf=RED, w=3, h=2, agg="sum", formula="q1"):
-    return ({"title": title, "title_size": "16", "title_align": "left", "type": "query_value", "precision": 0,
-             "autoscale": True,
-             "requests": [{"response_format": "scalar", "queries": [mq("q1", query, agg)],
-                           "formulas": [{"formula": formula, **({"conditional_formats": cf} if cf else {})}]}]},
-            w, h)
-
-
-def stream(title, query, cols, w=12, h=4):
+def stream(title, query, cols, w=12, h=3):
     return ({"title": title, "title_size": "16", "title_align": "left", "type": "list_stream",
-             "requests": [{"response_format": "event_list",
-                           "query": {"data_source": "logs_stream", "query_string": query, "indexes": [],
-                                     "storage": "hot", "sort": {"column": "timestamp", "order": "desc"}},
-                           "columns": [{"field": "timestamp", "width": "auto"}] +
-                                      [{"field": c, "width": "auto"} for c in cols]}]},
-            w, h)
+             "requests": [{"query": {"data_source": "logs_stream", "query_string": query, "indexes": [],
+                                     "sort": {"column": "timestamp", "order": "desc"}, "storage": "hot"},
+                           "columns": [{"field": "status_line", "width": "auto"}, {"field": "timestamp", "width": "auto"}] +
+                                      [{"field": c, "width": "auto"} for c in cols],
+                           "response_format": "event_list"}]}, w, h)
 
 
-def note(text, w=12, h=1, color="gray"):
-    return ({"type": "note", "content": text, "background_color": color, "font_size": "14",
-             "text_align": "left", "vertical_align": "top", "show_tick": False, "has_padding": True}, w, h)
+def note(text, w=12, h=1, color="white"):
+    return ({"type": "note", "content": text, "background_color": color, "font_size": "14", "text_align": "left",
+             "vertical_align": "top", "show_tick": False, "tick_pos": "50%", "tick_edge": "left",
+             "has_padding": True}, w, h)
 
 
-def status(title, query, w=6, h=3):
+def status(title, query, w=4, h=3):
     return ({"title": title, "type": "manage_status", "display_format": "countsAndList",
              "color_preference": "text", "hide_zero_counts": True, "show_status": True,
-             "last_triggered_format": "relative", "query": query, "sort": "status,asc", "count": 50,
-             "start": 0, "summary_type": "monitors", "show_priority": True, "show_last_triggered": True,
+             "last_triggered_format": "relative", "query": query, "sort": "status,asc", "count": 50, "start": 0,
+             "summary_type": "monitors", "show_priority": True, "show_last_triggered": True,
              "show_investigation": False}, w, h)
 
 
-def group(title, color, items):
+def place(items):
     widgets, x, y, rowh = [], 0, 0, 0
     for d, w, h in items:
         if x + w > 12:
@@ -124,258 +211,332 @@ def group(title, color, items):
         widgets.append({"definition": d, "layout": {"x": x, "y": y, "width": w, "height": h}})
         x += w
         rowh = max(rowh, h)
+    return widgets, y + rowh
+
+
+def group(title, color, items):
+    widgets, height = place(items)
     return {"definition": {"title": title, "background_color": color, "show_title": True, "type": "group",
                            "layout_type": "ordered", "widgets": widgets},
-            "layout": {"x": 0, "y": 0, "width": 12, "height": y + rowh + 1}}
+            "layout": {"x": 0, "y": 0, "width": 12, "height": height + 1}}
 
 
-DAY = ".rollup(sum, 86400)"
+RUN_LINKS = [
+    {"label": "Open this run's trace", "link": DD_APP + "/apm/trace/{{%s.value}}" % RUN},
+    {"label": "Open this run's logs", "link": DD_APP + "/logs?query=%s%%3A{{%s.value}}" % (RUN, RUN)},
+]
+HOUR, DAY = 3600, 86400
+dz = lambda *qs: " + ".join("default_zero(%s)" % q for q in qs)
 
-# ---------------------------------------------------------------- 1. Run overview
-def missed_chart(p):
-    q = "sum:%sexecutions{$Environment,pipeline:%s,%s}.as_count()%s" % (M, p, SVC, DAY)
-    return ts("%s — runs per day (red bar = no run that day)" % LABEL[p], [
-        tsreq([mq("q1", q)], [f("default_zero(q1)", "Runs")], palette="green"),
-        tsreq([mq("q1", q)], [f("clamp_min(1 - default_zero(q1), 0)", "Missed run")], palette="red"),
-    ], markers=[{"value": "y = 1", "display_type": "info dashed", "label": "1 run expected"}])
+# ================================================================ 1 · Summary
+def runs_req(p, palette, missed=False):
+    q = mq("q1", cnt("executions", "pipeline:%s" % p, roll=DAY).replace("$Pipeline,", ""))
+    if missed:
+        return series([q], [{"formula": "clamp_min(1 - default_zero(q1), 0)", "alias": "%s: no run" % LABEL[p]}], palette=palette)
+    return series([q], [{"formula": "default_zero(q1)", "alias": "%s: runs" % LABEL[p]}], palette=palette)
 
-run_overview = group("Run Overview", "vivid_blue", [
-    note("**Schedule:** Capitation and Outreach start daily at **12:30 AM Pacific Time**. "
-         "Rebill starts when a worksheet is uploaded, so it has no schedule or missed-run check. "
-         "A run's ID is its trace ID. Set the **Run-ID** filter to one ID to see a single run in every section that shows logs. "
-         "The bar charts below count runs per UTC day, so pick a range of 2 weeks or more.", h=1, color="blue"),
-    qv("Runs completed", "sum:%sexecutions{$Environment,$Pipeline,status:completed,%s}.as_count()" % (M, SVC),
-       cf=[{"comparator": ">", "value": 0, "palette": "white_on_green"}]),
-    qv("Completed with errors", "sum:%sexecutions{$Environment,$Pipeline,status:completed_with_errors,%s}.as_count()" % (M, SVC),
-       cf=[{"comparator": ">", "value": 0, "palette": "white_on_yellow"}]),
-    qv("Failed runs", "sum:%sexecutions{$Environment,$Pipeline,status:failed,%s}.as_count()" % (M, SVC)),
-    status("Missed-run checks (1:30 AM PT)", 'tag:"%s" tag:"check:daily-run"' % WF, w=3, h=2),
-    missed_chart(CAP),
-    missed_chart(OUT_P),
-    table("Runs: ID, pipeline, status, version and duration (one row per run)",
-          [lq("q1", "%s %s trace_id:$Run-ID.value version:$Version.value" % (ev("RUN_COMPLETED"), LF), "max",
-              "@attributes.duration_ms", [RUN, "@attributes.pipeline", "@attributes.status", "version"])],
-          [f("q1 / 60000", "Duration (min)")], w=12, h=4, links=RUN_LINKS),
-    stream("Run timeline: scheduled vs actual start, end, status (RUN_STARTED = actual start, RUN_COMPLETED / RUN_FAILED = end)",
-           "%s %s trace_id:$Run-ID.value version:$Version.value" % (ev("RUN_STARTED", "RUN_COMPLETED", "RUN_FAILED"), LF),
-           [EV, "@attributes.pipeline", "trace_id", "@attributes.scheduled_start", "@attributes.status",
-            "@attributes.duration_ms", "@attributes.failed_stage", "@attributes.trigger", "version"], h=5),
+
+summary = group("1 · Summary", "blue", [
+    tile("Runs completed", [mq("q1", cnt("executions", "status:completed"))], "default_zero(q1)", "ok"),
+    tile("Runs needing attention", [mq("q1", cnt("executions", "status:completed_with_errors")),
+                                    mq("q2", cnt("executions", "status:failed"))], dz("q1", "q2"), "fail"),
+    tile("Payables generated", [mq("q1", cnt("payables.generated", payer=True))], "default_zero(q1)"),
+    tile("Claim files generated", [mq("q1", cnt("files.generated", payer=True))], "default_zero(q1)"),
+    tile("Claim files not in the bucket", [mq("q1", cnt("files.missing", payer=True)),
+                                           mq("q2", cnt("files_errors", payer=True))], dz("q1", "q2"), "fail"),
+    tile("Records failed", [mq("q1", cnt("records.failed"))], "default_zero(q1)", "fail"),
+    chart("Runs per day (red bar = no run that day; schedule is 12:30 AM PT)", [
+        runs_req(CAP, "green"), runs_req(OUT_P, "cool"),
+        runs_req(CAP, "red", missed=True), runs_req(OUT_P, "orange", missed=True)],
+        markers=[{"value": "y = 1", "display_type": "info dashed", "label": "1 run expected per pipeline"}]),
+    chart("Runs needing attention", [series(
+        [mq("q1", cnt("executions", "status:completed_with_errors", group=["pipeline"], roll=HOUR)),
+         mq("q2", cnt("executions", "status:failed", group=["pipeline"], roll=HOUR))],
+        [{"formula": "q1", "alias": "Completed with errors"}, {"formula": "q2", "alias": "Failed"}], palette="warm")]),
+    chart("Run duration (minutes)", [series(
+        [mq("q1", dist("max", "duration", group=["pipeline"], roll=HOUR))],
+        [{"formula": "q1 / 60000", "alias": "Run duration"}])], duration=True),
+    chart("Payables generated per run", [series(
+        [mq("q1", cnt("payables.generated", group=["pipeline"], payer=True, roll=HOUR))],
+        [{"formula": "q1", "alias": "Payables"}])]),
 ])
 
-# ---------------------------------------------------------------- 2. Files
-fg = "sum:%sfiles.generated%s by {pipeline,flow,payer,contract}.as_count()" % (M, MFP)
-fp = "sum:%sfiles.placed%s by {pipeline,flow,payer,contract}.as_count()" % (M, MFP)
-fm = "sum:%sfiles.missing%s by {pipeline,flow,payer,contract}.as_count()" % (M, MFP)
-fe = "sum:%sfiles_errors%s by {pipeline,flow,payer,contract}.as_count()" % (M, MFP)
-files = group("Files", "purple", [
-    qv("Files generated", "sum:%sfiles.generated%s.as_count()" % (M, MFP), cf=None),
-    qv("Files placed in bucket", "sum:%sfiles.placed%s.as_count()" % (M, MFP), cf=None),
-    qv("Files missing from bucket", "sum:%sfiles.missing%s.as_count()" % (M, MFP)),
-    qv("Files that could not be written", "sum:%sfiles_errors%s.as_count()" % (M, MFP)),
-    table("Files generated vs placed per payer contract (Not placed ≠ 0 is a mismatch, shown red)",
-          [mq("q1", fg), mq("q2", fp), mq("q3", fm), mq("q4", fe)],
-          [f("default_zero(q1)", "Generated"), f("default_zero(q2)", "Placed"),
-           f("default_zero(q1) - default_zero(q2)", "Not placed (mismatch)", MISMATCH),
-           f("default_zero(q3)", "Missing after upload", RED), f("default_zero(q4)", "Write errors", RED)],
-          h=4),
-    ts("Files generated vs placed per day", [
-        tsreq([mq("q1", "sum:%sfiles.generated%s by {pipeline}.as_count()%s" % (M, MFP, DAY))], [f("q1", "Generated")], palette="cool"),
-        tsreq([mq("q1", "sum:%sfiles.placed%s by {pipeline}.as_count()%s" % (M, MFP, DAY))], [f("q1", "Placed")], palette="green"),
-        tsreq([mq("q1", "sum:%sfiles.missing%s by {pipeline}.as_count()%s" % (M, MFP, DAY))], [f("q1", "Missing")], palette="red"),
-    ]),
-    stream("Files missing from the bucket after upload (counts only)",
-           "%s %s trace_id:$Run-ID.value" % (ev("FILES_MISSING"), LF),
-           ["@attributes.pipeline", "@attributes.folder", "@attributes.files_missing", "trace_id", "version"], w=6, h=3),
+# ================================================================ 2 · Daily Runs
+daily = group("2 · Daily Runs", "vivid_blue", [
+    note("Capitation and Outreach are scheduled daily at **12:30 AM Pacific Time**. A run's **ID** is its trace ID. "
+         "Click a row in the runs table to open that run's trace or logs. The missed-run check alerts at 1:30 AM PT "
+         "if a run has not started.", h=1, color="blue"),
+    table("Runs by status", [mq("q1", cnt("executions", "status:completed", group=["pipeline"])),
+                             mq("q2", cnt("executions", "status:completed_with_errors", group=["pipeline"])),
+                             mq("q3", cnt("executions", "status:failed", group=["pipeline"])),
+                             mq("q4", cnt("executions", group=["pipeline"]))],
+          [col("default_zero(q1)", "Completed", "ok"), col("default_zero(q2)", "Completed with errors", "warn"),
+           col("default_zero(q3)", "Failed", "fail"), col("default_zero(q4)", "Total")], w=8, h=3),
+    status("Missed-run checks (1:30 AM PT)", 'tag:"%s" tag:"check:daily-run"' % WF, w=4, h=3),
+    table("Runs: ID, pipeline, status, code version and duration (minutes)",
+          [lq("q1", "%s %s" % (ev("RUN_COMPLETED"), LOGS), "max", "@attributes.duration_ms",
+              [RUN, "@attributes.pipeline", "@attributes.status", "version"])],
+          [col("q1 / 60000", "Duration (min)")], h=4, links=RUN_LINKS),
+    stream("Run starts: actual start (time) vs scheduled start",
+           "%s %s" % (ev("RUN_STARTED"), LOGS),
+           ["@attributes.pipeline", "@attributes.scheduled_start", "@attributes.trigger", "trace_id", "version"], w=6, h=4),
+    stream("Run ends: end time, status and duration (ms)",
+           "%s %s" % (ev("RUN_COMPLETED", "RUN_FAILED"), LOGS),
+           ["@attributes.pipeline", "@attributes.status", "@attributes.duration_ms", "@attributes.failed_stage",
+            "trace_id", "version"], w=6, h=4),
 ])
 
-# ---------------------------------------------------------------- 3. Payables
-pay = lambda m: "sum:%s%s%s by {pipeline,flow,payer,contract}.as_count()" % (M, m, MFP)
-payables = group("Payables", "green", [
-    note("A payer with no payables is sent as **0 with contract = NONE**, so it appears in these tables as 0. "
-         "Per-run counts come from the PAYER_COUNTS log (one per payer and flow per run, zero rows included).", color="green"),
+# ================================================================ 3 · Record Retrieval
+retrieval = group("3 · Records Retrieved from HealthCloud", "vivid_green", [
+    table("Records retrieved by source", [
+        mq("q1", cnt("records.received", "source:accounts", group=["pipeline"])),
+        mq("q2", cnt("records.received", "source:time_trackers", group=["pipeline"])),
+        mq("q3", cnt("records.received", "source:decline", group=["pipeline"])),
+        mq("q4", cnt("records.received", "source:outreach", group=["pipeline"])),
+        mq("q5", cnt("records.received", group=["pipeline"]))],
+        [col("default_zero(q1)", "Accounts"), col("default_zero(q2)", "Time trackers"),
+         col("default_zero(q3)", "Decline"), col("default_zero(q4)", "Outreach"), col("default_zero(q5)", "Total")],
+        w=8, h=3),
+    tile("HealthCloud connection failures", [
+        mq("q1", "count:%ssalesforce_auth_duration%s.as_count()" % (M, mf("outcome:error"))),
+        mq("q2", "count:%ssalesforce_query_duration%s.as_count()" % (M, mf("outcome:error")))],
+        dz("q1", "q2"), "fail", w=4, h=3),
+])
+
+# ================================================================ 4 · Business Validation Exceptions
+exceptions = group("4 · Business Validation Exceptions", "orange", [
+    note("**Yellow** = records left out by a business rule (reported, processing continues). "
+         "**Red** = records that failed and need action.", color="yellow"),
+    table("Records skipped by rule, per payer contract", [
+        mq("q1", cnt("records.skipped", "reason:el_portal_contract_mismatch", group=["pipeline", "payer", "contract"], payer=True)),
+        mq("q2", cnt("records.skipped", group=["pipeline", "payer", "contract"], payer=True))],
+        [col("default_zero(q1)", "EL portal contract mismatch", "warn"), col("default_zero(q2)", "Total", "warn")], w=7),
+    table("Records failed", [
+        mq("q1", cnt("records.failed", "kind:validation", group=["pipeline"])),
+        mq("q2", cnt("records.failed", "kind:runtime", group=["pipeline"])),
+        mq("q3", cnt("records.failed", group=["pipeline"]))],
+        [col("default_zero(q1)", "Validation", "fail"), col("default_zero(q2)", "Runtime", "fail"),
+         col("default_zero(q3)", "Total", "fail")], w=5),
+])
+
+# ================================================================ 5 · Payables
+PC = ["pipeline", "payer", "contract"]
+payables = group("5 · Payables", "green", [
+    note("A payer with no payables is sent as **0 with contract NONE**. Payable tables show **0** rather than blank, "
+         "so a contract with no payables reads as 0 (acceptance criterion 4).", color="green"),
     table("Payables per payer contract, per run",
-          [lq("q1", "%s %s trace_id:$Run-ID.value" % (ev("PAYER_COUNTS"), LFP), "sum", "@attributes.payables_generated",
+          [lq("q1", "%s %s" % (ev("PAYER_COUNTS"), LOGS_PC), "sum", "@attributes.payables_generated",
               [RUN, "@attributes.pipeline", "@attributes.payer", "@attributes.contract"]),
-           lq("q2", "%s %s trace_id:$Run-ID.value" % (ev("PAYER_COUNTS"), LFP), "sum", "@attributes.files_generated",
+           lq("q2", "%s %s" % (ev("PAYER_COUNTS"), LOGS_PC), "sum", "@attributes.files_generated",
               [RUN, "@attributes.pipeline", "@attributes.payer", "@attributes.contract"])],
-          [f("default_zero(q1)", "Payables generated"), f("default_zero(q2)", "Files generated")], h=5, links=RUN_LINKS),
-    table("Payables per payer contract (selected range)",
-          [mq("q1", pay("payables.generated")), mq("q2", pay("claims.nonpayable")),
-           mq("q3", pay("claims.aggregated")), mq("q4", pay("records.skipped"))],
-          [f("default_zero(q1)", "Payables generated"), f("default_zero(q2)", "Non-payable (price 0)"),
-           f("default_zero(q3)", "Aggregated into a claim group"), f("default_zero(q4)", "Records skipped")], w=7, h=4),
-    ts("Payables per day by payer contract", [
-        tsreq([mq("q1", "sum:%spayables.generated%s by {payer,contract}.as_count()%s" % (M, MFP, DAY))], [f("q1", "Payables")])],
-        w=5, h=4),
-    table("Records read from Salesforce vs failed",
-          [mq("q1", "sum:%srecords.received%s by {pipeline,source}.as_count()" % (M, MF)),
-           mq("q2", "sum:%srecords.failed%s by {pipeline,kind}.as_count()" % (M, MF))],
-          [f("default_zero(q1)", "Received"), f("default_zero(q2)", "Failed", RED)], w=6, h=3),
-    table("Records skipped by reason",
-          [mq("q1", "sum:%srecords.skipped%s by {pipeline,payer,contract,reason}.as_count()" % (M, MFP))],
-          [f("q1", "Skipped")], w=6, h=3),
+          [col("default_zero(q1)", "Payables generated", show_zero=True),
+           col("default_zero(q2)", "Claim files generated", show_zero=True)], h=4, sort_by=0, links=RUN_LINKS),
+    table("Payables per payer contract", [
+        mq("q1", cnt("payables.generated", group=PC, payer=True)),
+        mq("q2", cnt("claims.nonpayable", group=PC, payer=True)),
+        mq("q3", cnt("claims.aggregated", group=PC, payer=True))],
+        [col("default_zero(q1)", "Payables generated", show_zero=True),
+         col("default_zero(q2)", "Not payable (price 0)", show_zero=True),
+         col("default_zero(q3)", "Added to an existing claim group", show_zero=True)], h=4, sort_by=0),
+    chart("Payables generated per run, by payer", [series(
+        [mq("q1", cnt("payables.generated", group=["payer"], payer=True, roll=HOUR))],
+        [{"formula": "q1", "alias": "Payables"}])], w=8, h=3),
+    toplist("Payables by payer contract (total)",
+            cnt("payables.generated", group=["payer", "contract"], payer=True), "Payables", w=4, h=3),
 ])
 
-# ---------------------------------------------------------------- 4. Processing time
-proc = group("Processing Time", "vivid_orange", [
-    ts("Run duration per day (minutes, longest run)", [
-        tsreq([mq("q1", "max:%sduration%s by {pipeline}.rollup(max, 86400)" % (M, MF))], [f("q1 / 60000", "Run duration (min)")])]),
-    ts("Stage duration per day (minutes, stacked)", [
-        tsreq([mq("q1", "max:%sprocessing.duration%s by {stage}.rollup(max, 86400)" % (M, MF))], [f("q1 / 60000", "Stage (min)")])]),
-    table("Stage duration per run (minutes)",
-          [mq("q1", "avg:%sprocessing.duration%s by {pipeline,stage,outcome}" % (M, MF), "avg"),
-           mq("q2", "max:%sprocessing.duration%s by {pipeline,stage,outcome}" % (M, MF), "max"),
-           mq("q3", "p95:%sprocessing.duration%s by {pipeline,stage,outcome}" % (M, MF), "max")],
-          [f("q1 / 60000", "Avg"), f("q3 / 60000", "p95"), f("q2 / 60000", "Max")], w=6, h=4),
+# ================================================================ 6 · Claim Files
+files = group("6 · Claim Files: Generated and Placed in the Bucket", "purple", [
+    tile("Generated", [mq("q1", cnt("files.generated", payer=True))], "default_zero(q1)", w=3),
+    tile("Placed in the bucket", [mq("q1", cnt("files.placed", payer=True))], "default_zero(q1)", "ok", w=3),
+    tile("Missing from the bucket", [mq("q1", cnt("files.missing", payer=True))], "default_zero(q1)", "fail", w=3),
+    tile("Could not be written", [mq("q1", cnt("files_errors", payer=True))], "default_zero(q1)", "fail", w=3),
+    table("Claim files per payer contract (red = generated and placed don't match)", [
+        mq("q1", cnt("files.generated", group=PC, payer=True)),
+        mq("q2", cnt("files.placed", group=PC, payer=True)),
+        mq("q3", cnt("files.missing", group=PC, payer=True)),
+        mq("q4", cnt("files_errors", group=PC, payer=True))],
+        [col("default_zero(q1)", "Generated"), col("default_zero(q2)", "Placed in the bucket"),
+         col("default_zero(q1) - default_zero(q2)", "Not placed (mismatch)", "mismatch"),
+         col("default_zero(q3)", "Missing after upload", "fail"), col("default_zero(q4)", "Could not be written", "fail")],
+        h=4, sort_by=0),
+    chart("Claim files generated vs placed", [
+        series([mq("q1", cnt("files.generated", payer=True, roll=HOUR))], [{"formula": "q1", "alias": "Generated"}], palette="cool"),
+        series([mq("q1", cnt("files.placed", payer=True, roll=HOUR))], [{"formula": "q1", "alias": "Placed"}], palette="green"),
+        series([mq("q1", cnt("files.missing", payer=True, roll=HOUR))], [{"formula": "q1", "alias": "Missing"}], palette="red")],
+        w=8, h=3),
+    toplist("Claim files generated by payer contract (total)",
+            cnt("files.generated", group=["payer", "contract"], payer=True), "Files", w=4, h=3),
+])
+
+# ================================================================ 7 · Processing Time
+CALLS = [("salesforce_query", "HealthCloud query"), ("s3_upload", "Bucket upload"),
+         ("dynamodb_write", "Database write"), ("dynamodb_query", "Database query")]
+proc = group("7 · Processing Time", "vivid_orange", [
+    chart("Run duration (minutes)", [series(
+        [mq("q1", dist("max", "duration", group=["pipeline"], roll=HOUR))],
+        [{"formula": "q1 / 60000", "alias": "Run"}])], duration=True),
+    chart("Stage duration (minutes)", [series(
+        [mq("q1", dist("max", "processing.duration", group=["stage"], roll=HOUR))],
+        [{"formula": "q1 / 60000", "alias": "Stage"}])], duration=True),
+    table("Stage duration (minutes)", [
+        mq("q1", dist("avg", "processing.duration", group=["pipeline", "stage"]), "avg"),
+        mq("q2", dist("p95", "processing.duration", group=["pipeline", "stage"]), "max"),
+        mq("q3", dist("max", "processing.duration", group=["pipeline", "stage"]), "max")],
+        [col("q1 / 60000", "Average"), col("q2 / 60000", "95th percentile"), col("q3 / 60000", "Longest")], w=6, h=4),
     table("Run duration per run (minutes)",
-          [lq("q1", "%s %s trace_id:$Run-ID.value" % (ev("RUN_COMPLETED"), LF), "max", "@attributes.duration_ms",
+          [lq("q1", "%s %s" % (ev("RUN_COMPLETED"), LOGS), "max", "@attributes.duration_ms",
               [RUN, "@attributes.pipeline", "version"])],
-          [f("q1 / 60000", "Duration (min)")], w=6, h=4, links=RUN_LINKS),
-    ts("External call time, p95 (ms)", [
-        tsreq([mq("q%d" % i, "p95:%s%s_duration%s" % (M, c, MF), "max")
-               for i, c in enumerate(["salesforce_query", "s3_upload", "dynamodb_write", "dynamodb_query"], 1)],
-              [f("q1", "Salesforce query"), f("q2", "S3 upload"), f("q3", "DynamoDB write"), f("q4", "DynamoDB query")],
-              display="line")], w=12, h=3),
+          [col("q1 / 60000", "Duration (min)")], w=6, h=4, links=RUN_LINKS),
+    chart("Time per external call, 95th percentile (seconds)", [series(
+        [mq("q%d" % i, dist("p95", "%s_duration" % c), "max") for i, (c, _) in enumerate(CALLS, 1)],
+        [{"formula": "q%d / 1000" % i, "alias": n} for i, (_, n) in enumerate(CALLS, 1)], display="line")],
+        duration=True),
 ])
 
-# ---------------------------------------------------------------- 5. Pipeline health
-def errs(call):
-    return "count:%s%s_duration{$Environment,$Pipeline,outcome:error,%s} by {pipeline}.as_count()" % (M, call, SVC)
+# ================================================================ 8 · Pipeline Health
+def call_errors(name, call):
+    return mq(name, "count:%s%s_duration%s by {pipeline}.as_count()" % (M, call, mf("outcome:error", "pipeline:*")))
 
-health = group("Pipeline Health", "vivid_pink", [
-    table("Failures by component",
-          [mq("q1", "sum:%srecords.failed%s by {pipeline}.as_count()" % (M, MF)),
-           mq("q2", "sum:%sfiles_errors%s by {pipeline}.as_count()" % (M, MFP)),
-           mq("q3", "sum:%sfiles.missing%s by {pipeline}.as_count()" % (M, MFP)),
-           mq("q4", errs("s3_upload")),
-           mq("q5", "sum:%sfailures%s by {pipeline}.as_count()" % (M, MF))],
-          [f("default_zero(q1)", "Payable generation (records failed)", RED),
-           f("default_zero(q2)", "File generation (files not written)", RED),
-           f("default_zero(q3) + default_zero(q4)", "Bucket upload (missing + upload errors)", RED),
-           f("default_zero(q5)", "Failed runs", RED)], w=7, h=3),
-    table("Failed runs by stage",
-          [mq("q1", "sum:%sfailures%s by {pipeline,stage}.as_count()" % (M, MF))],
-          [f("q1", "Failed runs", RED)], w=5, h=3),
-    stream("Failed runs: stage and error (open a row for its trace and logs)",
-           "%s %s trace_id:$Run-ID.value" % (ev("RUN_FAILED"), LF),
-           ["@attributes.pipeline", "@attributes.failed_stage", "@attributes.error_type", "trace_id", "version"], h=3),
-    table("Server and database availability: failed calls by dependency",
-          [mq("q%d" % i, errs(c)) for i, c in enumerate(
-              ["salesforce_auth", "salesforce_query", "salesforce_update", "s3_upload", "s3_read", "s3_list",
-               "dynamodb_read", "dynamodb_write", "dynamodb_query", "secrets_read", "sns_publish"], 1)],
-          [f("default_zero(q1) + default_zero(q2) + default_zero(q3)", "Salesforce", RED),
-           f("default_zero(q4) + default_zero(q5) + default_zero(q6)", "S3", RED),
-           f("default_zero(q7) + default_zero(q8) + default_zero(q9)", "DynamoDB", RED),
-           f("default_zero(q10)", "Secrets Manager", RED),
-           f("default_zero(q11)", "SNS", RED)], w=7, h=3),
-    status("Availability alerts", 'tag:"%s" tag:"check:availability"' % WF, w=5, h=3),
-    ts("Runs by status per day", [
-        tsreq([mq("q1", "sum:%sexecutions%s by {pipeline,status}.as_count()%s" % (M, MF, DAY))], [f("q1", "Runs")])], w=12, h=3),
+
+health = group("8 · Pipeline Health", "vivid_pink", [
+    table("Failures by component", [
+        mq("q1", cnt("records.failed", group=["pipeline"])),
+        mq("q2", cnt("files_errors", group=["pipeline"], payer=True)),
+        mq("q3", cnt("files.missing", group=["pipeline"], payer=True)),
+        call_errors("q4", "s3_upload"),
+        mq("q5", cnt("failures", group=["pipeline"]))],
+        [col("default_zero(q1)", "Payable generation", "fail"), col("default_zero(q2)", "File generation", "fail"),
+         col(dz("q3", "q4"), "Bucket upload", "fail"), col("default_zero(q5)", "Failed runs", "fail")], w=7),
+    table("Failed runs by stage", [mq("q1", cnt("failures", group=["pipeline", "stage"]))],
+          [col("default_zero(q1)", "Failed runs", "fail")], w=5),
+    table("Server and database availability: failed calls", [
+        call_errors("q1", "salesforce_auth"), call_errors("q2", "salesforce_query"), call_errors("q3", "salesforce_update"),
+        call_errors("q4", "s3_upload"), call_errors("q5", "s3_read"), call_errors("q6", "s3_list"),
+        call_errors("q7", "dynamodb_read"), call_errors("q8", "dynamodb_write"), call_errors("q9", "dynamodb_query"),
+        call_errors("q10", "secrets_read"), call_errors("q11", "sns_publish")],
+        [col(dz("q1", "q2", "q3"), "HealthCloud", "fail"), col(dz("q4", "q5", "q6"), "Bucket", "fail"),
+         col(dz("q7", "q8", "q9"), "Database", "fail"), col("default_zero(q10)", "Credentials store", "fail"),
+         col("default_zero(q11)", "Notifications", "fail"),
+         col(dz(*["q%d" % i for i in range(1, 12)]), "Total", "fail")], w=8),
+    status("Availability alerts", 'tag:"%s" tag:"check:availability"' % WF, w=4, h=3),
+    stream("Failed runs: stage and error (open a row for the run's trace and logs)",
+           "%s %s" % (ev("RUN_FAILED"), LOGS),
+           ["@attributes.pipeline", "@attributes.failed_stage", "@attributes.error_type", "trace_id", "version"]),
 ])
 
-# ---------------------------------------------------------------- 6. Rebill
-rb = lambda m: "sum:%s%s%s by {payer_contract}.as_count()" % (M, m, MFR)
-rebill = group("Rebill Worksheets", "vivid_purple", [
-    note("Rebill is not part of the Capitation/Outreach scope. It starts when a worksheet is uploaded and reports per "
-         "`payer_contract`. Filter it with **Payer-Contract**. Worksheet file names and exception-report links are left out because they could point to member data.", color="purple"),
-    qv("Worksheets received", "sum:%sfiles.received%s.as_count()" % (M, MFR), cf=None),
-    qv("Worksheets completed", "sum:%sfiles.completed{$Environment,pipeline:%s,status:completed,%s}.as_count()" % (M, REB, SVC),
-       cf=[{"comparator": ">", "value": 0, "palette": "white_on_green"}]),
-    qv("Worksheets failed", "sum:%sfiles.completed{$Environment,pipeline:%s,status:failed,%s}.as_count()" % (M, REB, SVC)),
-    qv("Records unaccounted (must be 0)", "sum:%srecords.unaccounted%s.as_count()" % (M, MFR)),
-    table("Worksheet rows → claims per payer contract",
-          [mq("q1", rb("records.in_file")), mq("q2", rb("claims.generated")), mq("q3", rb("records.held")),
-           mq("q4", rb("records.unaccounted")), mq("q5", rb("claims.placed")), mq("q6", rb("claims.write_failed"))],
-          [f("default_zero(q1)", "Rows in worksheet"), f("default_zero(q2)", "Claims generated"),
-           f("default_zero(q3)", "Held"), f("default_zero(q4)", "Unaccounted", RED),
-           f("default_zero(q5)", "Claims placed"),
-           f("default_zero(q2) - default_zero(q5)", "Generated − placed", MISMATCH),
-           f("default_zero(q6)", "Write failed", RED)], w=8, h=4),
-    table("Held rows by reason",
-          [mq("q1", "sum:%srecords.held%s by {reason}.as_count()" % (M, MFR))], [f("q1", "Held")], w=4, h=4),
-    table("Worksheet checks",
-          [mq("q1", "sum:%sfiles.duplicate{$Environment,pipeline:%s,%s}.as_count()" % (M, REB, SVC)),
-           mq("q2", "sum:%sclaims.repeat_rebill{$Environment,pipeline:%s,%s}.as_count()" % (M, REB, SVC)),
-           mq("q3", "sum:%sfiles.layout_failed{$Environment,pipeline:%s,%s}.as_count()" % (M, REB, SVC)),
-           mq("q4", "sum:%sverification.unavailable{$Environment,pipeline:%s,%s}.as_count()" % (M, REB, SVC)),
-           mq("q5", "sum:%sexception_report.failed{$Environment,pipeline:%s,%s}.as_count()" % (M, REB, SVC))],
-          [f("default_zero(q1)", "Duplicate worksheets"), f("default_zero(q2)", "Rows already rebilled"),
-           f("default_zero(q3)", "Layout check failed", RED), f("default_zero(q4)", "HealthCloud/CTT unavailable", RED),
-           f("default_zero(q5)", "Exception report not stored", RED)], w=6, h=2),
-    ts("Upload-to-pickup lag, p95 (minutes)", [
-        tsreq([mq("q1", "p95:%sprocessing.lag{$Environment,pipeline:%s,%s} by {trigger}" % (M, REB, SVC), "max")],
-              [f("q1 / 60000", "Lag (min)")], display="line")], w=6, h=2),
-    stream("Worksheet events (counts only)",
-           "%s %s %s $Environment @attributes.pipeline:%s trace_id:$Run-ID.value" % (
-               ev("FILE_RECEIVED", "FILE_COMPLETED", "FILE_DUPLICATE", "LAYOUT_CHECK_FAILED", "REPEAT_REBILL",
-                  "RECORDS_HELD", "RECORDS_UNACCOUNTED"), LWF, SVC, REB),
-           [EV, "@attributes.trigger", "@attributes.status", "@attributes.records_in_file",
-            "@attributes.claims_generated", "@attributes.records_held", "@attributes.records_unaccounted",
-            "@attributes.reason", "trace_id", "version"], h=4),
+# ================================================================ 9 · Rebill Worksheets
+REBILL_LOGS = "%s %s $Environment $Version @attributes.pipeline:%s" % (LWF, SVC, REB)
+rebill = group("9 · Rebill Worksheets", "vivid_purple", [
+    note("Rebill starts when a worksheet is uploaded, not on a schedule. It reports per payer contract "
+         "(filter: **Payer-Contract**). Worksheet names and exception-report links are not shown.", color="purple"),
+    tile("Worksheets received", [mq("q1", cnt("files.received", rebill=True))], "default_zero(q1)", w=3),
+    tile("Worksheets completed", [mq("q1", cnt("files.completed", "status:completed", rebill=True))], "default_zero(q1)", "ok", w=3),
+    tile("Worksheets failed", [mq("q1", cnt("files.completed", "status:failed", rebill=True))], "default_zero(q1)", "fail", w=3),
+    tile("Rows unaccounted (must be 0)", [mq("q1", cnt("records.unaccounted", rebill=True))], "default_zero(q1)", "fail", w=3),
+    table("Worksheet rows to replacement claims, per payer contract", [
+        mq("q%d" % i, cnt(m, group=["payer_contract"], rebill=True)) for i, m in enumerate(
+            ["records.in_file", "claims.generated", "records.held", "records.unaccounted", "claims.placed",
+             "claims.write_failed"], 1)],
+        [col("default_zero(q1)", "Rows in worksheet"), col("default_zero(q2)", "Claims generated"),
+         col("default_zero(q3)", "Held", "warn"), col("default_zero(q4)", "Unaccounted", "fail"),
+         col("default_zero(q5)", "Claims placed"), col("default_zero(q2) - default_zero(q5)", "Not placed (mismatch)", "mismatch"),
+         col("default_zero(q6)", "Could not be placed", "fail")], w=8, h=4, sort_by=0),
+    table("Held rows by reason", [mq("q1", cnt("records.held", group=["reason"], rebill=True))],
+          [col("default_zero(q1)", "Rows", "warn")], w=4, h=4),
+    table("Worksheet checks", [
+        mq("q1", cnt("files.duplicate", rebill=True)), mq("q2", cnt("claims.repeat_rebill", rebill=True)),
+        mq("q3", cnt("files.layout_failed", rebill=True)), mq("q4", cnt("verification.unavailable", rebill=True)),
+        mq("q5", cnt("exception_report.failed", rebill=True))],
+        [col("default_zero(q1)", "Duplicate worksheets", "warn"), col("default_zero(q2)", "Rows already rebilled", "warn"),
+         col("default_zero(q3)", "Layout check failed", "fail"), col("default_zero(q4)", "HealthCloud or CTT unavailable", "fail"),
+         col("default_zero(q5)", "Exception report not stored", "fail")], w=12, h=2, sort_by=0),
+    chart("Time from worksheet upload to pickup (minutes)", [series(
+        [mq("q1", "p95:%sprocessing.lag%s by {trigger}" % (M, mf("trigger:*", rebill=True)), "max")],
+        [{"formula": "q1 / 60000", "alias": "Wait"}], display="line")], duration=True),
 ])
 
-# ---------------------------------------------------------------- 7. Deployments
-deploy = group("Deployments", "gray", [
-    table("Deployed version per environment and pipeline (last 24h)",
-          [lq("q1", "%s %s %s" % (ev("RUN_STARTED", "FILE_RECEIVED"), LWF, SVC), "count", None, ["env", "@attributes.pipeline", "version"])],
-          [f("q1", "Runs started")], w=5, h=3),
-    ts("Runs per day by code version (markers = Jenkins deployments)", [
-        tsreq([mq("q1", "sum:%sexecutions%s by {version}.as_count()%s" % (M, MF, DAY))], [f("q1", "Runs")])], w=7, h=3),
-    stream("Version used by each run",
-           "%s %s trace_id:$Run-ID.value version:$Version.value" % (ev("RUN_STARTED"), LF),
-           ["@attributes.pipeline", "trace_id", "version", "@attributes.trigger"], w=5, h=4),
-    ({"title": "Jenkins deployment history (status, duration, version)", "title_size": "16", "title_align": "left",
+# ================================================================ 10 · Deployments
+deploy = group("10 · Deployments", "gray", [
+    table("Code version per environment and pipeline",
+          [lq("q1", "%s %s %s" % (ev("RUN_STARTED", "FILE_RECEIVED"), LWF, SVC), "count", None,
+              ["env", "@attributes.pipeline", "version"])],
+          [col("q1", "Runs started")], w=5, h=3),
+    chart("Runs per code version (markers = Jenkins deployments)", [series(
+        [mq("q1", cnt("executions", group=["version"], roll=HOUR))], [{"formula": "q1", "alias": "Runs"}])], w=7, h=3),
+    ({"title": "Deployment history from Jenkins: status, duration and version", "title_size": "16", "title_align": "left",
       "type": "list_stream",
-      "requests": [{"response_format": "event_list",
-                    "query": {"data_source": "ci_pipeline_stream",
+      "requests": [{"query": {"data_source": "ci_pipeline_stream",
                               "query_string": "ci_level:pipeline @ci.provider.name:jenkins @ci.pipeline.name:*claim*processor* $Environment",
                               "indexes": []},
                     "columns": [{"field": "timestamp", "width": "auto"}, {"field": "@ci.status", "width": "auto"},
                                 {"field": "@duration", "width": "auto"}, {"field": "@ci.pipeline.name", "width": "auto"},
                                 {"field": "@ci.pipeline.number", "width": "auto"}, {"field": "version", "width": "auto"},
-                                {"field": "@git.commit.sha", "width": "auto"}]}]}, 7, 4),
-    note("**Deployment markers** on every timeseries come from Jenkins events (`%s`). They need the Datadog Jenkins plugin, "
-         "with `service:claim-generator`, `env:<env>` and `version:<build>` added as tags on the deploy job. "
-         "**Deployment history** needs CI Visibility for Jenkins. Runs show the version from the `version` tag (OTel `service.version`)." % JENKINS),
+                                {"field": "@git.commit.sha", "width": "auto"}],
+                    "response_format": "event_list"}]}, 7, 4),
+    stream("Code version used by each run", "%s %s" % (ev("RUN_STARTED"), LOGS),
+           ["@attributes.pipeline", "trace_id", "version"], w=5, h=4),
 ])
 
-# ---------------------------------------------------------------- 8. Alerts
+# ================================================================ 11 · Alerts
 open_q = 'tag:"%s" tag:"pipeline:%s" status:(alert OR warn OR "no data")'
-alerts = group("Alerts", "red", [
-    status("Open alerts — Capitation (groups show payer and contract)", open_q % (WF, CAP), w=4, h=4),
-    status("Open alerts — Outreach (groups show payer and contract)", open_q % (WF, OUT_P), w=4, h=4),
-    status("Open alerts — Rebill (groups show payer_contract)", open_q % (WF, REB), w=4, h=4),
+alerts = group("11 · Open Alerts", "red", [
+    status("Capitation (each alert shows payer and contract)", open_q % (WF, CAP)),
+    status("Outreach (each alert shows payer and contract)", open_q % (WF, OUT_P)),
+    status("Rebill (each alert shows payer contract)", open_q % (WF, REB)),
 ])
 
-privacy = group("About this dashboard", "white", [
-    note("**No member data.** Every section shows counts, durations, statuses, payer/contract codes, run IDs and versions only. "
-         "Log tables pick their columns explicitly, so they never show the raw log message, file names or exception-report links. "
-         "Before adding a column, check that it cannot hold member values. A Sensitive Data Scanner rule on `service:claim-generator` is the backstop.", h=1),
+# ================================================================ 12 · Activity Log
+activity = group("12 · Activity Log", "white", [
+    stream("Run events", "%s %s" % (ev("RUN_STARTED", "RUN_COMPLETED", "RUN_FAILED"), LOGS),
+           [EV, "@attributes.pipeline", "@attributes.status", "@attributes.duration_ms", "trace_id", "version"], h=4),
+    stream("Claim files missing from the bucket (counts only)", "%s %s" % (ev("FILES_MISSING"), LOGS),
+           ["@attributes.pipeline", "@attributes.folder", "@attributes.files_missing", "trace_id", "version"]),
+    stream("Rebill worksheet events (counts only)",
+           "%s %s" % (ev("FILE_RECEIVED", "FILE_COMPLETED", "FILE_DUPLICATE", "LAYOUT_CHECK_FAILED", "REPEAT_REBILL",
+                         "RECORDS_HELD", "RECORDS_UNACCOUNTED"), REBILL_LOGS),
+           [EV, "@attributes.status", "@attributes.records_in_file", "@attributes.claims_generated",
+            "@attributes.records_held", "@attributes.records_unaccounted", "@attributes.reason", "trace_id"]),
 ])
+
+# ================================================================ dashboard
+intro = note(
+    "**Claim processor operations: Capitation and Outreach** (Rebill at the end). Follows each daily run from records "
+    "retrieved from HealthCloud, to payables, to claim files placed in the bucket. Filters: Environment, Pipeline, "
+    "Payer, Contract, Version (Payer-Contract applies to Rebill only). Generated by `claim-processor/generate.py`. "
+    "Edits made in the Datadog UI are lost on the next import.\n\n"
+    "**How to read it.** **Red** = a failure that needs action; **green** = none. **Yellow** = a business exception "
+    "that is reported but does not stop processing. In tables, a blank cell means none. Payable tables are the "
+    "exception: they show 0. Pick a time range that covers at least one run. **No member data** is shown on this dashboard.",
+    h=3)
+top = [{"definition": intro[0], "layout": {"x": 0, "y": 0, "width": 12, "height": intro[2]}}]
+y = intro[2]
+for g in [summary, daily, retrieval, exceptions, payables, files, proc, health, rebill, deploy, alerts, activity]:
+    g["layout"]["y"] = y
+    y += g["layout"]["height"]
+    top.append(g)
 
 TV = lambda name, prefix, vals=(), default="*": {"name": name, "prefix": prefix, "available_values": list(vals), "default": default}
 dash = {
-    "title": "Claim Processor — Capitation & Outreach",
-    "description": "cmd-claim-processor Glue job: daily runs vs the 12:30 AM PT schedule, files generated vs placed, payables per payer contract, processing time, failures by component, Jenkins deployments and open alerts. Rebill worksheets included. No member data.",
+    "title": "Claim Processor: Capitation & Outreach Operations",
+    "description": "cmd-claim-processor daily runs (Capitation, Outreach) against the 12:30 AM PT schedule: records retrieved, payables per payer contract, claim files generated and placed in the bucket, processing time, failures by component, Jenkins deployments and open alerts. Rebill worksheets at the end. No member data.",
+    "widgets": top,
     "template_variables": [
-        TV("Environment", "env", ["dev", "qa", "uat", "prod"], "dev"),
+        TV("Environment", "env", [], "dev"),
         TV("Pipeline", "pipeline", [CAP, OUT_P, REB]),
         TV("Payer", "payer"),
         TV("Contract", "contract"),
         TV("Payer-Contract", "payer_contract"),
         TV("Version", "version"),
-        TV("Run-ID", "trace_id"),
     ],
-    "layout_type": "ordered", "notify_list": [], "reflow_type": "fixed", "pause_auto_refresh": False,
-    "widgets": [run_overview, files, payables, proc, health, deploy, alerts, rebill, privacy],
+    "template_variable_presets": [
+        {"name": LABEL[p], "template_variables": [{"name": "Pipeline", "values": [p]}]} for p in (CAP, OUT_P, REB)
+    ],
+    "layout_type": "ordered", "notify_list": [], "pause_auto_refresh": False, "reflow_type": "fixed",
 }
-_y = 0
-for g in dash["widgets"]:
-    g["layout"]["y"] = _y
-    _y += g["layout"]["height"]
 os.makedirs(os.path.join(OUT, "monitors"), exist_ok=True)
 with open(os.path.join(OUT, "dashboard.json"), "w") as fh:
-    json.dump(dash, fh, indent=1, ensure_ascii=False)
+    json.dump(dash, fh, indent=2, ensure_ascii=False)
     fh.write("\n")
 
 # ---------------------------------------------------------------- monitors
@@ -398,7 +559,7 @@ def log_mon(name, query, msg, pipeline, check, crit=0, prio=2, options=None):
 
 
 D = "[Dev][Claims]"
-E = "env:dev,%s" % SVC
+E = "env:dev,%s,%s" % (SVC, MWF)
 mons = []
 for p in (CAP, OUT_P):
     P = LABEL[p]

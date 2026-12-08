@@ -1,7 +1,7 @@
 {
   "name": "[Dev][Claims][Rebill] {{source.name}} unavailable during verification",
   "type": "query alert",
-  "query": "sum(last_1h):sum:ecm.cmd_claim_processor_glue_job.verification.unavailable{env:dev,service:claim-generator,pipeline:rebill} by {source}.as_count() > 0",
+  "query": "sum(last_1h):sum:ecm.cmd_claim_processor_glue_job.verification.unavailable{env:dev,service:claim-generator,workflow:claim-processing,pipeline:rebill} by {source}.as_count() > 0",
   "message": "Rebill could not reach {{source.name}} (HealthCloud or CTT).\n\n__NOTIFY__",
   "tags": [
     "workflow:claim-processing",

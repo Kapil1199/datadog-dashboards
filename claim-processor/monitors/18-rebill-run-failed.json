@@ -1,7 +1,7 @@
 {
   "name": "[Dev][Claims][Rebill] Run failed at stage {{stage.name}}",
   "type": "query alert",
-  "query": "sum(last_1h):sum:ecm.cmd_claim_processor_glue_job.failures{env:dev,service:claim-generator,pipeline:rebill} by {stage}.as_count() > 0",
+  "query": "sum(last_1h):sum:ecm.cmd_claim_processor_glue_job.failures{env:dev,service:claim-generator,workflow:claim-processing,pipeline:rebill} by {stage}.as_count() > 0",
   "message": "Rebill run failed at stage {{stage.name}}.\n\n__NOTIFY__",
   "tags": [
     "workflow:claim-processing",

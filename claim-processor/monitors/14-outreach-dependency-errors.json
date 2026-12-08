@@ -1,7 +1,7 @@
 {
   "name": "[Dev][Claims][Outreach] Salesforce / S3 / DynamoDB call errors",
   "type": "query alert",
-  "query": "sum(last_1h):default_zero(count:ecm.cmd_claim_processor_glue_job.salesforce_auth_duration{env:dev,service:claim-generator,pipeline:decline_outreach,outcome:error}.as_count()) + default_zero(count:ecm.cmd_claim_processor_glue_job.s3_upload_duration{env:dev,service:claim-generator,pipeline:decline_outreach,outcome:error}.as_count()) + default_zero(count:ecm.cmd_claim_processor_glue_job.dynamodb_write_duration{env:dev,service:claim-generator,pipeline:decline_outreach,outcome:error}.as_count()) > 0",
+  "query": "sum(last_1h):default_zero(count:ecm.cmd_claim_processor_glue_job.salesforce_auth_duration{env:dev,service:claim-generator,workflow:claim-processing,pipeline:decline_outreach,outcome:error}.as_count()) + default_zero(count:ecm.cmd_claim_processor_glue_job.s3_upload_duration{env:dev,service:claim-generator,workflow:claim-processing,pipeline:decline_outreach,outcome:error}.as_count()) + default_zero(count:ecm.cmd_claim_processor_glue_job.dynamodb_write_duration{env:dev,service:claim-generator,workflow:claim-processing,pipeline:decline_outreach,outcome:error}.as_count()) > 0",
   "message": "Outreach could not reach Salesforce, S3 or DynamoDB. See Pipeline Health > availability.\n\n__NOTIFY__",
   "tags": [
     "workflow:claim-processing",

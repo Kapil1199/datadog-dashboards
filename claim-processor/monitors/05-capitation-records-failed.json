@@ -1,7 +1,7 @@
 {
   "name": "[Dev][Claims][Capitation] Records failed during payable generation",
   "type": "query alert",
-  "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.records.failed{env:dev,service:claim-generator,pipeline:capitation} by {kind}.as_count() > 0",
+  "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.records.failed{env:dev,service:claim-generator,workflow:claim-processing,pipeline:capitation} by {kind}.as_count() > 0",
   "message": "{{value}} record(s) failed ({{kind.name}}) during payable generation.\n\n__NOTIFY__",
   "tags": [
     "workflow:claim-processing",

@@ -1,7 +1,7 @@
 {
   "name": "[Dev][Claims][Outreach] Run took longer than 60 minutes",
   "type": "query alert",
-  "query": "max(last_1d):max:ecm.cmd_claim_processor_glue_job.duration{env:dev,service:claim-generator,pipeline:decline_outreach} > 3600000",
+  "query": "max(last_1d):max:ecm.cmd_claim_processor_glue_job.duration{env:dev,service:claim-generator,workflow:claim-processing,pipeline:decline_outreach} > 3600000",
   "message": "Outreach run took longer than 60 minutes ({{value}} ms). See Processing Time on the dashboard.\n\n__NOTIFY__",
   "tags": [
     "workflow:claim-processing",
