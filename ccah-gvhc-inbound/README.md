@@ -9,7 +9,6 @@ against what Datadog showed in dev.
 | `dashboard-ccah.json`, `dashboard-gvhc.json` | One dashboard per pipeline, with 9 sections from the requirements: feed overview, file activity, record counts, data quality, storage, exceptions, pipeline health, deployments, alerts. They differ only in the workflow value. |
 | `monitors/NN-<ccah\|gvhc>-*.json` | 9 log monitors per pipeline (18 files), one per file, multi-alert by component |
 | `monitors/create_all.sh` | Creates all monitors through the API (needs API keys; otherwise import them one by one) |
-| `build.py` | Generates both dashboards and `monitors/`. **Edit this, not the JSON**, then run `python3 ccah-gvhc-inbound/build.py` |
 | `catalog.json` | Machine-readable catalog: components, event names, levels, error codes and metrics |
 
 ## Install

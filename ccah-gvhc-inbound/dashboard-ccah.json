@@ -1,6 +1,6 @@
 {
   "title": "CCAH Inbound Pipeline",
-  "description": "CCAH inbound member-file pipeline (workflow mif-ccah-data-processing-pipeline). Built from ccah-gvhc-inbound/catalog.json by build.py.",
+  "description": "CCAH inbound member-file pipeline (workflow mif-ccah-data-processing-pipeline). Built from ccah-gvhc-inbound/catalog.json.",
   "layout_type": "ordered",
   "reflow_type": "fixed",
   "default_timeframe": {

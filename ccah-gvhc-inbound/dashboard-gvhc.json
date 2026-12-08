@@ -1,6 +1,6 @@
 {
   "title": "GVHC Inbound Pipeline",
-  "description": "GVHC inbound member-file pipeline (workflow mif-gvhc-data-processing-pipeline). Built from ccah-gvhc-inbound/catalog.json by build.py.",
+  "description": "GVHC inbound member-file pipeline (workflow mif-gvhc-data-processing-pipeline). Built from ccah-gvhc-inbound/catalog.json.",
   "layout_type": "ordered",
   "reflow_type": "fixed",
   "default_timeframe": {
