@@ -6,7 +6,7 @@ against what Datadog showed in dev.
 
 | Path | What it is |
 |---|---|
-| `dashboard-ccah.json`, `dashboard-gvhc.json` | One dashboard per pipeline, written for the RunOps team in plain language and laid out like the H3C operations dashboard. Two intro notes come first, then these groups in the order the data flows: Pipeline Overview, Needs Attention, Step 1–2: Files from the Partner, Step 3: Records Cleaned and Checked, Step 4a: HealthCloud (Salesforce), Step 4b: HealthLake, Other Documents, Step Health, Troubleshooting. Values are colored red (failure), yellow (business exception) or green (OK). The two dashboards differ only in the workflow value. |
+| `dashboard-ccah.json`, `dashboard-gvhc.json` | One dashboard per pipeline, written for the RunOps team in plain language and laid out like the H3C operations dashboard. Two intro notes come first, then these groups in the order the data flows: Pipeline Overview, Needs Attention, Step 1–2: Files from the Partner, Step 3: Records Cleaned and Checked, Step 4a: HealthCloud (Salesforce), Step 4b: HealthLake, Other Documents, Step Health, Troubleshooting. Value text uses Datadog's standard red (failure), yellow (business exception) and green (OK). The two dashboards differ only in the workflow value. |
 | `monitors/NN-<ccah\|gvhc>-*.json` | 9 log monitors per pipeline (18 files), one per file, multi-alert by component |
 | `monitors/create_all.sh` | Creates all monitors through the API (needs API keys; otherwise import them one by one) |
 | `catalog.json` | Machine-readable catalog: components, event names, levels, error codes and metrics |

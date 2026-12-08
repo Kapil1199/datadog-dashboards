@@ -112,14 +112,12 @@
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -195,14 +193,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -252,14 +248,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -310,14 +304,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -388,14 +380,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -610,14 +600,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FFD600"
+                      "palette": "yellow_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -667,14 +655,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FFD600"
+                      "palette": "yellow_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -703,7 +689,7 @@
                       "data_source": "logs",
                       "name": "a",
                       "search": {
-                        "query": "(@component:download-lambda-function @event_name:FILE_PROCESSED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
+                        "query": "(@component:download-lambda-function @event_name:JOB_STARTED) $Environment @workflow:mif-gvhc-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -741,14 +727,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FFD600"
+                      "palette": "yellow_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -798,14 +782,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FFD600"
+                      "palette": "yellow_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -1013,14 +995,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -1493,14 +1473,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FFD600"
+                      "palette": "yellow_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -1617,14 +1595,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FFD600"
+                      "palette": "yellow_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -1717,14 +1693,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -1896,14 +1870,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -1944,14 +1916,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -1992,14 +1962,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -2040,14 +2008,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -2088,14 +2054,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -2136,14 +2100,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -2184,14 +2146,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -2483,14 +2443,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FF0000"
+                      "palette": "red_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
@@ -2540,14 +2498,12 @@
                     {
                       "comparator": ">",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#FFD600"
+                      "palette": "yellow_on_white"
                     },
                     {
                       "comparator": "<=",
                       "value": 0,
-                      "palette": "custom_text",
-                      "custom_fg_color": "#00E000"
+                      "palette": "green_on_white"
                     }
                   ]
                 }
