@@ -7,7 +7,8 @@ M = "ecm.cmd_claim_processor_glue_job."
 SVC = "service:claim-generator"
 EV = "@event.name"          # log attribute holding event_name (RUN_STARTED, ...)
 RUN = "trace_id"            # one trace per Glue run = run ID
-CAP, OUT_P, REB = "capitation", "outreach", "rebill"   # pipeline tag values
+CAP, OUT_P, REB = "capitation", "decline_outreach", "rebill"   # pipeline tag values
+LABEL = {CAP: "Capitation", OUT_P: "Outreach", REB: "Rebill"}
 JENKINS = "source:jenkins service:claim-generator"
 WF = "workflow:claim-processing"          # monitor tag (alerts widgets select on it)
 LWF = "@workflow:claim-processing"        # log attribute every log widget filters on
@@ -133,7 +134,7 @@ DAY = ".rollup(sum, 86400)"
 # ---------------------------------------------------------------- 1. Run overview
 def missed_chart(p):
     q = "sum:%sexecutions{$Environment,pipeline:%s,%s}.as_count()%s" % (M, p, SVC, DAY)
-    return ts("%s — runs per day (red bar = no run that day)" % p.capitalize(), [
+    return ts("%s — runs per day (red bar = no run that day)" % LABEL[p], [
         tsreq([mq("q1", q)], [f("default_zero(q1)", "Runs")], palette="green"),
         tsreq([mq("q1", q)], [f("clamp_min(1 - default_zero(q1), 0)", "Missed run")], palette="red"),
     ], markers=[{"value": "y = 1", "display_type": "info dashed", "label": "1 run expected"}])
@@ -400,40 +401,40 @@ D = "[Dev][Claims]"
 E = "env:dev,%s" % SVC
 mons = []
 for p in (CAP, OUT_P):
-    P = p.capitalize()
+    P = LABEL[p]
     mons += [
-        ("%s-did-not-start-by-1-30-am-pt" % p, log_mon(
+        ("%s-did-not-start-by-1-30-am-pt" % P.lower(), log_mon(
             "%s[%s] Run did not start by 1:30 AM PT" % (D, P),
             'logs("%s @attributes.pipeline:%s %s @workflow:claim-processing env:dev").index("*").rollup("count").last("2h") < 1' % (ev("RUN_STARTED"), p, SVC),
             "%s did not start its 12:30 AM PT run. Mark the day as a missed run. See Claim Processor dashboard > Run Overview." % P,
             p, "daily-run", crit=1, prio=1,
             options={"include_tags": False, "scheduling_options": {"custom_schedule": {"recurrences": [
                 {"rrule": "FREQ=DAILY;INTERVAL=1;BYHOUR=1;BYMINUTE=30", "timezone": "America/Los_Angeles"}]}}})),
-        ("%s-run-failed" % p, metric_mon(
+        ("%s-run-failed" % P.lower(), metric_mon(
             "%s[%s] Run failed at stage {{stage.name}}" % (D, P),
             "sum(last_1h):sum:%sfailures{%s,pipeline:%s} by {stage}.as_count() > 0" % (M, E, p),
             "%s run failed at stage {{stage.name}}. Open the RUN_FAILED log on the dashboard (Pipeline Health) for the trace and error type." % P,
             p, "job-failure", prio=1)),
-        ("%s-files-missing-from-bucket" % p, metric_mon(
+        ("%s-files-missing-from-bucket" % P.lower(), metric_mon(
             "%s[%s] Claim files missing from bucket for {{payer.name}} / {{contract.name}}" % (D, P),
             "sum(last_1d):sum:%sfiles.missing{%s,pipeline:%s} by {payer,contract,folder}.as_count() > 0" % (M, E, p),
             "{{value}} claim file(s) not found in {{folder.name}} after upload. Payer {{payer.name}}, contract {{contract.name}}.",
             p, "file-placement", prio=1)),
-        ("%s-file-write-errors" % p, metric_mon(
+        ("%s-file-write-errors" % P.lower(), metric_mon(
             "%s[%s] Claim files not written for {{payer.name}} / {{contract.name}}" % (D, P),
             "sum(last_1d):sum:%sfiles_errors{%s,pipeline:%s} by {payer,contract}.as_count() > 0" % (M, E, p),
             "{{value}} claim file(s) could not be written. Payer {{payer.name}}, contract {{contract.name}}.",
             p, "file-generation")),
-        ("%s-records-failed" % p, metric_mon(
+        ("%s-records-failed" % P.lower(), metric_mon(
             "%s[%s] Records failed during payable generation" % (D, P),
             "sum(last_1d):sum:%srecords.failed{%s,pipeline:%s} by {kind}.as_count() > 0" % (M, E, p),
             "{{value}} record(s) failed ({{kind.name}}) during payable generation.", p, "payable-generation", prio=3)),
-        ("%s-run-took-longer-than-60-min" % p, metric_mon(
+        ("%s-run-took-longer-than-60-min" % P.lower(), metric_mon(
             "%s[%s] Run took longer than 60 minutes" % (D, P),
             "max(last_1d):max:%sduration{%s,pipeline:%s} > 3600000" % (M, E, p),
             "%s run took longer than 60 minutes ({{value}} ms). See Processing Time on the dashboard." % P,
             p, "duration", crit=3600000, prio=3)),
-        ("%s-dependency-errors" % p, metric_mon(
+        ("%s-dependency-errors" % P.lower(), metric_mon(
             "%s[%s] Salesforce / S3 / DynamoDB call errors" % (D, P),
             "sum(last_1h):default_zero(count:%ssalesforce_auth_duration{%s,pipeline:%s,outcome:error}.as_count()) + default_zero(count:%ss3_upload_duration{%s,pipeline:%s,outcome:error}.as_count()) + default_zero(count:%sdynamodb_write_duration{%s,pipeline:%s,outcome:error}.as_count()) > 0" % (M, E, p, M, E, p, M, E, p),
             "%s could not reach Salesforce, S3 or DynamoDB. See Pipeline Health > availability." % P,

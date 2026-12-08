@@ -18,7 +18,7 @@
    "prefix": "pipeline",
    "available_values": [
     "capitation",
-    "outreach",
+    "decline_outreach",
     "rebill"
    ],
    "default": "*"
@@ -336,7 +336,7 @@
           {
            "data_source": "metrics",
            "name": "q1",
-           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,pipeline:outreach,service:claim-generator}.as_count().rollup(sum, 86400)",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,pipeline:decline_outreach,service:claim-generator}.as_count().rollup(sum, 86400)",
            "aggregator": "sum"
           }
          ],
@@ -359,7 +359,7 @@
           {
            "data_source": "metrics",
            "name": "q1",
-           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,pipeline:outreach,service:claim-generator}.as_count().rollup(sum, 86400)",
+           "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,pipeline:decline_outreach,service:claim-generator}.as_count().rollup(sum, 86400)",
            "aggregator": "sum"
           }
          ],
@@ -2445,7 +2445,7 @@
        "hide_zero_counts": true,
        "show_status": true,
        "last_triggered_format": "relative",
-       "query": "tag:\"workflow:claim-processing\" tag:\"pipeline:outreach\" status:(alert OR warn OR \"no data\")",
+       "query": "tag:\"workflow:claim-processing\" tag:\"pipeline:decline_outreach\" status:(alert OR warn OR \"no data\")",
        "sort": "status,asc",
        "count": 50,
        "start": 0,

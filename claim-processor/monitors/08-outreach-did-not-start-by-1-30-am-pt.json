@@ -1,13 +1,13 @@
 {
   "name": "[Dev][Claims][Outreach] Run did not start by 1:30 AM PT",
   "type": "log alert",
-  "query": "logs(\"@event.name:RUN_STARTED @attributes.pipeline:outreach service:claim-generator @workflow:claim-processing env:dev\").index(\"*\").rollup(\"count\").last(\"2h\") < 1",
+  "query": "logs(\"@event.name:RUN_STARTED @attributes.pipeline:decline_outreach service:claim-generator @workflow:claim-processing env:dev\").index(\"*\").rollup(\"count\").last(\"2h\") < 1",
   "message": "Outreach did not start its 12:30 AM PT run. Mark the day as a missed run. See Claim Processor dashboard > Run Overview.\n\n__NOTIFY__",
   "tags": [
     "workflow:claim-processing",
     "env:dev",
     "team:incident-response",
-    "pipeline:outreach",
+    "pipeline:decline_outreach",
     "check:daily-run"
   ],
   "priority": 1,

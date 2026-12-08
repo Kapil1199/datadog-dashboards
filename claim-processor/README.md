@@ -33,7 +33,7 @@ Every log widget filters on **`@workflow:claim-processing`**. Every monitor is t
 | Variable | Applies to | Notes |
 |---|---|---|
 | `Environment` | metrics and logs | `dev`, `qa`, `uat`, `prod` |
-| `Pipeline` | metrics (`pipeline` tag), logs (`@attributes.pipeline`) | `capitation`, `outreach`, `rebill` |
+| `Pipeline` | metrics (`pipeline` tag), logs (`@attributes.pipeline`) | `capitation`, `decline_outreach`, `rebill` |
 | `Payer`, `Contract` | payer-contract metrics and the `PAYER_COUNTS` log | Run-level widgets (duration, status) have no payer, so these filters don't apply to them |
 | `Payer-Contract` | Rebill metrics | Rebill tags `payer_contract` as one value |
 | `Version` | run widgets | The code version (`version` tag) |
@@ -71,7 +71,7 @@ Run the known test runs in `dev`, set `Run-ID` to each run's trace ID, and check
 ## Assumptions to verify
 
 - **Workflow tag on metrics.** Log widgets filter on `@workflow:claim-processing`. Metric widgets filter on `service:claim-generator` only, because the catalog does not list a `workflow` tag on metrics. If the metrics carry it, add it to `MF`, `MFP` and `MFR` in `generate.py`.
-- **Outreach `pipeline` value.** It is assumed to be `outreach` (constant `OUT_P`). The event export only shows `capitation` and `rebill` so far. The catalog calls the pipeline Decline/Outreach, so the real value may be something like `decline_outreach`.
+- **Outreach `pipeline` value.** Outreach is `decline_outreach` (constant `OUT_P`), matching `service:claim-generator @attributes.pipeline:decline_outreach`. The metrics are assumed to use the same value in their `pipeline` tag.
 - **Event name attribute.** It is assumed to be `@event.name` (constant `EV`), as in the H3C dashboard.
 - **Run ID.** The run ID is the trace ID (one trace per Glue run). If the job logs a run ID attribute, change `RUN`.
 - **Run summary in one row.** `RUN_COMPLETED` has `status` and `duration_ms` but not `scheduled_start`, so the scheduled start is on the separate timeline list. Adding `scheduled_start`, `started_at` and a `start_delay_ms` measure to `RUN_COMPLETED` and `RUN_FAILED` would put the whole run on one row and allow a lateness chart. `RUN_FAILED` has no `status`, so failed runs don't appear in the **Runs** table. They appear in the timeline and in Pipeline Health.

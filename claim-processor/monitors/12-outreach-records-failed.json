@@ -1,13 +1,13 @@
 {
   "name": "[Dev][Claims][Outreach] Records failed during payable generation",
   "type": "query alert",
-  "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.records.failed{env:dev,service:claim-generator,pipeline:outreach} by {kind}.as_count() > 0",
+  "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.records.failed{env:dev,service:claim-generator,pipeline:decline_outreach} by {kind}.as_count() > 0",
   "message": "{{value}} record(s) failed ({{kind.name}}) during payable generation.\n\n__NOTIFY__",
   "tags": [
     "workflow:claim-processing",
     "env:dev",
     "team:incident-response",
-    "pipeline:outreach",
+    "pipeline:decline_outreach",
     "check:payable-generation"
   ],
   "priority": 3,
