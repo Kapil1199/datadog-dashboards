@@ -16,19 +16,16 @@ LWF = "@workflow:claim-processing"                 # log attribute
 WF = MWF                                           # monitor tag; the Alerts widgets select on it
 EV = "@event.name"                                 # log attribute holding event_name
 RUN = "trace_id"                                   # one trace per run = run ID
-CAP, OUT_P, REB = "capitation", "decline_outreach", "rebill"
-LABEL = {CAP: "Capitation", OUT_P: "Outreach", REB: "Rebill"}
+CAP, OUT_P = "capitation", "decline_outreach"
+LABEL = {CAP: "Capitation", OUT_P: "Outreach"}
+NOT_REBILL = "!pipeline:rebill"                 # the job also runs Rebill; this dashboard leaves it out
 JENKINS = "source:jenkins service:claim-generator"
 DD_APP = "https://app.datadoghq.com"
 
 # ---------------------------------------------------------------- filters
-def mf(*extra, payer=False, rebill=False):
-    tags = ["$Environment"]
-    if rebill:
-        tags += ["$Payer-Contract", "pipeline:%s" % REB]
-    else:
-        tags += ["$Pipeline"] + (["$Payer", "$Contract"] if payer else [])
-    tags += ["$Version", SVC, MWF] + list(extra)
+def mf(*extra, payer=False):
+    tags = ["$Environment", "$Pipeline"] + (["$Payer", "$Contract"] if payer else [])
+    tags += ["$Version", SVC, MWF, NOT_REBILL] + list(extra)
     return "{%s}" % ",".join(tags)
 
 
@@ -37,9 +34,9 @@ def by(*tags):
     return [t + ":*" for t in tags], " by {%s}" % ",".join(tags)
 
 
-def cnt(metric, *extra, group=(), payer=False, rebill=False, roll=None):
+def cnt(metric, *extra, group=(), payer=False, roll=None):
     filt, clause = by(*group) if group else ([], "")
-    q = "sum:%s%s%s%s.as_count()" % (M, metric, mf(*(list(extra) + filt), payer=payer, rebill=rebill), clause)
+    q = "sum:%s%s%s%s.as_count()" % (M, metric, mf(*(list(extra) + filt), payer=payer), clause)
     return q + (".rollup(sum, %d)" % roll if roll else "")
 
 
@@ -49,7 +46,7 @@ def dist(agg, metric, *extra, group=(), roll=None):
     return q + (".rollup(%s, %d)" % ("max" if agg in ("max", "p95") else "avg", roll) if roll else "")
 
 
-LOGS = "%s %s $Environment $Version @attributes.pipeline:$Pipeline.value" % (LWF, SVC)
+LOGS = "%s %s $Environment $Version @attributes.pipeline:$Pipeline.value -@attributes.pipeline:rebill" % (LWF, SVC)
 LOGS_PC = LOGS + " @attributes.payer:$Payer.value @attributes.contract:$Contract.value"
 
 
@@ -59,7 +56,7 @@ def ev(*names):
 
 # ---------------------------------------------------------------- readable tag values (guideline 2.5)
 NAMES = {
-    "capitation": "Capitation", "decline_outreach": "Outreach", "rebill": "Rebill",
+    "capitation": "Capitation", "decline_outreach": "Outreach",
     "completed": "Completed", "completed_with_errors": "Completed with errors",
     "completed_with_exceptions": "Completed with exceptions", "failed": "Failed",
     "el_portal_contract_mismatch": "EL portal contract mismatch",
@@ -425,41 +422,10 @@ health = group("8 · Pipeline Health", "vivid_pink", [
            ["@attributes.pipeline", "@attributes.failed_stage", "@attributes.error_type", "trace_id", "version"]),
 ])
 
-# ================================================================ 9 · Rebill Worksheets
-REBILL_LOGS = "%s %s $Environment $Version @attributes.pipeline:%s" % (LWF, SVC, REB)
-rebill = group("9 · Rebill Worksheets", "vivid_purple", [
-    note("Rebill starts when a worksheet is uploaded, not on a schedule. It reports per payer contract "
-         "(filter: **Payer-Contract**). Worksheet names and exception-report links are not shown.", color="purple"),
-    tile("Worksheets received", [mq("q1", cnt("files.received", rebill=True))], "default_zero(q1)", w=3),
-    tile("Worksheets completed", [mq("q1", cnt("files.completed", "status:completed", rebill=True))], "default_zero(q1)", "ok", w=3),
-    tile("Worksheets failed", [mq("q1", cnt("files.completed", "status:failed", rebill=True))], "default_zero(q1)", "fail", w=3),
-    tile("Rows unaccounted (must be 0)", [mq("q1", cnt("records.unaccounted", rebill=True))], "default_zero(q1)", "fail", w=3),
-    table("Worksheet rows to replacement claims, per payer contract", [
-        mq("q%d" % i, cnt(m, group=["payer_contract"], rebill=True)) for i, m in enumerate(
-            ["records.in_file", "claims.generated", "records.held", "records.unaccounted", "claims.placed",
-             "claims.write_failed"], 1)],
-        [col("default_zero(q1)", "Rows in worksheet"), col("default_zero(q2)", "Claims generated"),
-         col("default_zero(q3)", "Held", "warn"), col("default_zero(q4)", "Unaccounted", "fail"),
-         col("default_zero(q5)", "Claims placed"), col("default_zero(q2) - default_zero(q5)", "Not placed (mismatch)", "mismatch"),
-         col("default_zero(q6)", "Could not be placed", "fail")], w=8, h=4, sort_by=0),
-    table("Held rows by reason", [mq("q1", cnt("records.held", group=["reason"], rebill=True))],
-          [col("default_zero(q1)", "Rows", "warn")], w=4, h=4),
-    table("Worksheet checks", [
-        mq("q1", cnt("files.duplicate", rebill=True)), mq("q2", cnt("claims.repeat_rebill", rebill=True)),
-        mq("q3", cnt("files.layout_failed", rebill=True)), mq("q4", cnt("verification.unavailable", rebill=True)),
-        mq("q5", cnt("exception_report.failed", rebill=True))],
-        [col("default_zero(q1)", "Duplicate worksheets", "warn"), col("default_zero(q2)", "Rows already rebilled", "warn"),
-         col("default_zero(q3)", "Layout check failed", "fail"), col("default_zero(q4)", "HealthCloud or CTT unavailable", "fail"),
-         col("default_zero(q5)", "Exception report not stored", "fail")], w=12, h=2, sort_by=0),
-    chart("Time from worksheet upload to pickup (minutes)", [series(
-        [mq("q1", "p95:%sprocessing.lag%s by {trigger}" % (M, mf("trigger:*", rebill=True)), "max")],
-        [{"formula": "q1 / 60000", "alias": "Wait"}], display="line")], duration=True),
-])
-
-# ================================================================ 10 · Deployments
-deploy = group("10 · Deployments", "gray", [
+# ================================================================ 9 · Deployments
+deploy = group("9 · Deployments", "gray", [
     table("Code version per environment and pipeline",
-          [lq("q1", "%s %s %s" % (ev("RUN_STARTED", "FILE_RECEIVED"), LWF, SVC), "count", None,
+          [lq("q1", "%s %s %s -@attributes.pipeline:rebill" % (ev("RUN_STARTED"), LWF, SVC), "count", None,
               ["env", "@attributes.pipeline", "version"])],
           [col("q1", "Runs started")], w=5, h=3),
     chart("Runs per code version (markers = Jenkins deployments)", [series(
@@ -480,30 +446,24 @@ deploy = group("10 · Deployments", "gray", [
 
 # ================================================================ 11 · Alerts
 open_q = 'tag:"%s" tag:"pipeline:%s" status:(alert OR warn OR "no data")'
-alerts = group("11 · Open Alerts", "red", [
-    status("Capitation (each alert shows payer and contract)", open_q % (WF, CAP)),
-    status("Outreach (each alert shows payer and contract)", open_q % (WF, OUT_P)),
-    status("Rebill (each alert shows payer contract)", open_q % (WF, REB)),
+alerts = group("10 · Open Alerts", "red", [
+    status("Capitation (each alert shows payer and contract)", open_q % (WF, CAP), w=6),
+    status("Outreach (each alert shows payer and contract)", open_q % (WF, OUT_P), w=6),
 ])
 
-# ================================================================ 12 · Activity Log
-activity = group("12 · Activity Log", "white", [
+# ================================================================ 11 · Activity Log
+activity = group("11 · Activity Log", "white", [
     stream("Run events", "%s %s" % (ev("RUN_STARTED", "RUN_COMPLETED", "RUN_FAILED"), LOGS),
            [EV, "@attributes.pipeline", "@attributes.status", "@attributes.duration_ms", "trace_id", "version"], h=4),
     stream("Claim files missing from the bucket (counts only)", "%s %s" % (ev("FILES_MISSING"), LOGS),
            ["@attributes.pipeline", "@attributes.folder", "@attributes.files_missing", "trace_id", "version"]),
-    stream("Rebill worksheet events (counts only)",
-           "%s %s" % (ev("FILE_RECEIVED", "FILE_COMPLETED", "FILE_DUPLICATE", "LAYOUT_CHECK_FAILED", "REPEAT_REBILL",
-                         "RECORDS_HELD", "RECORDS_UNACCOUNTED"), REBILL_LOGS),
-           [EV, "@attributes.status", "@attributes.records_in_file", "@attributes.claims_generated",
-            "@attributes.records_held", "@attributes.records_unaccounted", "@attributes.reason", "trace_id"]),
 ])
 
 # ================================================================ dashboard
 intro = note(
-    "**Claim processor operations: Capitation and Outreach** (Rebill at the end). Follows each daily run from records "
+    "**Claim processor operations: Capitation and Outreach.** Follows each daily run from records "
     "retrieved from HealthCloud, to payables, to claim files placed in the bucket. Filters: Environment, Pipeline, "
-    "Payer, Contract, Version (Payer-Contract applies to Rebill only). Generated by `claim-processor/generate.py`. "
+    "Payer, Contract, Version. Generated by `claim-processor/generate.py`. "
     "Edits made in the Datadog UI are lost on the next import.\n\n"
     "**How to read it.** **Red** = a failure that needs action; **green** = none. **Yellow** = a business exception "
     "that is reported but does not stop processing. In tables, a blank cell means none. Payable tables are the "
@@ -511,7 +471,7 @@ intro = note(
     h=3)
 top = [{"definition": intro[0], "layout": {"x": 0, "y": 0, "width": 12, "height": intro[2]}}]
 y = intro[2]
-for g in [summary, daily, retrieval, exceptions, payables, files, proc, health, rebill, deploy, alerts, activity]:
+for g in [summary, daily, retrieval, exceptions, payables, files, proc, health, deploy, alerts, activity]:
     g["layout"]["y"] = y
     y += g["layout"]["height"]
     top.append(g)
@@ -519,18 +479,17 @@ for g in [summary, daily, retrieval, exceptions, payables, files, proc, health, 
 TV = lambda name, prefix, vals=(), default="*": {"name": name, "prefix": prefix, "available_values": list(vals), "default": default}
 dash = {
     "title": "Claim Processor: Capitation & Outreach Operations",
-    "description": "cmd-claim-processor daily runs (Capitation, Outreach) against the 12:30 AM PT schedule: records retrieved, payables per payer contract, claim files generated and placed in the bucket, processing time, failures by component, Jenkins deployments and open alerts. Rebill worksheets at the end. No member data.",
+    "description": "cmd-claim-processor daily runs (Capitation, Outreach) against the 12:30 AM PT schedule: records retrieved, payables per payer contract, claim files generated and placed in the bucket, processing time, failures by component, Jenkins deployments and open alerts. No member data.",
     "widgets": top,
     "template_variables": [
         TV("Environment", "env", [], "dev"),
-        TV("Pipeline", "pipeline", [CAP, OUT_P, REB]),
+        TV("Pipeline", "pipeline", [CAP, OUT_P]),
         TV("Payer", "payer"),
         TV("Contract", "contract"),
-        TV("Payer-Contract", "payer_contract"),
         TV("Version", "version"),
     ],
     "template_variable_presets": [
-        {"name": LABEL[p], "template_variables": [{"name": "Pipeline", "values": [p]}]} for p in (CAP, OUT_P, REB)
+        {"name": LABEL[p], "template_variables": [{"name": "Pipeline", "values": [p]}]} for p in (CAP, OUT_P)
     ],
     "layout_type": "ordered", "notify_list": [], "pause_auto_refresh": False, "reflow_type": "fixed",
 }
@@ -601,40 +560,6 @@ for p in (CAP, OUT_P):
             "%s could not reach Salesforce, S3 or DynamoDB. See Pipeline Health > availability." % P,
             p, "availability")),
     ]
-R = "pipeline:%s" % REB
-mons += [
-    ("rebill-records-unaccounted", metric_mon(
-        "%s[Rebill] P1: worksheet records unaccounted for {{payer_contract.name}}" % D,
-        "sum(last_1d):sum:%srecords.unaccounted{%s,%s} by {payer_contract}.as_count() > 0" % (M, E, R),
-        "{{value}} worksheet record(s) are not accounted for (in file ≠ generated + held) for {{payer_contract.name}}. This is a P1.",
-        REB, "reconciliation", prio=1)),
-    ("rebill-records-held", metric_mon(
-        "%s[Rebill] Worksheet records held for {{payer_contract.name}}" % D,
-        "sum(last_1d):sum:%srecords.held{%s,%s} by {payer_contract}.as_count() > 0" % (M, E, R),
-        "{{value}} worksheet record(s) did not become a claim for {{payer_contract.name}}. Check the exception report.",
-        REB, "reconciliation", prio=3)),
-    ("rebill-claims-write-failed", metric_mon(
-        "%s[Rebill] Replacement claims failed to place for {{payer_contract.name}}" % D,
-        "sum(last_1d):sum:%sclaims.write_failed{%s,%s} by {payer_contract}.as_count() > 0" % (M, E, R),
-        "{{value}} replacement claim(s) could not be placed in the Mirth pickup folder for {{payer_contract.name}}.",
-        REB, "file-placement", prio=1)),
-    ("rebill-run-failed", metric_mon(
-        "%s[Rebill] Run failed at stage {{stage.name}}" % D,
-        "sum(last_1h):sum:%sfailures{%s,%s} by {stage}.as_count() > 0" % (M, E, R),
-        "Rebill run failed at stage {{stage.name}}.", REB, "job-failure", prio=1)),
-    ("rebill-layout-check-failed", log_mon(
-        "%s[Rebill] Worksheet layout check failed" % D,
-        'logs("%s @attributes.pipeline:%s %s @workflow:claim-processing env:dev").index("*").rollup("count").by("@attributes.reason").last("1h") > 0' % (ev("LAYOUT_CHECK_FAILED"), REB, SVC),
-        "A rebill worksheet failed its layout check: {{[@attributes.reason].name}}.", REB, "layout")),
-    ("rebill-verification-unavailable", metric_mon(
-        "%s[Rebill] {{source.name}} unavailable during verification" % D,
-        "sum(last_1h):sum:%sverification.unavailable{%s,%s} by {source}.as_count() > 0" % (M, E, R),
-        "Rebill could not reach {{source.name}} (HealthCloud or CTT).", REB, "availability")),
-    ("rebill-duplicate-worksheet", log_mon(
-        "%s[Rebill] Duplicate worksheet received" % D,
-        'logs("%s @attributes.pipeline:%s %s @workflow:claim-processing env:dev").index("*").rollup("count").last("1h") > 0' % (ev("FILE_DUPLICATE"), REB, SVC),
-        "A worksheet identical to one already processed was received. It was still processed. This is a heads-up.", REB, "duplicate", prio=4)),
-]
 for i, (slug, body) in enumerate(mons, 1):
     with open(os.path.join(OUT, "monitors", "%02d-%s.json" % (i, slug)), "w") as fh:
         json.dump(body, fh, indent=2, ensure_ascii=False)

@@ -1,7 +1,8 @@
 # Claim Processor: Capitation & Outreach Operations
 
 A Datadog dashboard and its monitors for the `cmd-claim-processor` job (`service:claim-generator`).
-It covers the **Capitation** and **Outreach** (`decline_outreach`) daily runs, with **Rebill** worksheets near the end.
+It covers the **Capitation** and **Outreach** (`decline_outreach`) daily runs only.
+The same job also runs Rebill. Every query excludes it (`!pipeline:rebill` on metrics, `-@attributes.pipeline:rebill` on logs).
 
 Sources:
 - *CLOS-4360 · cmd-claim-processor telemetry* (32 metrics, 12 log events);
@@ -19,7 +20,7 @@ Sources:
 | Path | What it is |
 |---|---|
 | `dashboard.json` | The dashboard (import this) |
-| `monitors/NN-*.json` | 21 monitors, one per file (7 for Capitation, 7 for Outreach, 7 for Rebill) |
+| `monitors/NN-*.json` | 14 monitors, one per file (7 for Capitation, 7 for Outreach) |
 | `monitors/create_all.sh` | Creates all the monitors through the Datadog API |
 | `generate.py` | Writes `dashboard.json` and `monitors/`. Edit it, then run `python3 generate.py`. Don't hand-edit the JSON. |
 
@@ -35,10 +36,9 @@ Sources:
 | 6 · Claim Files | Generated vs placed in the bucket per payer contract; mismatches in red |
 | 7 · Processing Time | Run and stage duration, duration per run, time per external call |
 | 8 · Pipeline Health | Failures by component (payable generation, file generation, bucket upload), failed runs by stage, server and database availability, failed-run list |
-| 9 · Rebill Worksheets | Worksheet rows → replacement claims per payer contract, held rows, worksheet checks |
-| 10 · Deployments | Code version per environment, runs per version, Jenkins deployment history, version used by each run |
-| 11 · Open Alerts | Open alerts for Capitation, Outreach and Rebill |
-| 12 · Activity Log | Recent run, missing-file and worksheet events (counts only) |
+| 9 · Deployments | Code version per environment, runs per version, Jenkins deployment history, version used by each run |
+| 10 · Open Alerts | Open alerts for Capitation and Outreach |
+| 11 · Activity Log | Recent run and missing-file events (counts only) |
 
 ## Install
 
@@ -52,16 +52,15 @@ Sources:
 3. **Log facets and measures.** In Log Explorer, create:
    - facets: `@workflow`, `@event.name`, `@attributes.pipeline`, `@attributes.payer`, `@attributes.contract`, `@attributes.status`, `@attributes.failed_stage`, `@attributes.error_type`;
    - measures: `@attributes.duration_ms`, `@attributes.payables_generated`, `@attributes.files_generated`.
-4. **Saved views.** The JSON includes one saved view per pipeline (Capitation, Outreach, Rebill). If the import drops them, create them in the UI: select the pipeline, then Saved views → Save selections as view.
+4. **Saved views.** The JSON includes one saved view per pipeline (Capitation, Outreach). If the import drops them, create them in the UI: select the pipeline, then Saved views → Save selections as view.
 
 ## Filters
 
 | Variable | Applies to |
 |---|---|
 | `Environment`, `Version` | everything |
-| `Pipeline` | metrics (`pipeline`) and logs (`@attributes.pipeline`): `capitation`, `decline_outreach`, `rebill` |
+| `Pipeline` | metrics (`pipeline`) and logs (`@attributes.pipeline`): `capitation`, `decline_outreach` |
 | `Payer`, `Contract` | payer-contract metrics and the `PAYER_COUNTS` log (run-level widgets have no payer) |
-| `Payer-Contract` | Rebill only (`payer_contract`) |
 
 To see one run, click its row in a run table and choose **Open this run's trace** or **Open this run's logs**.
 
@@ -82,8 +81,8 @@ To see one run, click its row in a run table and choose **Open this run's trace*
 | 5 | 1 · Summary: the runs-per-day chart (red bar = no run). Monitors 01 and 08 check for a start at 1:30 AM PT. |
 | 6 | 7 · Processing Time |
 | 7 | 8 · Pipeline Health: failures by component and by stage. The failed-run list and the run-table links open each run's trace and logs. |
-| 8 | 10 · Deployments: Jenkins history and markers on every chart; runs per version |
-| 9 | 11 · Open Alerts: monitors group by payer and contract, so each alert names them |
+| 8 | 9 · Deployments: Jenkins history and markers on every chart; runs per version |
+| 9 | 10 · Open Alerts: monitors group by payer and contract, so each alert names them |
 | 10 | Every widget shows counts, durations, statuses, codes, run IDs and versions only. Log lists pick their columns explicitly. |
 | 11 | Test checklist below |
 
