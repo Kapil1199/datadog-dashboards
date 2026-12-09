@@ -1,0 +1,23 @@
+{
+  "name": "[DEV] H3C : File server login failed",
+  "type": "log alert",
+  "query": "logs(\"@event.name:sftp_ingestion.sftp.connect_failed @workflow:h3c-inbound-processing env:dev\").index(\"*\").rollup(\"count\").last(\"1h\") > 0",
+  "message": "The pipeline could not connect or log in to the H3C file server, so no files were retrieved in that run.\n\nAcceptance criterion: AC12.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:availability"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false,
+    "on_missing_data": "default"
+  }
+}

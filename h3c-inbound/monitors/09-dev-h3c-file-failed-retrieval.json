@@ -7,7 +7,7 @@
     "env:dev",
     "team:incident-response",
     "workflow:h3c-inbound-processing",
-    "check:data-quality"
+    "check:file-failure"
   ],
   "priority": 2,
   "options": {

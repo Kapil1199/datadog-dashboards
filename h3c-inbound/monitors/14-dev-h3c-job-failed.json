@@ -1,0 +1,23 @@
+{
+  "name": "[DEV] H3C : Job failed",
+  "type": "log alert",
+  "query": "logs(\"(@attributes.clnx.status:FAILED OR @event.name:sftp_ingestion.failed) @workflow:h3c-inbound-processing env:dev\").index(\"*\").rollup(\"count\").by(\"service\").last(\"1h\") > 0",
+  "message": "Job {{service.name}} failed. Open the run's trace and logs from the dashboard's Pipeline Overview to see the failing step.\n\nAcceptance criterion: AC12.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:job-failure"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false,
+    "on_missing_data": "default"
+  }
+}
