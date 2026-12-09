@@ -403,158 +403,6 @@
               "width": 12,
               "height": 3
             }
-          },
-          {
-            "definition": {
-              "title": "Runs needing attention",
-              "title_size": "16",
-              "title_align": "left",
-              "show_legend": true,
-              "legend_layout": "auto",
-              "legend_columns": [
-                "avg",
-                "sum",
-                "value"
-              ],
-              "type": "timeseries",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill,status:completed_with_errors,pipeline:*} by {pipeline}.as_count().rollup(sum, 3600)"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q2",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.executions{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill,status:failed,pipeline:*} by {pipeline}.as_count().rollup(sum, 3600)"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1",
-                      "alias": "Completed with errors"
-                    },
-                    {
-                      "formula": "q2",
-                      "alias": "Failed"
-                    }
-                  ],
-                  "response_format": "timeseries",
-                  "style": {
-                    "palette": "warm"
-                  },
-                  "display_type": "bars"
-                }
-              ],
-              "events": [
-                {
-                  "q": "source:jenkins service:claim-generator $Environment"
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 5,
-              "width": 12,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Run duration (minutes)",
-              "title_size": "16",
-              "title_align": "left",
-              "show_legend": true,
-              "legend_layout": "auto",
-              "legend_columns": [
-                "avg",
-                "max"
-              ],
-              "type": "timeseries",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "max:ecm.cmd_claim_processor_glue_job.duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:*} by {pipeline}.rollup(max, 3600)"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1 / 60000",
-                      "alias": "Run duration"
-                    }
-                  ],
-                  "response_format": "timeseries",
-                  "style": {
-                    "palette": "dog_classic"
-                  },
-                  "display_type": "bars"
-                }
-              ],
-              "events": [
-                {
-                  "q": "source:jenkins service:claim-generator $Environment"
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 8,
-              "width": 12,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Payables generated per run",
-              "title_size": "16",
-              "title_align": "left",
-              "show_legend": true,
-              "legend_layout": "auto",
-              "legend_columns": [
-                "avg",
-                "sum",
-                "value"
-              ],
-              "type": "timeseries",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.payables.generated{$Environment,$Pipeline,$Payer,$Contract,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:*} by {pipeline}.as_count().rollup(sum, 3600)"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "q1",
-                      "alias": "Payables"
-                    }
-                  ],
-                  "response_format": "timeseries",
-                  "style": {
-                    "palette": "dog_classic"
-                  },
-                  "display_type": "bars"
-                }
-              ],
-              "events": [
-                {
-                  "q": "source:jenkins service:claim-generator $Environment"
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 11,
-              "width": 12,
-              "height": 3
-            }
           }
         ]
       },
@@ -562,7 +410,7 @@
         "x": 0,
         "y": 3,
         "width": 12,
-        "height": 15
+        "height": 6
       }
     },
     {
@@ -1653,7 +1501,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 18,
+        "y": 9,
         "width": 12,
         "height": 13
       }
@@ -2016,59 +1864,7 @@
             "layout": {
               "x": 0,
               "y": 0,
-              "width": 8,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "HealthCloud connection failures",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "count:ecm.cmd_claim_processor_glue_job.salesforce_auth_duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill,outcome:error}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q2",
-                      "query": "count:ecm.cmd_claim_processor_glue_job.salesforce_query_duration{$Environment,$Pipeline,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill,outcome:error}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1) + default_zero(q2)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "green_on_white"
-                    },
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "red_on_white"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 8,
-              "y": 0,
-              "width": 4,
+              "width": 12,
               "height": 3
             }
           }
@@ -2076,7 +1872,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 31,
+        "y": 22,
         "width": 12,
         "height": 4
       }
@@ -2753,7 +2549,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 35,
+        "y": 26,
         "width": 12,
         "height": 5
       }
@@ -3269,50 +3065,7 @@
             "layout": {
               "x": 0,
               "y": 9,
-              "width": 8,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Payables by payer contract (total)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "toplist",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.payables.generated{$Environment,$Pipeline,$Payer,$Contract,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill,payer:*,contract:*} by {payer,contract}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "formulas": [
-                    {
-                      "formula": "q1",
-                      "alias": "Payables",
-                      "limit": {
-                        "count": 25,
-                        "order": "desc"
-                      }
-                    }
-                  ]
-                }
-              ],
-              "style": {
-                "display": {
-                  "type": "stacked",
-                  "legend": "automatic"
-                }
-              }
-            },
-            "layout": {
-              "x": 8,
-              "y": 9,
-              "width": 4,
+              "width": 12,
               "height": 3
             }
           }
@@ -3320,7 +3073,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 40,
+        "y": 31,
         "width": 12,
         "height": 13
       }
@@ -3333,173 +3086,6 @@
         "type": "group",
         "layout_type": "ordered",
         "widgets": [
-          {
-            "definition": {
-              "title": "Generated",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.files.generated{$Environment,$Pipeline,$Payer,$Contract,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar"
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 0,
-              "y": 0,
-              "width": 3,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Placed in the bucket",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.files.placed{$Environment,$Pipeline,$Payer,$Contract,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "green_on_white"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 3,
-              "y": 0,
-              "width": 3,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Missing from the bucket",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.files.missing{$Environment,$Pipeline,$Payer,$Contract,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "green_on_white"
-                    },
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "red_on_white"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 6,
-              "y": 0,
-              "width": 3,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Could not be written",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.files_errors{$Environment,$Pipeline,$Payer,$Contract,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "green_on_white"
-                    },
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "red_on_white"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 9,
-              "y": 0,
-              "width": 3,
-              "height": 2
-            }
-          },
           {
             "definition": {
               "title": "Claim files per payer contract (red = generated and placed don't match)",
@@ -3865,7 +3451,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 2,
+              "y": 0,
               "width": 12,
               "height": 4
             }
@@ -3953,51 +3539,67 @@
             },
             "layout": {
               "x": 0,
-              "y": 6,
-              "width": 8,
+              "y": 4,
+              "width": 12,
               "height": 3
             }
           },
           {
             "definition": {
-              "title": "Claim files generated by payer contract (total)",
+              "title": "Claim files missing from the bucket after upload (counts only)",
               "title_size": "16",
               "title_align": "left",
-              "type": "toplist",
+              "type": "list_stream",
               "requests": [
                 {
-                  "queries": [
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "@event.name:FILES_MISSING @workflow:claim-processing service:claim-generator $Environment $Version @attributes.pipeline:$Pipeline.value -@attributes.pipeline:rebill",
+                    "indexes": [],
+                    "sort": {
+                      "column": "timestamp",
+                      "order": "desc"
+                    },
+                    "storage": "hot"
+                  },
+                  "columns": [
                     {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.files.generated{$Environment,$Pipeline,$Payer,$Contract,$Version,service:claim-generator,workflow:claim-processing,!pipeline:rebill,payer:*,contract:*} by {payer,contract}.as_count()",
-                      "aggregator": "sum"
+                      "field": "status_line",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@attributes.pipeline",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@attributes.folder",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@attributes.files_missing",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "trace_id",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "version",
+                      "width": "auto"
                     }
                   ],
-                  "response_format": "scalar",
-                  "formulas": [
-                    {
-                      "formula": "q1",
-                      "alias": "Files",
-                      "limit": {
-                        "count": 25,
-                        "order": "desc"
-                      }
-                    }
-                  ]
+                  "response_format": "event_list"
                 }
-              ],
-              "style": {
-                "display": {
-                  "type": "stacked",
-                  "legend": "automatic"
-                }
-              }
+              ]
             },
             "layout": {
-              "x": 8,
-              "y": 6,
-              "width": 4,
+              "x": 0,
+              "y": 7,
+              "width": 12,
               "height": 3
             }
           }
@@ -4005,9 +3607,9 @@
       },
       "layout": {
         "x": 0,
-        "y": 53,
+        "y": 44,
         "width": 12,
-        "height": 10
+        "height": 11
       }
     },
     {
@@ -4628,335 +4230,8 @@
             "layout": {
               "x": 0,
               "y": 6,
-              "width": 6,
-              "height": 4
-            }
-          },
-          {
-            "definition": {
-              "title": "Run duration per run (minutes)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_table",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "indexes": [
-                        "*"
-                      ],
-                      "search": {
-                        "query": "@event.name:RUN_COMPLETED @workflow:claim-processing service:claim-generator $Environment $Version @attributes.pipeline:$Pipeline.value -@attributes.pipeline:rebill"
-                      },
-                      "compute": {
-                        "aggregation": "max",
-                        "metric": "@attributes.duration_ms"
-                      },
-                      "group_by": [
-                        {
-                          "facet": "trace_id",
-                          "limit": 500,
-                          "sort": {
-                            "aggregation": "max",
-                            "order": "desc",
-                            "metric": "@attributes.duration_ms"
-                          }
-                        },
-                        {
-                          "facet": "@attributes.pipeline",
-                          "limit": 2,
-                          "sort": {
-                            "aggregation": "max",
-                            "order": "desc",
-                            "metric": "@attributes.duration_ms"
-                          }
-                        },
-                        {
-                          "facet": "version",
-                          "limit": 3,
-                          "sort": {
-                            "aggregation": "max",
-                            "order": "desc",
-                            "metric": "@attributes.duration_ms"
-                          }
-                        }
-                      ]
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "formulas": [
-                    {
-                      "formula": "q1 / 60000",
-                      "alias": "Duration (min)",
-                      "cell_display_mode": "number",
-                      "conditional_formats": [
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "green_on_white",
-                          "hide_value": true
-                        }
-                      ]
-                    }
-                  ],
-                  "sort": {
-                    "count": 500,
-                    "order_by": [
-                      {
-                        "type": "formula",
-                        "index": 0,
-                        "order": "desc"
-                      }
-                    ]
-                  },
-                  "text_formats": [
-                    [],
-                    [
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "capitation"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Capitation"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "decline_outreach"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Outreach"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "completed"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Completed"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "completed_with_errors"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Completed with errors"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "completed_with_exceptions"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Completed with exceptions"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "failed"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Failed"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "el_portal_contract_mismatch"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "EL portal contract mismatch"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "accounts"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Accounts"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "time_trackers"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Time trackers"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "decline"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Decline"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "outreach"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Outreach"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "validation"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Validation"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "runtime"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Runtime"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "healthcloud"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "HealthCloud"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "ctt"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "CTT"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "missing_column"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Missing column"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "unreadable"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Unreadable"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "upload"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Upload"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "manual"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Manual"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "success"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Success"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "error"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Error"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "contains",
-                          "value": "_"
-                        },
-                        "replace": {
-                          "type": "substring",
-                          "substring": "_",
-                          "with": " "
-                        }
-                      }
-                    ],
-                    []
-                  ]
-                }
-              ],
-              "has_search_bar": "auto",
-              "custom_links": [
-                {
-                  "label": "Open this run's trace",
-                  "link": "https://app.datadoghq.com/apm/trace/{{trace_id.value}}"
-                },
-                {
-                  "label": "Open this run's logs",
-                  "link": "https://app.datadoghq.com/logs?query=trace_id%3A{{trace_id.value}}"
-                }
-              ]
-            },
-            "layout": {
-              "x": 6,
-              "y": 6,
-              "width": 6,
-              "height": 4
+              "width": 12,
+              "height": 3
             }
           },
           {
@@ -5028,7 +4303,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 10,
+              "y": 9,
               "width": 12,
               "height": 3
             }
@@ -5037,9 +4312,9 @@
       },
       "layout": {
         "x": 0,
-        "y": 63,
+        "y": 55,
         "width": 12,
-        "height": 14
+        "height": 13
       }
     },
     {
@@ -6346,32 +5621,7 @@
             "layout": {
               "x": 0,
               "y": 3,
-              "width": 8,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
-              "title": "Availability alerts",
-              "type": "manage_status",
-              "display_format": "countsAndList",
-              "color_preference": "text",
-              "hide_zero_counts": true,
-              "show_status": true,
-              "last_triggered_format": "relative",
-              "query": "tag:\"workflow:claim-processing\" tag:\"check:availability\"",
-              "sort": "status,asc",
-              "count": 50,
-              "start": 0,
-              "summary_type": "monitors",
-              "show_priority": true,
-              "show_last_triggered": true,
-              "show_investigation": false
-            },
-            "layout": {
-              "x": 8,
-              "y": 3,
-              "width": 4,
+              "width": 12,
               "height": 3
             }
           },
@@ -6438,7 +5688,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 77,
+        "y": 68,
         "width": 12,
         "height": 10
       }
@@ -6838,58 +6088,7 @@
             "layout": {
               "x": 0,
               "y": 3,
-              "width": 7,
-              "height": 4
-            }
-          },
-          {
-            "definition": {
-              "title": "Code version used by each run",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "list_stream",
-              "requests": [
-                {
-                  "query": {
-                    "data_source": "logs_stream",
-                    "query_string": "@event.name:RUN_STARTED @workflow:claim-processing service:claim-generator $Environment $Version @attributes.pipeline:$Pipeline.value -@attributes.pipeline:rebill",
-                    "indexes": [],
-                    "sort": {
-                      "column": "timestamp",
-                      "order": "desc"
-                    },
-                    "storage": "hot"
-                  },
-                  "columns": [
-                    {
-                      "field": "status_line",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@attributes.pipeline",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "trace_id",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "version",
-                      "width": "auto"
-                    }
-                  ],
-                  "response_format": "event_list"
-                }
-              ]
-            },
-            "layout": {
-              "x": 7,
-              "y": 3,
-              "width": 5,
+              "width": 12,
               "height": 4
             }
           }
@@ -6897,7 +6096,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 87,
+        "y": 78,
         "width": 12,
         "height": 8
       }
@@ -6964,148 +6163,9 @@
       },
       "layout": {
         "x": 0,
-        "y": 95,
+        "y": 86,
         "width": 12,
         "height": 4
-      }
-    },
-    {
-      "definition": {
-        "title": "11 · Activity Log",
-        "background_color": "white",
-        "show_title": true,
-        "type": "group",
-        "layout_type": "ordered",
-        "widgets": [
-          {
-            "definition": {
-              "title": "Run events",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "list_stream",
-              "requests": [
-                {
-                  "query": {
-                    "data_source": "logs_stream",
-                    "query_string": "@event.name:(RUN_STARTED OR RUN_COMPLETED OR RUN_FAILED) @workflow:claim-processing service:claim-generator $Environment $Version @attributes.pipeline:$Pipeline.value -@attributes.pipeline:rebill",
-                    "indexes": [],
-                    "sort": {
-                      "column": "timestamp",
-                      "order": "desc"
-                    },
-                    "storage": "hot"
-                  },
-                  "columns": [
-                    {
-                      "field": "status_line",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@event.name",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@attributes.pipeline",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@attributes.status",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@attributes.duration_ms",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "trace_id",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "version",
-                      "width": "auto"
-                    }
-                  ],
-                  "response_format": "event_list"
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 0,
-              "width": 12,
-              "height": 4
-            }
-          },
-          {
-            "definition": {
-              "title": "Claim files missing from the bucket (counts only)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "list_stream",
-              "requests": [
-                {
-                  "query": {
-                    "data_source": "logs_stream",
-                    "query_string": "@event.name:FILES_MISSING @workflow:claim-processing service:claim-generator $Environment $Version @attributes.pipeline:$Pipeline.value -@attributes.pipeline:rebill",
-                    "indexes": [],
-                    "sort": {
-                      "column": "timestamp",
-                      "order": "desc"
-                    },
-                    "storage": "hot"
-                  },
-                  "columns": [
-                    {
-                      "field": "status_line",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "timestamp",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@attributes.pipeline",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@attributes.folder",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@attributes.files_missing",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "trace_id",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "version",
-                      "width": "auto"
-                    }
-                  ],
-                  "response_format": "event_list"
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 4,
-              "width": 12,
-              "height": 3
-            }
-          }
-        ]
-      },
-      "layout": {
-        "x": 0,
-        "y": 99,
-        "width": 12,
-        "height": 8
       }
     }
   ],
