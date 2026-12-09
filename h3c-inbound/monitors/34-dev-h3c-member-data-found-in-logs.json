@@ -1,0 +1,23 @@
+{
+  "name": "[Dev][H3C] Member data found in logs",
+  "type": "log alert",
+  "query": "logs(\"service:h3c-* env:dev sensitive_data:*\").index(\"*\").rollup(\"count\").last(\"1h\") > 0",
+  "message": "Logs from the H3C pipeline contain member data (for example Member CIN) that should be redacted. Treat as a data incident.\n\nAcceptance criterion: AC13.\n\n__NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:member-data"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false,
+    "on_missing_data": "default"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "[Dev][H3C] Final count check failed",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.reconciliation_glue_job.reconciliation.stages.runs{env:dev,workflow:h3c-inbound-processing,!status:success} by {payer,stage}.as_count() > 0",
+  "message": "The final count check (reconciliation) step {{stage.name}} did not succeed for set {{payer.name}}.\n\nAcceptance criterion: AC5 / AC6.\n\n__NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:record-count"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false
+  }
+}

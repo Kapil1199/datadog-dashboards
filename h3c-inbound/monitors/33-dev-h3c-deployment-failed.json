@@ -1,0 +1,22 @@
+{
+  "name": "[Dev][H3C] Deployment failed",
+  "type": "event-v2 alert",
+  "query": "events(\"source:jenkins status:error h3c-inbound\").rollup(\"count\").last(\"30m\") > 0",
+  "message": "A Jenkins deployment of the H3C inbound pipeline failed.\n\nAcceptance criterion: AC11.\n\n__NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:deployment"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false
+  }
+}

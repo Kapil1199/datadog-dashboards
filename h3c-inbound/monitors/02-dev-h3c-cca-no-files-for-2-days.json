@@ -1,0 +1,24 @@
+{
+  "name": "[Dev][H3C] [CCA] No files for 2 days",
+  "type": "log alert",
+  "query": "logs(\"@event.name:sftp_ingestion.file.seen @attributes.clnx.set:CCA @workflow:h3c-inbound-processing env:dev\").index(\"*\").rollup(\"count\").last(\"2d\") < 1",
+  "message": "Set CCA has sent no files for 2 days in a row. Contact H3C to confirm the delivery.\n\nAcceptance criterion: AC4.\n\n__NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:daily-set-status",
+    "set:CCA"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 1
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false,
+    "on_missing_data": "default"
+  }
+}

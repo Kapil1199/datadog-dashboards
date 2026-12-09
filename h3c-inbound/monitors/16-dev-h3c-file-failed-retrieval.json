@@ -1,0 +1,22 @@
+{
+  "name": "[Dev][H3C] File failed retrieval",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.download_lambda_function.sftp.files.failed{env:dev,workflow:h3c-inbound-processing} by {payer,failed_step}.as_count() > 0",
+  "message": "A file for set {{payer.name}} could not be retrieved from the file server (failed at step {{failed_step.name}}).\n\nAcceptance criterion: AC7 / AC12.\n\n__NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:data-quality"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false
+  }
+}

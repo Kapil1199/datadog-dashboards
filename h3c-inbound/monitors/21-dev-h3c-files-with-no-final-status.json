@@ -1,0 +1,22 @@
+{
+  "name": "[Dev][H3C] Files with no final status",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.download_lambda_function.sftp.files.discovered{env:dev,workflow:h3c-inbound-processing,match:matched} by {payer}.as_count() - sum:ecm.download_lambda_function.sftp.files.downloaded{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count() - sum:ecm.download_lambda_function.sftp.files.failed{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count() > 0",
+  "message": "Files for set {{payer.name}} were found on the file server but were neither retrieved nor marked as failed.\n\nAcceptance criterion: AC10.\n\n__NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:exception"
+  ],
+  "priority": 3,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false
+  }
+}

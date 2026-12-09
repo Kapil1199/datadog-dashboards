@@ -1,0 +1,22 @@
+{
+  "name": "[Dev][H3C] File server connection problems",
+  "type": "query alert",
+  "query": "sum(last_1h):sum:ecm.download_lambda_function.sftp.connection.errors{env:dev,workflow:h3c-inbound-processing} by {error.type}.as_count() > 0",
+  "message": "Could not connect to the H3C file server ({{error.type.name}}).\n\nAcceptance criterion: AC12.\n\n__NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:availability"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false
+  }
+}

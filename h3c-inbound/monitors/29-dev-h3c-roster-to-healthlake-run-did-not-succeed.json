@@ -1,0 +1,22 @@
+{
+  "name": "[Dev][H3C] Roster to HealthLake run did not succeed",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.health_lake_glue_job.roster.job.runs{env:dev,workflow:h3c-inbound-processing,!status:success} by {status}.as_count() > 0",
+  "message": "Roster to HealthLake finished with status {{status.name}}. Open the run's trace and logs from the dashboard's Pipeline Overview to see the failing step.\n\nAcceptance criterion: AC12.\n\n__NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:job-failure"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "[Dev][H3C] HealthCloud copy failed",
+  "type": "log alert",
+  "query": "logs(\"@event.name:sftp_ingestion.sf_upload.failed @workflow:h3c-inbound-processing env:dev\").index(\"*\").rollup(\"count\").by(\"@attributes.clnx.set\").last(\"1h\") > 0",
+  "message": "A storage file for set {{[@attributes.clnx.set].name}} was saved to S3 but could not be copied to HealthCloud.\n\nAcceptance criterion: AC9.\n\n__NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:storage"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false,
+    "on_missing_data": "default"
+  }
+}

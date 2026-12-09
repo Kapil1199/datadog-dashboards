@@ -1,0 +1,22 @@
+{
+  "name": "[Dev][H3C] Transaction row count mismatch",
+  "type": "query alert",
+  "query": "sum(last_1d):abs(sum:ecm.raw_to_normalized_glue_job.transaction.records.input{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count() - sum:ecm.raw_to_normalized_glue_job.transaction.records.valid{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count() - sum:ecm.raw_to_normalized_glue_job.transaction.records.invalid{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count()) > 0",
+  "message": "Transaction rows for set {{payer.name}} do not add up: rows in the original file differ from valid plus rejected rows.\n\nAcceptance criterion: AC6.\n\n__NOTIFY__",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:h3c-inbound-processing",
+    "check:record-count"
+  ],
+  "priority": 3,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false
+  }
+}
