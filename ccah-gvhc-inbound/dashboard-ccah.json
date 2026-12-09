@@ -52,7 +52,7 @@
     {
       "definition": {
         "type": "note",
-        "content": "**The steps:** 1. Pick up files from the partner \u2192 2. Check the expected files arrived \u2192 3. Clean and check the records \u2192 4a. Send to HealthCloud (Salesforce) and 4b. Send to HealthLake \u2192 5. Finish the run. Non-member documents (letters, reports) go through a separate *Other documents* process.",
+        "content": "**The steps:** 1. Pick up files from the partner \u2192 2. Check the expected files arrived \u2192 3. Clean and check the records \u2192 4a. Send to HealthCloud (Salesforce) and 4b. Send to HealthLake \u2192 5. Finish the run. Files that fail the whole pipeline are tried again by a separate *retry* process that runs alongside it; it has its own group below and is left out of the pipeline numbers.",
         "background_color": "white",
         "font_size": "14",
         "text_align": "left",
@@ -227,7 +227,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:FILE_FAILED) $Environment @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:FILE_FAILED -@component:sftp-other-files-upload-lambda-function) $Environment @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -282,7 +282,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:JOB_FAILED) $Environment @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:JOB_FAILED -@component:sftp-other-files-upload-lambda-function) $Environment @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -579,7 +579,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:FILE_SKIPPED) $Environment @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:FILE_SKIPPED -@component:sftp-other-files-upload-lambda-function) $Environment @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -634,7 +634,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID)) $Environment @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID) -@component:sftp-other-files-upload-lambda-function) $Environment @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -1624,7 +1624,7 @@
     },
     {
       "definition": {
-        "title": "Other Documents (letters, reports)",
+        "title": "Retry of Failed Files (runs alongside the pipeline)",
         "background_color": "yellow",
         "show_title": true,
         "type": "group",
@@ -1632,7 +1632,7 @@
         "widgets": [
           {
             "definition": {
-              "title": "Documents processed",
+              "title": "Failed files retried",
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
@@ -1661,13 +1661,13 @@
             "layout": {
               "x": 0,
               "y": 0,
-              "width": 3,
+              "width": 4,
               "height": 2
             }
           },
           {
             "definition": {
-              "title": "Documents that failed",
+              "title": "Retries that failed again",
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
@@ -1705,15 +1705,120 @@
               ]
             },
             "layout": {
-              "x": 3,
+              "x": 4,
               "y": 0,
-              "width": 3,
+              "width": 4,
               "height": 2
             }
           },
           {
             "definition": {
-              "title": "Document problems by type",
+              "title": "Retry process crashed",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "autoscale": true,
+              "precision": 0,
+              "requests": [
+                {
+                  "response_format": "scalar",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "red_on_white"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "green_on_white"
+                    }
+                  ]
+                }
+              ]
+            },
+            "layout": {
+              "x": 8,
+              "y": 0,
+              "width": 4,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Retries per day",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "response_format": "timeseries",
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_errors{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)",
+                      "alias": "Retried"
+                    },
+                    {
+                      "formula": "default_zero(q2)",
+                      "alias": "Failed again"
+                    }
+                  ],
+                  "display_type": "bars",
+                  "style": {
+                    "palette": "dog_classic"
+                  }
+                }
+              ],
+              "events": [
+                {
+                  "q": "tags:deployment $Environment"
+                }
+              ]
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "title": "Retry problems by type",
               "title_size": "16",
               "title_align": "left",
               "type": "toplist",
@@ -1761,68 +1866,9 @@
             },
             "layout": {
               "x": 6,
-              "y": 0,
+              "y": 2,
               "width": 6,
-              "height": 4
-            }
-          },
-          {
-            "definition": {
-              "title": "Documents per day",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "timeseries",
-              "show_legend": true,
-              "legend_layout": "auto",
-              "legend_columns": [
-                "avg",
-                "sum",
-                "value"
-              ],
-              "requests": [
-                {
-                  "response_format": "timeseries",
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_processed{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q2",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.files_errors{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)",
-                      "alias": "Processed"
-                    },
-                    {
-                      "formula": "default_zero(q2)",
-                      "alias": "Failed"
-                    }
-                  ],
-                  "display_type": "bars",
-                  "style": {
-                    "palette": "dog_classic"
-                  }
-                }
-              ],
-              "events": [
-                {
-                  "q": "tags:deployment $Environment"
-                }
-              ]
-            },
-            "layout": {
-              "x": 0,
-              "y": 4,
-              "width": 6,
-              "height": 2
+              "height": 3
             }
           }
         ]
@@ -1831,7 +1877,7 @@
         "x": 0,
         "y": 41,
         "width": 12,
-        "height": 7
+        "height": 6
       }
     },
     {
@@ -1884,7 +1930,7 @@
             "layout": {
               "x": 0,
               "y": 0,
-              "width": 3,
+              "width": 2,
               "height": 2
             }
           },
@@ -1928,9 +1974,9 @@
               ]
             },
             "layout": {
-              "x": 3,
+              "x": 2,
               "y": 0,
-              "width": 3,
+              "width": 2,
               "height": 2
             }
           },
@@ -1974,9 +2020,9 @@
               ]
             },
             "layout": {
-              "x": 6,
+              "x": 4,
               "y": 0,
-              "width": 3,
+              "width": 2,
               "height": 2
             }
           },
@@ -2020,9 +2066,9 @@
               ]
             },
             "layout": {
-              "x": 9,
+              "x": 6,
               "y": 0,
-              "width": 3,
+              "width": 2,
               "height": 2
             }
           },
@@ -2066,9 +2112,9 @@
               ]
             },
             "layout": {
-              "x": 0,
-              "y": 2,
-              "width": 4,
+              "x": 8,
+              "y": 0,
+              "width": 2,
               "height": 2
             }
           },
@@ -2112,55 +2158,9 @@
               ]
             },
             "layout": {
-              "x": 4,
-              "y": 2,
-              "width": 4,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Other documents: failures",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "autoscale": true,
-              "precision": 0,
-              "requests": [
-                {
-                  "response_format": "scalar",
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.sftp_other_files_upload_lambda_function.failures{$Environment,workflow:mif-ccah-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "red_on_white"
-                    },
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "green_on_white"
-                    }
-                  ]
-                }
-              ]
-            },
-            "layout": {
-              "x": 8,
-              "y": 2,
-              "width": 4,
+              "x": 10,
+              "y": 0,
+              "width": 2,
               "height": 2
             }
           },
@@ -2258,7 +2258,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 4,
+              "y": 2,
               "width": 12,
               "height": 3
             }
@@ -2277,7 +2277,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:OPERATION_FAILED) $Environment @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:OPERATION_FAILED -@component:sftp-other-files-upload-lambda-function) $Environment @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2321,7 +2321,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 7,
+              "y": 5,
               "width": 6,
               "height": 3
             }
@@ -2340,7 +2340,7 @@
                       "data_source": "logs",
                       "name": "q1",
                       "search": {
-                        "query": "(@event_name:RETRY) $Environment @workflow:mif-ccah-data-processing-pipeline"
+                        "query": "(@event_name:RETRY -@component:sftp-other-files-upload-lambda-function) $Environment @workflow:mif-ccah-data-processing-pipeline"
                       },
                       "indexes": [
                         "*"
@@ -2384,7 +2384,7 @@
             },
             "layout": {
               "x": 6,
-              "y": 7,
+              "y": 5,
               "width": 6,
               "height": 3
             }
@@ -2393,9 +2393,9 @@
       },
       "layout": {
         "x": 0,
-        "y": 48,
+        "y": 47,
         "width": 12,
-        "height": 11
+        "height": 9
       }
     },
     {
@@ -2844,7 +2844,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 59,
+        "y": 56,
         "width": 12,
         "height": 11
       }
