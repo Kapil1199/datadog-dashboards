@@ -516,10 +516,8 @@ def pipeline_monitors(p):
     def ms(metric, *extra, group=()):
         return msum(metric, P, *extra, group=group)
 
-    def call_err(calls):
-        return " + ".join("default_zero(count:%s%s_duration%s.as_count())" % (M, c, mfilt(P, "outcome:error")) for c in calls)
-
     out = [
+        # Only failures and critical conditions alert; warnings and trends stay on the dashboard.
         # ---- Run overview: did the pipeline run and complete? (AC 2, 5)
         monitor("%s-run-did-not-start" % s, "%s - Run did not start by 1:30 AM PT" % L, "log alert",
                 'logs("%s @attributes.pipeline:%s %s").index("*").rollup("count").last("2h") < 1' % (ev("RUN_STARTED"), p, MON_LOGS),
@@ -537,31 +535,12 @@ def pipeline_monitors(p):
                 message("A %s run failed at stage **{{stage.name}}**." % L, "Pipeline Health (Failed runs: stage and error)",
                         "Open the failed run's trace and logs from the dashboard, fix the cause, and re-run.", who),
                 tags("job-failure", 7), 0, 1),
-        monitor("%s-run-completed-with-errors" % s, "%s - Run completed with errors" % L, "query alert",
-                "sum(last_1d):%s > 0" % ms("executions", "status:completed_with_errors"),
-                message("A %s run completed but reported errors." % L, "Daily Runs and Business Validation Exceptions",
-                        "Review the failed records and claim files for this run.", who),
-                tags("job-failure", 2), 0, 2),
-        monitor("%s-run-took-longer-than-60-minutes" % s, "%s - Run took longer than 60 minutes" % L, "query alert",
-                "max(last_4h):max:%sduration%s > 3600000" % (M, mfilt(P)),
-                message("A %s run took longer than 60 minutes ({{value}} ms)." % L, "Processing Time",
-                        "Check which stage slowed down and whether HealthCloud, the bucket or the database were slow.", who),
-                tags("duration", 6), 3600000, 3),
-        # ---- Files: did every file reach the bucket? (AC 3)
         monitor("%s-claim-files-missing-from-bucket" % s,
                 "%s - Claim files missing from the bucket for {{payer.name}} {{contract.name}}" % L, "query alert",
                 "sum(last_1d):%s > 0" % ms("files.missing", group=["payer", "contract", "folder"]),
                 message("{{value}} %s claim file(s) were not found in the bucket folder {{folder.name}} after upload." % L,
                         "Claim Files", "Re-upload the missing files and confirm they are in the folder.", who_pc),
                 tags("file-placement", 3), 0, 1),
-        monitor("%s-claim-files-generated-and-placed-do-not-match" % s,
-                "%s - Claim files generated and placed do not match for {{payer.name}} {{contract.name}}" % L, "query alert",
-                "sum(last_1d):default_zero(%s) - default_zero(%s) > 0" % (
-                    ms("files.generated", group=["payer", "contract"]), ms("files.placed", group=["payer", "contract"])),
-                message("{{value}} more %s claim file(s) were generated than were placed in the bucket." % L,
-                        "Claim Files (Not placed column)",
-                        "Compare the run's generated files with the bucket folder and place any missing ones.", who_pc),
-                tags("file-placement", 3), 0, 2, {"evaluation_delay": 900}),
         monitor("%s-claim-files-could-not-be-written" % s,
                 "%s - Claim files could not be written for {{payer.name}} {{contract.name}}" % L, "query alert",
                 "sum(last_1d):%s > 0" % ms("files_errors", group=["payer", "contract"]),
@@ -569,32 +548,14 @@ def pipeline_monitors(p):
                         "Pipeline Health (Failures by component: File generation)",
                         "Check the run's logs for the file-generation error and re-run for this payer contract.", who_pc),
                 tags("file-generation", 7), 0, 1),
-        # ---- Payables (AC 4, 7)
+        # ---- Payable generation failures (AC 7)
         monitor("%s-records-failed-during-payable-generation" % s, "%s - Records failed during payable generation" % L, "query alert",
                 "sum(last_1d):%s > 0" % ms("records.failed", group=["kind"]),
                 message("{{value}} %s record(s) failed ({{kind.name}}) during payable generation." % L,
                         "Pipeline Health (Failures by component: Payable generation)",
                         "Review the failed records in the run's logs. Validation failures need a data fix; runtime failures need a re-run.", who),
                 tags("payable-generation", 7), 0, 2),
-        monitor("%s-no-payables-generated" % s, "%s - No payables generated" % L, "query alert",
-                "sum(last_1d):%s < 1" % ms("payables.generated"),
-                message("The latest %s run generated no payables for any payer contract." % L, "Payables",
-                        "Confirm this is expected (for example, no eligible records this period). If not, check records retrieved from HealthCloud.", who),
-                tags("payable-generation", 4), 1, 3),
     ]
-    # ---- Pipeline health: server and database availability (requirement sheet)
-    for slug, name, calls, action in [
-            ("bucket-upload-failures", "Bucket upload failures", ["s3_upload"],
-             "Check the bucket's permissions and availability, then re-upload the run's files."),
-            ("healthcloud-unavailable", "HealthCloud unavailable", ["salesforce_auth", "salesforce_query", "salesforce_update"],
-             "Check HealthCloud status and the job's HealthCloud credentials."),
-            ("database-unavailable", "Database unavailable", ["dynamodb_read", "dynamodb_write", "dynamodb_query"],
-             "Check the database's availability and throttling.")]:
-        out.append(monitor("%s-%s" % (s, slug), "%s - %s" % (L, name), "query alert",
-                           "sum(last_1h):%s > 0" % call_err(calls),
-                           message("%s: {{value}} failed call(s) from the %s run in the last hour." % (name, L),
-                                   "Pipeline Health (Server and database availability)", action, who),
-                           tags("availability", 7), 0, 2))
     return out
 
 

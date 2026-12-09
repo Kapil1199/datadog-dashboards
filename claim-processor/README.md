@@ -20,7 +20,7 @@ Sources:
 | Path | What it is |
 |---|---|
 | `dashboard.json` | The dashboard (import this) |
-| `monitors/NN-*.json` | 27 alerts, one per file: 13 for Capitation, 13 for Outreach, 1 shared (see **Alerts** below) |
+| `monitors/NN-*.json` | 13 alerts, one per file: 6 for Capitation, 6 for Outreach, 1 shared (see **Alerts** below) |
 | `monitors/create_all.sh` | Creates all the monitors through the Datadog API |
 | `generate.py` | Writes `dashboard.json` and `monitors/`. Edit it, then run `python3 generate.py`. Don't hand-edit the JSON. |
 
@@ -55,26 +55,21 @@ Sources:
 
 ## Alerts
 
-There are separate alerts for **Capitation** (01–13) and **Outreach** (14–26). Each filters to its own pipeline and is tagged only with that pipeline, so it appears only in that pipeline's Open Alerts widget. Names follow `[DEV] Capitation & Outreach : <Pipeline> - <alert name>`.
+Only **failures and critical conditions** raise an alert. Warnings and trends stay on the dashboard: runs completed with errors, long runs, generated-vs-placed mismatches, zero payables, and failed calls to HealthCloud, the bucket or the database.
+
+There are separate alerts for **Capitation** (01–06) and **Outreach** (07–12). Each filters to its own pipeline and is tagged only with that pipeline, so it shows only in that pipeline's Open Alerts widget. Names follow `[DEV] Capitation & Outreach : <Pipeline> - <alert name>`.
 
 | Capitation | Outreach | Alert | Priority | Fires when | Serves |
 |---|---|---|---|---|---|
-| 01 | 14 | Run did not start by 1:30 AM PT | P1 | No `RUN_STARTED` in the 2 hours before 1:30 AM PT (checked daily) | AC 5 |
-| 02 | 15 | Run did not finish by 2:30 AM PT | P1 | No `RUN_COMPLETED` or `RUN_FAILED` in the 2 hours before 2:30 AM PT (checked daily) | AC 2 |
-| 03 | 16 | Run failed at stage | P1 | A failed run, by stage | AC 7 |
-| 04 | 17 | Run completed with errors | P2 | A run ends `completed_with_errors` | AC 2 |
-| 05 | 18 | Run took longer than 60 minutes | P3 | Run duration over 60 minutes | AC 6 |
-| 06 | 19 | Claim files missing from the bucket for payer contract | P1 | The placement check finds files missing after upload | AC 3 |
-| 07 | 20 | Claim files generated and placed do not match for payer contract | P2 | Generated − placed > 0 over the last day (15-minute evaluation delay) | AC 3 |
-| 08 | 21 | Claim files could not be written for payer contract | P1 | File generation errors | AC 7 |
-| 09 | 22 | Records failed during payable generation | P2 | Records failed, by kind | AC 7 |
-| 10 | 23 | No payables generated | P3 | The pipeline's runs in the last day generated 0 payables | AC 4 |
-| 11 | 24 | Bucket upload failures | P2 | Failed bucket uploads in the last hour | AC 7 |
-| 12 | 25 | HealthCloud unavailable | P2 | Failed HealthCloud sign-in, query or update calls in the last hour | Requirement sheet (availability) |
-| 13 | 26 | Database unavailable | P2 | Failed database read, write or query calls in the last hour | Requirement sheet (availability) |
-| 27 (shared) | | Jenkins deployment failed | P2 | A Jenkins event for `service:claim-generator` with status error | AC 8 |
+| 01 | 07 | Run did not start by 1:30 AM PT | P1 | No `RUN_STARTED` in the 2 hours before 1:30 AM PT (checked daily) | AC 5 |
+| 02 | 08 | Run did not finish by 2:30 AM PT | P1 | No `RUN_COMPLETED` or `RUN_FAILED` in the 2 hours before 2:30 AM PT (checked daily) | AC 2 |
+| 03 | 09 | Run failed at stage | P1 | A failed run, by stage | AC 7 |
+| 04 | 10 | Claim files missing from the bucket for payer contract | P1 | The placement check finds files missing after upload | AC 3, AC 7 (bucket upload) |
+| 05 | 11 | Claim files could not be written for payer contract | P1 | File generation errors | AC 7 (file generation) |
+| 06 | 12 | Records failed during payable generation | P2 | Records failed, by kind | AC 7 (payable generation) |
+| 13 (shared) | | Jenkins deployment failed | P2 | A Jenkins event for `service:claim-generator` with status error | AC 8 |
 
-Alert 27 is the only shared one. Both pipelines are deployed by the same Jenkins job, so a failed deployment affects both. It is tagged with both pipelines and shows in both widgets.
+Alert 13 is the only shared one. Both pipelines are deployed by the same Jenkins job, so a failed deployment affects both. It is tagged with both pipelines and shows in both widgets.
 
 Every alert is tagged:
 - `workflow:claim-processing`, `env:dev`, `service:claim-generator`, `team:incident-response`;
@@ -108,7 +103,7 @@ To see one run, click its row in a run table and choose **Open this run's trace*
 | 2 | Daily Runs: the runs table (ID, pipeline, status, version, duration) and the start and end lists (scheduled vs actual start, end) |
 | 3 | Claim Files: generated and placed per payer contract, with *Not placed* in red when they differ |
 | 4 | Payables: per payer contract per run, with zeros shown as 0 |
-| 5 | Summary: the runs-per-day chart (red bar = no run). Alerts 01 (Capitation) and 14 (Outreach) check for a start at 1:30 AM PT. |
+| 5 | Summary: the runs-per-day chart (red bar = no run). Alerts 01 (Capitation) and 07 (Outreach) check for a start at 1:30 AM PT. |
 | 6 | Processing Time (run and stage duration over time) and Daily Runs (duration of each run) |
 | 7 | Pipeline Health: failures by component and by stage. The failed-run list and the run-table links open each run's trace and logs. |
 | 8 | Deployments: Jenkins history and markers on every chart; runs per version. Daily Runs shows the version each run used. |
@@ -138,6 +133,6 @@ To see one run, click its row in a run table and choose **Open this run's trace*
   - Markers need the Datadog Jenkins plugin, with `service:claim-generator`, `env` and `version` tags on the deploy job.
   - The deployment history lists the same Jenkins events.
 - **Monitors.**
-  - They use `env:dev` and names start with `[DEV] Capitation & Outreach : <Pipeline> - `. The 60-minute run-duration threshold and the 1:30 / 2:30 AM PT check times are placeholders.
+  - They use `env:dev` and names start with `[DEV] Capitation & Outreach : <Pipeline> - `. The 1:30 / 2:30 AM PT check times are placeholders.
   - The Jenkins alert assumes Jenkins events carry `service:claim-generator` and report failures as `status:error`.
   - Links use `app.datadoghq.com`. Change `DD_APP` for another site.
