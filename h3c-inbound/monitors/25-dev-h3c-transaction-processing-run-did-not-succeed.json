@@ -2,7 +2,7 @@
   "name": "[Dev][H3C] Transaction processing run did not succeed",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.raw_to_normalized_glue_job.transaction.job.runs{env:dev,workflow:h3c-inbound-processing,!status:success} by {status}.as_count() > 0",
-  "message": "Transaction processing finished with status {{status.name}}. Open the run's trace and logs from the dashboard's Pipeline Overview to see the failing step.\n\nAcceptance criterion: AC12.\n\n__NOTIFY__",
+  "message": "Transaction processing finished with status {{status.name}}. Open the run's trace and logs from the dashboard's Pipeline Overview to see the failing step.\n\nAcceptance criterion: AC12.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
   "tags": [
     "env:dev",
     "team:incident-response",

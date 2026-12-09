@@ -2,7 +2,7 @@
   "name": "[Dev][H3C] Roster, Phone or Enrolled rows rejected",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.raw_to_normalized_glue_job.roster_file.records.failed{env:dev,workflow:h3c-inbound-processing} by {payer,reason}.as_count() + sum:ecm.raw_to_normalized_glue_job.phone_file.records.failed{env:dev,workflow:h3c-inbound-processing} by {payer,reason}.as_count() + sum:ecm.raw_to_normalized_glue_job.enrolled_file.records.failed{env:dev,workflow:h3c-inbound-processing} by {payer,reason}.as_count() > 0",
-  "message": "Rows were rejected for set {{payer.name}}, reason {{reason.name}}. See Business Validation Exceptions on the dashboard.\n\nAcceptance criterion: AC7.\n\n__NOTIFY__",
+  "message": "Rows were rejected for set {{payer.name}}, reason {{reason.name}}. See Business Validation Exceptions on the dashboard.\n\nAcceptance criterion: AC7.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
   "tags": [
     "env:dev",
     "team:incident-response",

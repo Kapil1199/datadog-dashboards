@@ -2,7 +2,7 @@
   "name": "[Dev][H3C] Member data found in logs",
   "type": "log alert",
   "query": "logs(\"service:h3c-* env:dev sensitive_data:*\").index(\"*\").rollup(\"count\").last(\"1h\") > 0",
-  "message": "Logs from the H3C pipeline contain member data (for example Member CIN) that should be redacted. Treat as a data incident.\n\nAcceptance criterion: AC13.\n\n__NOTIFY__",
+  "message": "Logs from the H3C pipeline contain member data (for example Member CIN) that should be redacted. Treat as a data incident.\n\nAcceptance criterion: AC13.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
   "tags": [
     "env:dev",
     "team:incident-response",

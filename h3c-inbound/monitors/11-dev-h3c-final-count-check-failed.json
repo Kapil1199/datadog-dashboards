@@ -2,7 +2,7 @@
   "name": "[Dev][H3C] Final count check failed",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.reconciliation_glue_job.reconciliation.stages.runs{env:dev,workflow:h3c-inbound-processing,!status:success} by {payer,stage}.as_count() > 0",
-  "message": "The final count check (reconciliation) step {{stage.name}} did not succeed for set {{payer.name}}.\n\nAcceptance criterion: AC5 / AC6.\n\n__NOTIFY__",
+  "message": "The final count check (reconciliation) step {{stage.name}} did not succeed for set {{payer.name}}.\n\nAcceptance criterion: AC5 / AC6.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
   "tags": [
     "env:dev",
     "team:incident-response",

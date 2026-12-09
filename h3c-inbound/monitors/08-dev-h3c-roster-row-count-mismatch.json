@@ -2,7 +2,7 @@
   "name": "[Dev][H3C] Roster row count mismatch",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.raw_to_normalized_glue_job.roster_consolidate.records.unaccounted{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count() > 0",
-  "message": "Roster rows for set {{payer.name}} are not accounted for: the rows in the original file do not add up to loaded, rejected and skipped rows.\n\nAcceptance criterion: AC5 / AC6.\n\n__NOTIFY__",
+  "message": "Roster rows for set {{payer.name}} are not accounted for: the rows in the original file do not add up to loaded, rejected and skipped rows.\n\nAcceptance criterion: AC5 / AC6.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
   "tags": [
     "env:dev",
     "team:incident-response",

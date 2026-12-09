@@ -2,7 +2,7 @@
   "name": "[Dev][H3C] Deployment failed",
   "type": "event-v2 alert",
   "query": "events(\"source:jenkins status:error h3c-inbound\").rollup(\"count\").last(\"30m\") > 0",
-  "message": "A Jenkins deployment of the H3C inbound pipeline failed.\n\nAcceptance criterion: AC11.\n\n__NOTIFY__",
+  "message": "A Jenkins deployment of the H3C inbound pipeline failed.\n\nAcceptance criterion: AC11.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
   "tags": [
     "env:dev",
     "team:incident-response",

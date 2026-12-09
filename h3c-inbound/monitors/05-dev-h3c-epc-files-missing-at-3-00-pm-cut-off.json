@@ -2,7 +2,7 @@
   "name": "[Dev][H3C] [EPC] Files missing at 3:00 PM cut-off",
   "type": "log alert",
   "query": "logs(\"@event.name:sftp_ingestion.file.seen @attributes.clnx.set:EPC @workflow:h3c-inbound-processing env:dev\").index(\"*\").rollup(\"cardinality\", \"@attributes.clnx.file.category\").last(\"1d\") < 6",
-  "message": "Set EPC has fewer than 6 file types on the file server at the 3:00 PM Pacific cut-off. See which file types are missing in the dashboard's Expected file types missing table, and in the [H3C] Expected file type missing alert.\n\nAcceptance criterion: AC3.\n\n__NOTIFY__",
+  "message": "Set EPC has fewer than 6 file types on the file server at the 3:00 PM Pacific cut-off. See which file types are missing in the dashboard's Expected file types missing table, and in the [H3C] Expected file type missing alert.\n\nAcceptance criterion: AC3.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
   "tags": [
     "env:dev",
     "team:incident-response",

@@ -2,7 +2,8 @@
 """Generate the H3C inbound monitor JSON files in this folder.
 
 Run:  python3 generate.py            (writes NN-*.json next to this script)
-Every message ends with __NOTIFY__, which create_all.sh replaces with DD_NOTIFY.
+Every message notifies the Google Chat webhook, then __NOTIFY__, which create_all.sh
+replaces with the optional extra recipients in DD_NOTIFY (for example email addresses).
 """
 import json
 import os
@@ -14,6 +15,7 @@ PREFIX = "[Dev][H3C]"
 WF = "workflow:h3c-inbound-processing"
 SETS = ["CCA", "GVH", "EPC"]
 TZ = "America/Los_Angeles"
+WEBHOOK = "@webhook-Clinnexus-Dev-Alerts"   # Google Chat: workspace alerts channel
 M = f"env:{ENV},{WF}"                                   # metric filter
 L = f"@workflow:h3c-inbound-processing env:{ENV}"       # log filter
 DL = "ecm.download_lambda_function"
@@ -47,7 +49,7 @@ def add(name, mtype, query, message, check, ac, priority=2, threshold=0,
         "name": f"{PREFIX} {name}",
         "type": mtype,
         "query": query,
-        "message": f"{message}\n\nAcceptance criterion: {ac}.\n\n__NOTIFY__",
+        "message": f"{message}\n\nAcceptance criterion: {ac}.\n\n{WEBHOOK} __NOTIFY__",
         "tags": BASE_TAGS + [f"check:{check}"] + list(extra_tags),
         "priority": priority,
         "options": opts,

@@ -2,7 +2,7 @@
   "name": "[Dev][H3C] Transaction rows rejected",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.raw_to_normalized_glue_job.transaction.records.failed{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count() > 0",
-  "message": "Transaction rows were rejected for set {{payer.name}}. See the validation exceptions by rule on the dashboard.\n\nAcceptance criterion: AC7.\n\n__NOTIFY__",
+  "message": "Transaction rows were rejected for set {{payer.name}}. See the validation exceptions by rule on the dashboard.\n\nAcceptance criterion: AC7.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
   "tags": [
     "env:dev",
     "team:incident-response",

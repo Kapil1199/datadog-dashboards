@@ -2,7 +2,7 @@
   "name": "[Dev][H3C] Expected file type missing at 3:00 PM cut-off",
   "type": "query alert",
   "query": "sum(last_1h):sum:ecm.download_lambda_function.sftp.set.file_types_missing{env:dev,workflow:h3c-inbound-processing} by {payer,category}.as_count() > 0",
-  "message": "Set {{payer.name}} has not sent its {{category.name}} file by the 3:00 PM Pacific cut-off.\n\nAcceptance criterion: AC3.\n\n__NOTIFY__",
+  "message": "Set {{payer.name}} has not sent its {{category.name}} file by the 3:00 PM Pacific cut-off.\n\nAcceptance criterion: AC3.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
   "tags": [
     "env:dev",
     "team:incident-response",

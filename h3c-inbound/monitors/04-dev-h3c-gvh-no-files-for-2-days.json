@@ -2,7 +2,7 @@
   "name": "[Dev][H3C] [GVH] No files for 2 days",
   "type": "log alert",
   "query": "logs(\"@event.name:sftp_ingestion.file.seen @attributes.clnx.set:GVH @workflow:h3c-inbound-processing env:dev\").index(\"*\").rollup(\"count\").last(\"2d\") < 1",
-  "message": "Set GVH has sent no files for 2 days in a row. Contact H3C to confirm the delivery.\n\nAcceptance criterion: AC4.\n\n__NOTIFY__",
+  "message": "Set GVH has sent no files for 2 days in a row. Contact H3C to confirm the delivery.\n\nAcceptance criterion: AC4.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
   "tags": [
     "env:dev",
     "team:incident-response",
