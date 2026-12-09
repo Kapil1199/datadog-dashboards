@@ -1,5 +1,5 @@
 {
-  "name": "[DEV] Capitation & Outreach : Outreach run did not finish by 2:30 AM PT",
+  "name": "[DEV] Capitation & Outreach : Outreach - Run did not finish by 2:30 AM PT",
   "type": "log alert",
   "query": "logs(\"@event.name:(RUN_COMPLETED OR RUN_FAILED) @attributes.pipeline:decline_outreach service:claim-generator @workflow:claim-processing env:dev\").index(\"*\").rollup(\"count\").last(\"2h\") < 1",
   "message": "{{#is_alert}}Outreach has not reported a completed or failed run since 12:30 AM PT. The run may be stuck or may not have started.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 2 · Daily Runs.\n**What to do:** Check whether the job is still running and look at its latest logs.\n\n__NOTIFY__",

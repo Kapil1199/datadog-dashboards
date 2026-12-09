@@ -1,0 +1,26 @@
+{
+  "name": "[DEV] Capitation & Outreach : Capitation - No payables generated",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.payables.generated{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:capitation}.as_count() < 1",
+  "message": "{{#is_alert}}The latest Capitation run generated no payables for any payer contract.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Capitation\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 5 · Payables.\n**What to do:** Confirm this is expected (for example, no eligible records this period). If not, check records retrieved from HealthCloud.\n\n__NOTIFY__",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "service:claim-generator",
+    "team:incident-response",
+    "pipeline:capitation",
+    "check:payable-generation",
+    "ac:4"
+  ],
+  "priority": 3,
+  "options": {
+    "thresholds": {
+      "critical": 1
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "require_full_window": false,
+    "notify_no_data": false,
+    "renotify_interval": 0
+  }
+}

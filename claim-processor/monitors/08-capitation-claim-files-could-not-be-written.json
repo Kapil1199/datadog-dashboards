@@ -1,0 +1,26 @@
+{
+  "name": "[DEV] Capitation & Outreach : Capitation - Claim files could not be written for {{payer.name}} {{contract.name}}",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.files_errors{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:capitation,payer:*,contract:*} by {payer,contract}.as_count() > 0",
+  "message": "{{#is_alert}}{{value}} Capitation claim file(s) could not be written.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Capitation | Payer: {{payer.name}} | Contract: {{contract.name}}\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 8 · Pipeline Health (Failures by component: File generation).\n**What to do:** Check the run's logs for the file-generation error and re-run for this payer contract.\n\n__NOTIFY__",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "service:claim-generator",
+    "team:incident-response",
+    "pipeline:capitation",
+    "check:file-generation",
+    "ac:7"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "require_full_window": false,
+    "notify_no_data": false,
+    "renotify_interval": 0
+  }
+}
