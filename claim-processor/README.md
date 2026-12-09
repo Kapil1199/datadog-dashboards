@@ -41,7 +41,7 @@ Sources:
 
 ## Install
 
-1. **Monitors first.** The missed-run, availability and alert widgets read from them.
+1. **Monitors first.** The missed-run and Open Alerts widgets read from them.
    ```bash
    cp monitors/.env.example monitors/.env   # fill in DD_API_KEY, DD_APP_KEY (and DD_SITE)
    ./monitors/create_all.sh
