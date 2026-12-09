@@ -7,15 +7,15 @@ against what Datadog showed in dev.
 | Path | What it is |
 |---|---|
 | `dashboard-ccah.json`, `dashboard-gvhc.json` | One dashboard per pipeline, written for the RunOps team in plain language and laid out like the H3C operations dashboard. Two intro notes come first, then these groups in the order the data flows: Pipeline Overview, Needs Attention, Step 1–2: Files from the Partner, Step 3: Records Cleaned and Checked, Step 4a: HealthCloud (Salesforce), Step 4b: HealthLake, Retry of Failed Files (a separate process that retries files that failed the whole pipeline; left out of the pipeline numbers), Step Health, Troubleshooting. Value text uses Datadog's standard red (failure), yellow (business exception) and green (OK). The two dashboards differ only in the workflow value. |
-| `monitors/NN-<ccah\|gvhc>-*.json` | 9 log monitors per pipeline (18 files), one per file, multi-alert by component |
+| `monitors/NN-<ccah\|gvhc>-*.json` | 22 monitors per feed (44 files), named `[DEV] CCAH : <alert>` / `[DEV] GVHC : <alert>`, mapped to the requirement sections and acceptance criteria |
 | `monitors/create_all.sh` | Creates all monitors through the API (needs API keys; otherwise import them one by one) |
 | `catalog.json` | Machine-readable catalog: components, event names, levels, error codes and metrics |
 
 ## Install
 
 1. **Monitors first**, because the Alerts and availability widgets list them.
-   For each file in `monitors/`: Monitors → New Monitor → Import from JSON. Paste the file, and replace `__NOTIFY__` in
-   the message with your alert handles (for example `@webhook-<name> @someone@example.com`).
+   For each file in `monitors/`: Monitors → New Monitor → Import from JSON. Paste the file, and add your alert handles
+   at the end of the message (for example `@webhook-<name> @someone@example.com`).
    With API keys, `monitors/create_all.sh` does all of them; see `monitors/.env.example`.
 2. **Dashboards.** For each of `dashboard-ccah.json` and `dashboard-gvhc.json`: Dashboards → New Dashboard → ⚙ →
    Import dashboard JSON → paste the file.
@@ -50,8 +50,11 @@ The workflow is fixed in every widget: `@workflow:<workflow>` on logs, `workflow
 - **File name** = `@attributes.log_filename` on download `FILE_PROCESSED` logs. The `version` column is empty until
   a version tag exists.
 - **Deployments** need a `version` tag and one Datadog event per deploy tagged `deployment`, `env`, `service`, `version`.
-- **35-day threshold** is shown by two tiles (files received in the last 35 days per workflow). Log monitors cannot
-  look back 35 days, so there is no monitor for it.
+- **35-day threshold.** Datadog monitor windows stop at about 30 days (metric) and 2 days (log), so the
+  *Feed overdue* monitor alerts when `ecm.download_lambda_function.files_processed` has sent no data for 35 days
+  (`no_data_timeframe` 50400 minutes). This works only if the metric is sent when files are saved, not as a 0 on
+  empty runs.
+- **No member data in alerts.** Log samples are off in every monitor, and alerts group only by component and error code.
 
 ## How the two pipelines differ
 

@@ -1,0 +1,24 @@
+{
+  "name": "[DEV] GVHC : Records failed to save to HealthCloud",
+  "type": "query alert",
+  "query": "sum(last_15m):sum:ecm.sales_force_glue_job.records.failed{env:dev,workflow:mif-gvhc-data-processing-pipeline}.as_count() > 0",
+  "message": "{{#is_alert}}**Records failed to save to HealthCloud** (GVHC, dev)\n\nMember records could not be saved in HealthCloud (Salesforce).\n\n**What to do:** Review the error report in HealthCloud and re-send once fixed.\n\nDashboard: **GVHC Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Records failed to save to HealthCloud (GVHC, dev).{{/is_recovery}}",
+  "tags": [
+    "env:dev",
+    "pipeline:ccah-gvhc-inbound",
+    "workflow:mif-gvhc-data-processing-pipeline",
+    "feed:gvhc",
+    "check:storage",
+    "team:incident-response"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "require_full_window": false,
+    "notify_no_data": false
+  }
+}

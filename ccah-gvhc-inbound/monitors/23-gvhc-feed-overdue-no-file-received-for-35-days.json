@@ -1,0 +1,25 @@
+{
+  "name": "[DEV] GVHC : Feed overdue: no file received for 35 days",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.download_lambda_function.files_processed{env:dev,workflow:mif-gvhc-data-processing-pipeline}.as_count() < 0",
+  "message": "{{#is_no_data}}**Feed overdue: no file received for 35 days** (GVHC, dev)\n\nNo member file has been picked up from the partner and saved to S3 for 35 days.\n\n**What to do:** Check with the partner whether a file was sent, and check the partner file server connection alerts.\n\nDashboard: **GVHC Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_no_data}}\n{{#is_no_data_recovery}}Resolved: files are arriving again (GVHC, dev).{{/is_no_data_recovery}}",
+  "tags": [
+    "env:dev",
+    "pipeline:ccah-gvhc-inbound",
+    "workflow:mif-gvhc-data-processing-pipeline",
+    "feed:gvhc",
+    "check:feed-overdue",
+    "team:incident-response"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "require_full_window": false,
+    "notify_no_data": true,
+    "no_data_timeframe": 50400
+  }
+}

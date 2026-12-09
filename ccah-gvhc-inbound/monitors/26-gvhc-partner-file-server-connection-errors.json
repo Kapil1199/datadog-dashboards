@@ -1,0 +1,25 @@
+{
+  "name": "[DEV] GVHC : Partner file server connection errors",
+  "type": "log alert",
+  "query": "logs(\"env:dev @workflow:mif-gvhc-data-processing-pipeline (@error_code:(SFTP_CONNECT_FAILED OR SFTP_CLIENT_FAILED OR SFTP_CLIENT_UNAVAILABLE OR PRIVATE_KEY_LOAD_FAILED OR SFTP_CREDENTIALS_MISSING OR SFTP_PASSWORD_MISSING OR SFTP_PRIVATE_KEY_MISSING OR SFTP_SECRET_READ_FAILED OR SFTP_SECRET_EMPTY))\").index(\"*\").rollup(\"count\").by(\"@component\").by(\"@error_code\").last(\"15m\") > 0",
+  "message": "{{#is_alert}}**Partner file server connection errors** (GVHC, dev)\n\nThe pipeline could not connect to the partner's file server.\n- Component: {{[@component].name}}\n- Error code: {{[@error_code].name}}\n\n**What to do:** Check the server is up and the login details (secret / key) are valid.\n\nDashboard: **GVHC Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Partner file server connection errors (GVHC, dev).{{/is_recovery}}",
+  "tags": [
+    "env:dev",
+    "pipeline:ccah-gvhc-inbound",
+    "workflow:mif-gvhc-data-processing-pipeline",
+    "feed:gvhc",
+    "check:availability",
+    "team:incident-response"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "enable_logs_sample": false,
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "groupby_simple_monitor": false
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "[DEV] CCAH : Archive failures",
+  "type": "log alert",
+  "query": "logs(\"env:dev @workflow:mif-ccah-data-processing-pipeline (@error_code:(ARCHIVE_FAILED OR FILE_ARCHIVE_FAILED OR S3_ARCHIVE_FAILED OR SFTP_ARCHIVE_FAILED OR ARCHIVE_DIR_NOT_FOUND OR ARCHIVE_DIR_CREATE_FAILED))\").index(\"*\").rollup(\"count\").by(\"@component\").by(\"@error_code\").last(\"15m\") > 0",
+  "message": "{{#is_alert}}**Archive failures** (CCAH, dev)\n\nA processed file could not be moved to the archive.\n- Component: {{[@component].name}}\n- Error code: {{[@error_code].name}}\n\n**What to do:** Check the archive folder exists and is writable; the file may be picked up again.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Archive failures (CCAH, dev).{{/is_recovery}}",
+  "tags": [
+    "env:dev",
+    "pipeline:ccah-gvhc-inbound",
+    "workflow:mif-ccah-data-processing-pipeline",
+    "feed:ccah",
+    "check:storage",
+    "team:incident-response"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "enable_logs_sample": false,
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "groupby_simple_monitor": false
+  }
+}

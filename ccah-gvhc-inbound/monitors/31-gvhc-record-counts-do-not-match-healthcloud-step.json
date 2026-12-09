@@ -1,0 +1,24 @@
+{
+  "name": "[DEV] GVHC : Record counts do not match (HealthCloud step)",
+  "type": "query alert",
+  "query": "sum(last_1h):abs(sum:ecm.sales_force_glue_job.records.received{env:dev,workflow:mif-gvhc-data-processing-pipeline}.as_count() - sum:ecm.sales_force_glue_job.records.processed{env:dev,workflow:mif-gvhc-data-processing-pipeline}.as_count() - sum:ecm.sales_force_glue_job.records.failed{env:dev,workflow:mif-gvhc-data-processing-pipeline}.as_count()) > 0",
+  "message": "{{#is_alert}}**Record counts do not match (HealthCloud step)** (GVHC, dev)\n\nRecords saved plus records failed does not equal the records sent to HealthCloud.\n\n**What to do:** Find the run on the dashboard and check for records that were not saved.\n\nDashboard: **GVHC Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Record counts do not match (HealthCloud step) (GVHC, dev).{{/is_recovery}}",
+  "tags": [
+    "env:dev",
+    "pipeline:ccah-gvhc-inbound",
+    "workflow:mif-gvhc-data-processing-pipeline",
+    "feed:gvhc",
+    "check:record-counts",
+    "team:incident-response"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "require_full_window": false,
+    "notify_no_data": false
+  }
+}

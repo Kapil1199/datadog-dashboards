@@ -1,0 +1,25 @@
+{
+  "name": "[DEV] GVHC : File failed",
+  "type": "log alert",
+  "query": "logs(\"env:dev @workflow:mif-gvhc-data-processing-pipeline (@event_name:FILE_FAILED -@component:sftp-other-files-upload-lambda-function)\").index(\"*\").rollup(\"count\").by(\"@component\").by(\"@error_code\").last(\"15m\") > 0",
+  "message": "{{#is_alert}}**File failed** (GVHC, dev)\n\nA file could not be processed.\n- Component: {{[@component].name}}\n- Error code: {{[@error_code].name}}\n\n**What to do:** Check the error code and re-run the file once fixed.\n\nDashboard: **GVHC Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: File failed (GVHC, dev).{{/is_recovery}}",
+  "tags": [
+    "env:dev",
+    "pipeline:ccah-gvhc-inbound",
+    "workflow:mif-gvhc-data-processing-pipeline",
+    "feed:gvhc",
+    "check:failures",
+    "team:incident-response"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "enable_logs_sample": false,
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "groupby_simple_monitor": false
+  }
+}

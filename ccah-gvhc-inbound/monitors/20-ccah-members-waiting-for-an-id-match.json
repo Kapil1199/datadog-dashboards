@@ -1,0 +1,25 @@
+{
+  "name": "[DEV] CCAH : Members waiting for an ID match",
+  "type": "log alert",
+  "query": "logs(\"env:dev @workflow:mif-ccah-data-processing-pipeline (@error_code:(ALL_ROWS_TMPI_PARKED OR TMPI_PARKING_FAILED))\").index(\"*\").rollup(\"count\").by(\"@error_code\").last(\"1h\") > 0",
+  "message": "{{#is_alert}}**Members waiting for an ID match** (CCAH, dev)\n\nMembers could not be matched to an ID and are waiting.\n- Error code: {{[@error_code].name}}\n\n**What to do:** Check the ID-matching service; parked members are processed once matched.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Members waiting for an ID match (CCAH, dev).{{/is_recovery}}",
+  "tags": [
+    "env:dev",
+    "pipeline:ccah-gvhc-inbound",
+    "workflow:mif-ccah-data-processing-pipeline",
+    "feed:ccah",
+    "check:exceptions",
+    "team:incident-response"
+  ],
+  "priority": 3,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "enable_logs_sample": false,
+    "notify_audit": false,
+    "on_missing_data": "default",
+    "include_tags": true,
+    "groupby_simple_monitor": false
+  }
+}

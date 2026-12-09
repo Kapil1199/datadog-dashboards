@@ -1,12 +1,13 @@
 {
-  "name": "[Dev][CCAH] File layout changed (schema columns missing)",
+  "name": "[DEV] CCAH : File layout changed",
   "type": "log alert",
   "query": "logs(\"env:dev @workflow:mif-ccah-data-processing-pipeline (@component:raw-to-normalized-glue-job @error_code:SCHEMA_COLUMNS_MISSING)\").index(\"*\").rollup(\"count\").last(\"1h\") > 0",
-  "message": "An incoming file is missing expected columns.\n\nSee the CCAH Inbound Pipeline dashboard.\n\n__NOTIFY__",
+  "message": "{{#is_alert}}**File layout changed** (CCAH, dev)\n\nA member file is missing columns the pipeline expects.\n\n**What to do:** Confirm the layout change with the partner before re-running.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: File layout changed (CCAH, dev).{{/is_recovery}}",
   "tags": [
+    "env:dev",
     "pipeline:ccah-gvhc-inbound",
     "workflow:mif-ccah-data-processing-pipeline",
-    "env:dev",
+    "feed:ccah",
     "check:data-quality",
     "team:incident-response"
   ],
@@ -15,7 +16,7 @@
     "thresholds": {
       "critical": 0
     },
-    "enable_logs_sample": true,
+    "enable_logs_sample": false,
     "notify_audit": false,
     "on_missing_data": "default",
     "include_tags": true,
