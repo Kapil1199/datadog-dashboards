@@ -1,0 +1,27 @@
+{
+  "name": "[DEV] Capitation & Outreach : Records failed during payable generation - {{pipeline.name}}",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.records.failed{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:*,kind:*} by {pipeline,kind}.as_count() > 0",
+  "message": "{{#is_alert}}{{value}} record(s) failed ({{kind.name}}) during payable generation.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: {{pipeline.name}}\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 8 · Pipeline Health (Failures by component: Payable generation).\n**What to do:** Review the failed records in the run's logs. Validation failures need a data fix; runtime failures need a re-run.\n\n__NOTIFY__",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "service:claim-generator",
+    "team:incident-response",
+    "pipeline:capitation",
+    "pipeline:decline_outreach",
+    "check:payable-generation",
+    "ac:7"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "require_full_window": false,
+    "notify_no_data": false,
+    "renotify_interval": 0
+  }
+}

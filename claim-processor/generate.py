@@ -495,68 +495,158 @@ with open(os.path.join(OUT, "dashboard.json"), "w") as fh:
     fh.write("\n")
 
 # ---------------------------------------------------------------- monitors
-BASE_TAGS = [WF, "env:dev", "team:incident-response"]
+# Named "[DEV] Capitation & Outreach : <alert name>". Each one names the acceptance criterion (AC) or requirement-sheet
+# section it serves. Multi-alert monitors group by pipeline (and payer / contract where the metric has them), so every
+# alert says which pipeline and payer contract it is about (AC 9).
+PREFIX = "[DEV] Capitation & Outreach : "
+ENV = "env:dev"
+MON_F = "{%s,%s,%s,%s}" % (ENV, SVC, MWF, NOT_REBILL)
+MON_LOGS = "%s %s %s" % (SVC, LWF, ENV)
+BOTH = ["pipeline:%s" % CAP, "pipeline:%s" % OUT_P]
+DASH = "See the **Claim Processor: Capitation & Outreach Operations** dashboard"
+WHO = "Pipeline: {{pipeline.name}}"
+WHO_PC = "Pipeline: {{pipeline.name}} | Payer: {{payer.name}} | Contract: {{contract.name}}"
 
 
-def metric_mon(name, query, msg, pipeline, check, crit=0, prio=2, extra_tags=()):
-    return {"name": name, "type": "query alert", "query": query, "message": msg + "\n\n__NOTIFY__",
-            "tags": BASE_TAGS + ["pipeline:%s" % pipeline, "check:%s" % check] + list(extra_tags), "priority": prio,
-            "options": {"thresholds": {"critical": crit}, "notify_audit": False, "on_missing_data": "default",
-                        "include_tags": True, "require_full_window": False}}
+def mfilt(*extra):
+    return "{%s}" % ",".join([ENV, SVC, MWF, NOT_REBILL] + list(extra))
 
 
-def log_mon(name, query, msg, pipeline, check, crit=0, prio=2, options=None):
-    o = {"thresholds": {"critical": crit}, "notify_audit": False, "on_missing_data": "default",
-         "include_tags": True, "enable_logs_sample": False, "groupby_simple_monitor": False}
+def msum(metric, *extra, group=()):
+    g = list(group)
+    return "sum:%s%s%s%s.as_count()" % (M, metric, mfilt(*(list(extra) + [t + ":*" for t in g])),
+                                      " by {%s}" % ",".join(g) if g else "")
+
+
+def message(what, where, action, who):
+    return ("{{#is_alert}}%s{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\n%s\n\n"
+            "**Where to look:** %s > %s.\n**What to do:** %s\n\n__NOTIFY__") % (what, who, DASH, where, action)
+
+
+def monitor(slug, name, mtype, query, msg, tags, crit, prio, options=None):
+    o = {"thresholds": {"critical": crit}, "notify_audit": False, "include_tags": True,
+         "require_full_window": False, "notify_no_data": False, "renotify_interval": 0}
+    if mtype == "log alert":
+        o.update({"enable_logs_sample": False, "groupby_simple_monitor": False})
+        o.pop("require_full_window")
     o.update(options or {})
-    return {"name": name, "type": "log alert", "query": query, "message": msg + "\n\n__NOTIFY__",
-            "tags": BASE_TAGS + ["pipeline:%s" % pipeline, "check:%s" % check], "priority": prio, "options": o}
+    return slug, {"name": PREFIX + name, "type": mtype, "query": query, "message": msg,
+                  "tags": [WF, ENV, "service:claim-generator", "team:incident-response"] + tags,
+                  "priority": prio, "options": o}
 
 
-D = "[Dev][Claims]"
-E = "env:dev,%s,%s" % (SVC, MWF)
+def daily_check(hour, minute):
+    return {"scheduling_options": {"custom_schedule": {"recurrences": [
+        {"rrule": "FREQ=DAILY;INTERVAL=1;BYHOUR=%d;BYMINUTE=%d" % (hour, minute), "timezone": "America/Los_Angeles"}]}},
+        "include_tags": False}
+
+
 mons = []
+# ---- Run overview: did each pipeline run and complete? (AC 2, 5)
 for p in (CAP, OUT_P):
-    P = LABEL[p]
-    mons += [
-        ("%s-did-not-start-by-1-30-am-pt" % P.lower(), log_mon(
-            "%s[%s] Run did not start by 1:30 AM PT" % (D, P),
-            'logs("%s @attributes.pipeline:%s %s @workflow:claim-processing env:dev").index("*").rollup("count").last("2h") < 1' % (ev("RUN_STARTED"), p, SVC),
-            "%s did not start its 12:30 AM PT run. Mark the day as a missed run. See Claim Processor dashboard > Run Overview." % P,
-            p, "daily-run", crit=1, prio=1,
-            options={"include_tags": False, "scheduling_options": {"custom_schedule": {"recurrences": [
-                {"rrule": "FREQ=DAILY;INTERVAL=1;BYHOUR=1;BYMINUTE=30", "timezone": "America/Los_Angeles"}]}}})),
-        ("%s-run-failed" % P.lower(), metric_mon(
-            "%s[%s] Run failed at stage {{stage.name}}" % (D, P),
-            "sum(last_1h):sum:%sfailures{%s,pipeline:%s} by {stage}.as_count() > 0" % (M, E, p),
-            "%s run failed at stage {{stage.name}}. Open the RUN_FAILED log on the dashboard (Pipeline Health) for the trace and error type." % P,
-            p, "job-failure", prio=1)),
-        ("%s-files-missing-from-bucket" % P.lower(), metric_mon(
-            "%s[%s] Claim files missing from bucket for {{payer.name}} / {{contract.name}}" % (D, P),
-            "sum(last_1d):sum:%sfiles.missing{%s,pipeline:%s} by {payer,contract,folder}.as_count() > 0" % (M, E, p),
-            "{{value}} claim file(s) not found in {{folder.name}} after upload. Payer {{payer.name}}, contract {{contract.name}}.",
-            p, "file-placement", prio=1)),
-        ("%s-file-write-errors" % P.lower(), metric_mon(
-            "%s[%s] Claim files not written for {{payer.name}} / {{contract.name}}" % (D, P),
-            "sum(last_1d):sum:%sfiles_errors{%s,pipeline:%s} by {payer,contract}.as_count() > 0" % (M, E, p),
-            "{{value}} claim file(s) could not be written. Payer {{payer.name}}, contract {{contract.name}}.",
-            p, "file-generation")),
-        ("%s-records-failed" % P.lower(), metric_mon(
-            "%s[%s] Records failed during payable generation" % (D, P),
-            "sum(last_1d):sum:%srecords.failed{%s,pipeline:%s} by {kind}.as_count() > 0" % (M, E, p),
-            "{{value}} record(s) failed ({{kind.name}}) during payable generation.", p, "payable-generation", prio=3)),
-        ("%s-run-took-longer-than-60-min" % P.lower(), metric_mon(
-            "%s[%s] Run took longer than 60 minutes" % (D, P),
-            "max(last_1d):max:%sduration{%s,pipeline:%s} > 3600000" % (M, E, p),
-            "%s run took longer than 60 minutes ({{value}} ms). See Processing Time on the dashboard." % P,
-            p, "duration", crit=3600000, prio=3)),
-        ("%s-dependency-errors" % P.lower(), metric_mon(
-            "%s[%s] Salesforce / S3 / DynamoDB call errors" % (D, P),
-            "sum(last_1h):default_zero(count:%ssalesforce_auth_duration{%s,pipeline:%s,outcome:error}.as_count()) + default_zero(count:%ss3_upload_duration{%s,pipeline:%s,outcome:error}.as_count()) + default_zero(count:%sdynamodb_write_duration{%s,pipeline:%s,outcome:error}.as_count()) > 0" % (M, E, p, M, E, p, M, E, p),
-            "%s could not reach Salesforce, S3 or DynamoDB. See Pipeline Health > availability." % P,
-            p, "availability")),
-    ]
+    L = LABEL[p]
+    mons.append(monitor(
+        "%s-run-did-not-start" % L.lower(), "%s run did not start by 1:30 AM PT" % L, "log alert",
+        'logs("%s @attributes.pipeline:%s %s").index("*").rollup("count").last("2h") < 1' % (ev("RUN_STARTED"), p, MON_LOGS),
+        message("%s did not start its 12:30 AM PT run. Today counts as a missed run." % L, "1 · Summary (Runs per day) and 2 · Daily Runs",
+                "Check the job's schedule and trigger, then start the run manually if needed.", "Pipeline: %s" % L),
+        ["pipeline:%s" % p, "check:daily-run", "ac:5"], 1, 1, daily_check(1, 30)))
+    mons.append(monitor(
+        "%s-run-did-not-finish" % L.lower(), "%s run did not finish by 2:30 AM PT" % L, "log alert",
+        'logs("%s @attributes.pipeline:%s %s").index("*").rollup("count").last("2h") < 1' % (ev("RUN_COMPLETED", "RUN_FAILED"), p, MON_LOGS),
+        message("%s has not reported a completed or failed run since 12:30 AM PT. The run may be stuck or may not have started." % L,
+                "2 · Daily Runs", "Check whether the job is still running and look at its latest logs.", "Pipeline: %s" % L),
+        ["pipeline:%s" % p, "check:daily-run", "ac:2"], 1, 1, daily_check(2, 30)))
+
+mons.append(monitor(
+    "run-failed", "Run failed - {{pipeline.name}} at stage {{stage.name}}", "query alert",
+    "sum(last_1d):%s > 0" % msum("failures", group=["pipeline", "stage"]),
+    message("A run failed at stage **{{stage.name}}**.", "8 · Pipeline Health (Failed runs: stage and error)",
+            "Open the failed run's trace and logs from the dashboard, fix the cause, and re-run.", WHO),
+    BOTH + ["check:job-failure", "ac:7"], 0, 1))
+mons.append(monitor(
+    "run-completed-with-errors", "Run completed with errors - {{pipeline.name}}", "query alert",
+    "sum(last_1d):%s > 0" % msum("executions", "status:completed_with_errors", group=["pipeline"]),
+    message("A run completed but reported errors.", "2 · Daily Runs and 4 · Business Validation Exceptions",
+            "Review the failed records and claim files for this run.", WHO),
+    BOTH + ["check:job-failure", "ac:2"], 0, 2))
+mons.append(monitor(
+    "run-took-longer-than-60-minutes", "Run took longer than 60 minutes - {{pipeline.name}}", "query alert",
+    "max(last_4h):max:%sduration%s by {pipeline} > 3600000" % (M, mfilt("pipeline:*")),
+    message("A run took longer than 60 minutes ({{value}} ms).", "7 · Processing Time",
+            "Check which stage slowed down and whether HealthCloud, the bucket or the database were slow.", WHO),
+    BOTH + ["check:duration", "ac:6"], 3600000, 3))
+
+# ---- Files: did every file reach the bucket? (AC 3)
+mons.append(monitor(
+    "claim-files-missing-from-bucket", "Claim files missing from the bucket - {{pipeline.name}} {{payer.name}} {{contract.name}}", "query alert",
+    "sum(last_1d):%s > 0" % msum("files.missing", group=["pipeline", "payer", "contract", "folder"]),
+    message("{{value}} claim file(s) were not found in the bucket folder {{folder.name}} after upload.",
+            "6 · Claim Files", "Re-upload the missing files and confirm they are in the folder.", WHO_PC),
+    BOTH + ["check:file-placement", "ac:3"], 0, 1))
+gen = "default_zero(%s)" % msum("files.generated", group=["pipeline", "payer", "contract"])
+plc = "default_zero(%s)" % msum("files.placed", group=["pipeline", "payer", "contract"])
+mons.append(monitor(
+    "claim-files-generated-and-placed-do-not-match", "Claim files generated and placed do not match - {{pipeline.name}} {{payer.name}} {{contract.name}}", "query alert",
+    "sum(last_1d):%s - %s > 0" % (gen, plc),
+    message("{{value}} more claim file(s) were generated than were placed in the bucket.",
+            "6 · Claim Files (Not placed column)", "Compare the run's generated files with the bucket folder and place any missing ones.", WHO_PC),
+    BOTH + ["check:file-placement", "ac:3"], 0, 2, {"evaluation_delay": 900}))
+mons.append(monitor(
+    "claim-files-could-not-be-written", "Claim files could not be written - {{pipeline.name}} {{payer.name}} {{contract.name}}", "query alert",
+    "sum(last_1d):%s > 0" % msum("files_errors", group=["pipeline", "payer", "contract"]),
+    message("{{value}} claim file(s) could not be written.", "8 · Pipeline Health (Failures by component: File generation)",
+            "Check the run's logs for the file-generation error and re-run for this payer contract.", WHO_PC),
+    BOTH + ["check:file-generation", "ac:7"], 0, 1))
+
+# ---- Payables: how many payables were generated? (AC 4)
+mons.append(monitor(
+    "records-failed-during-payable-generation", "Records failed during payable generation - {{pipeline.name}}", "query alert",
+    "sum(last_1d):%s > 0" % msum("records.failed", group=["pipeline", "kind"]),
+    message("{{value}} record(s) failed ({{kind.name}}) during payable generation.",
+            "8 · Pipeline Health (Failures by component: Payable generation)",
+            "Review the failed records in the run's logs. Validation failures need a data fix; runtime failures need a re-run.", WHO),
+    BOTH + ["check:payable-generation", "ac:7"], 0, 2))
+mons.append(monitor(
+    "no-payables-generated", "No payables generated - {{pipeline.name}}", "query alert",
+    "sum(last_1d):%s < 1" % msum("payables.generated", group=["pipeline"]),
+    message("The latest run generated no payables for any payer contract.", "5 · Payables",
+            "Confirm this is expected (for example, no eligible records this period). If not, check records retrieved from HealthCloud.", WHO),
+    BOTH + ["check:payable-generation", "ac:4"], 1, 3))
+
+# ---- Pipeline health: server and database availability (requirement sheet)
+def call_err(calls):
+    return " + ".join("default_zero(count:%s%s_duration%s by {pipeline}.as_count())" % (M, c, mfilt("outcome:error", "pipeline:*"))
+                      for c in calls)
+
+for slug, name, calls, where_action in [
+        ("bucket-upload-failures", "Bucket upload failures", ["s3_upload"],
+         "Check the bucket's permissions and availability, then re-upload the run's files."),
+        ("healthcloud-unavailable", "HealthCloud unavailable", ["salesforce_auth", "salesforce_query", "salesforce_update"],
+         "Check HealthCloud status and the job's HealthCloud credentials."),
+        ("database-unavailable", "Database unavailable", ["dynamodb_read", "dynamodb_write", "dynamodb_query"],
+         "Check the database's availability and throttling.")]:
+    mons.append(monitor(
+        slug, "%s - {{pipeline.name}}" % name, "query alert", "sum(last_1h):%s > 0" % call_err(calls),
+        message("%s: {{value}} failed call(s) in the last hour." % name, "8 · Pipeline Health (Server and database availability)",
+                where_action, WHO),
+        BOTH + ["check:availability", "ac:7"], 0, 2))
+
+# ---- Deployments: did a code change affect a run? (AC 8)
+mons.append(monitor(
+    "jenkins-deployment-failed", "Jenkins deployment failed", "event-v2 alert",
+    'events("%s status:error").rollup("count").last("1h") > 0' % JENKINS,
+    message("A Jenkins deployment of the claim processor failed.", "9 · Deployments",
+            "Check the Jenkins build log. Runs keep using the previously deployed version until a deployment succeeds.",
+            "Service: claim-generator"),
+    BOTH + ["check:deployment", "ac:8"], 0, 2))
+
+mdir = os.path.join(OUT, "monitors")
+for f in os.listdir(mdir):
+    if f[:2].isdigit() and f.endswith(".json"):
+        os.remove(os.path.join(mdir, f))
 for i, (slug, body) in enumerate(mons, 1):
-    with open(os.path.join(OUT, "monitors", "%02d-%s.json" % (i, slug)), "w") as fh:
+    with open(os.path.join(mdir, "%02d-%s.json" % (i, slug)), "w") as fh:
         json.dump(body, fh, indent=2, ensure_ascii=False)
+        fh.write("\n")
 print(len(mons), "monitors")

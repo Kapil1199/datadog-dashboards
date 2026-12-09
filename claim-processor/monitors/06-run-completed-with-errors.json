@@ -1,0 +1,27 @@
+{
+  "name": "[DEV] Capitation & Outreach : Run completed with errors - {{pipeline.name}}",
+  "type": "query alert",
+  "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.executions{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,status:completed_with_errors,pipeline:*} by {pipeline}.as_count() > 0",
+  "message": "{{#is_alert}}A run completed but reported errors.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: {{pipeline.name}}\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 2 · Daily Runs and 4 · Business Validation Exceptions.\n**What to do:** Review the failed records and claim files for this run.\n\n__NOTIFY__",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "service:claim-generator",
+    "team:incident-response",
+    "pipeline:capitation",
+    "pipeline:decline_outreach",
+    "check:job-failure",
+    "ac:2"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "require_full_window": false,
+    "notify_no_data": false,
+    "renotify_interval": 0
+  }
+}

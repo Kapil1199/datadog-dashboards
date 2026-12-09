@@ -1,0 +1,27 @@
+{
+  "name": "[DEV] Capitation & Outreach : HealthCloud unavailable - {{pipeline.name}}",
+  "type": "query alert",
+  "query": "sum(last_1h):default_zero(count:ecm.cmd_claim_processor_glue_job.salesforce_auth_duration{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,outcome:error,pipeline:*} by {pipeline}.as_count()) + default_zero(count:ecm.cmd_claim_processor_glue_job.salesforce_query_duration{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,outcome:error,pipeline:*} by {pipeline}.as_count()) + default_zero(count:ecm.cmd_claim_processor_glue_job.salesforce_update_duration{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,outcome:error,pipeline:*} by {pipeline}.as_count()) > 0",
+  "message": "{{#is_alert}}HealthCloud unavailable: {{value}} failed call(s) in the last hour.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: {{pipeline.name}}\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 8 · Pipeline Health (Server and database availability).\n**What to do:** Check HealthCloud status and the job's HealthCloud credentials.\n\n__NOTIFY__",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "service:claim-generator",
+    "team:incident-response",
+    "pipeline:capitation",
+    "pipeline:decline_outreach",
+    "check:availability",
+    "ac:7"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "require_full_window": false,
+    "notify_no_data": false,
+    "renotify_interval": 0
+  }
+}
