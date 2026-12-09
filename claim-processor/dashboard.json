@@ -24,7 +24,7 @@
     },
     {
       "definition": {
-        "title": "1 · Summary",
+        "title": "Summary",
         "background_color": "blue",
         "show_title": true,
         "type": "group",
@@ -415,7 +415,7 @@
     },
     {
       "definition": {
-        "title": "2 · Daily Runs",
+        "title": "Daily Runs",
         "background_color": "vivid_blue",
         "show_title": true,
         "type": "group",
@@ -1508,7 +1508,7 @@
     },
     {
       "definition": {
-        "title": "3 · Records Retrieved from HealthCloud",
+        "title": "Records Retrieved from HealthCloud",
         "background_color": "vivid_green",
         "show_title": true,
         "type": "group",
@@ -1879,7 +1879,7 @@
     },
     {
       "definition": {
-        "title": "4 · Business Validation Exceptions",
+        "title": "Business Validation Exceptions",
         "background_color": "orange",
         "show_title": true,
         "type": "group",
@@ -2556,7 +2556,7 @@
     },
     {
       "definition": {
-        "title": "5 · Payables",
+        "title": "Payables",
         "background_color": "green",
         "show_title": true,
         "type": "group",
@@ -3080,7 +3080,7 @@
     },
     {
       "definition": {
-        "title": "6 · Claim Files: Generated and Placed in the Bucket",
+        "title": "Claim Files: Generated and Placed in the Bucket",
         "background_color": "purple",
         "show_title": true,
         "type": "group",
@@ -3614,7 +3614,7 @@
     },
     {
       "definition": {
-        "title": "7 · Processing Time",
+        "title": "Processing Time",
         "background_color": "vivid_orange",
         "show_title": true,
         "type": "group",
@@ -4319,7 +4319,7 @@
     },
     {
       "definition": {
-        "title": "8 · Pipeline Health",
+        "title": "Pipeline Health",
         "background_color": "vivid_pink",
         "show_title": true,
         "type": "group",
@@ -5695,7 +5695,7 @@
     },
     {
       "definition": {
-        "title": "9 · Deployments",
+        "title": "Deployments",
         "background_color": "gray",
         "show_title": true,
         "type": "group",
@@ -6103,7 +6103,7 @@
     },
     {
       "definition": {
-        "title": "10 · Open Alerts",
+        "title": "Open Alerts",
         "background_color": "red",
         "show_title": true,
         "type": "group",

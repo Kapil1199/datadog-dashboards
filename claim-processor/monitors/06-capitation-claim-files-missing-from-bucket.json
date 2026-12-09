@@ -2,7 +2,7 @@
   "name": "[DEV] Capitation & Outreach : Capitation - Claim files missing from the bucket for {{payer.name}} {{contract.name}}",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.files.missing{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:capitation,payer:*,contract:*,folder:*} by {payer,contract,folder}.as_count() > 0",
-  "message": "{{#is_alert}}{{value}} Capitation claim file(s) were not found in the bucket folder {{folder.name}} after upload.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Capitation | Payer: {{payer.name}} | Contract: {{contract.name}}\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 6 · Claim Files.\n**What to do:** Re-upload the missing files and confirm they are in the folder.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "message": "{{#is_alert}}{{value}} Capitation claim file(s) were not found in the bucket folder {{folder.name}} after upload.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Capitation | Payer: {{payer.name}} | Contract: {{contract.name}}\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > Claim Files.\n**What to do:** Re-upload the missing files and confirm they are in the folder.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "workflow:claim-processing",
     "env:dev",

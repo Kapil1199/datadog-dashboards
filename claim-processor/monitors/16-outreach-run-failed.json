@@ -2,7 +2,7 @@
   "name": "[DEV] Capitation & Outreach : Outreach - Run failed at stage {{stage.name}}",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.failures{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:decline_outreach,stage:*} by {stage}.as_count() > 0",
-  "message": "{{#is_alert}}A Outreach run failed at stage **{{stage.name}}**.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 8 · Pipeline Health (Failed runs: stage and error).\n**What to do:** Open the failed run's trace and logs from the dashboard, fix the cause, and re-run.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "message": "{{#is_alert}}A Outreach run failed at stage **{{stage.name}}**.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > Pipeline Health (Failed runs: stage and error).\n**What to do:** Open the failed run's trace and logs from the dashboard, fix the cause, and re-run.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "workflow:claim-processing",
     "env:dev",

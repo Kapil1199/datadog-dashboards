@@ -2,7 +2,7 @@
   "name": "[DEV] Capitation & Outreach : Outreach - Bucket upload failures",
   "type": "query alert",
   "query": "sum(last_1h):default_zero(count:ecm.cmd_claim_processor_glue_job.s3_upload_duration{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:decline_outreach,outcome:error}.as_count()) > 0",
-  "message": "{{#is_alert}}Bucket upload failures: {{value}} failed call(s) from the Outreach run in the last hour.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 8 · Pipeline Health (Server and database availability).\n**What to do:** Check the bucket's permissions and availability, then re-upload the run's files.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "message": "{{#is_alert}}Bucket upload failures: {{value}} failed call(s) from the Outreach run in the last hour.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > Pipeline Health (Server and database availability).\n**What to do:** Check the bucket's permissions and availability, then re-upload the run's files.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "workflow:claim-processing",
     "env:dev",

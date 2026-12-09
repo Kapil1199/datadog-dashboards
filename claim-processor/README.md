@@ -28,16 +28,16 @@ Sources:
 
 | Group | Shows |
 |---|---|
-| 1 · Summary | Headline tiles (runs completed, runs needing attention, payables, claim files generated, claim files not in the bucket, records failed) and runs per day, with a red bar for a day with no run |
-| 2 · Daily Runs | Runs by status per pipeline. Each run with its ID, status, code version and duration. Actual vs scheduled start, and end time. Missed-run checks. |
-| 3 · Records Retrieved from HealthCloud | Records retrieved per source |
-| 4 · Business Validation Exceptions | Records skipped by rule per payer contract (yellow); records failed (red) |
-| 5 · Payables | Payables per payer contract, per run and in total, with zero shown as 0; payables per run by payer |
-| 6 · Claim Files | Generated vs placed in the bucket per payer contract (mismatches in red), the trend, and the list of files missing after upload |
-| 7 · Processing Time | Run and stage duration over time, stage duration per pipeline, time per external call |
-| 8 · Pipeline Health | Failures by component (payable generation, file generation, bucket upload), failed runs by stage, server and database availability, failed-run list |
-| 9 · Deployments | Code version per environment, runs per version, Jenkins deployment history |
-| 10 · Open Alerts | Open alerts for Capitation and Outreach |
+| Summary | Headline tiles (runs completed, runs needing attention, payables, claim files generated, claim files not in the bucket, records failed) and runs per day, with a red bar for a day with no run |
+| Daily Runs | Runs by status per pipeline. Each run with its ID, status, code version and duration. Actual vs scheduled start, and end time. Missed-run checks. |
+| Records Retrieved from HealthCloud | Records retrieved per source |
+| Business Validation Exceptions | Records skipped by rule per payer contract (yellow); records failed (red) |
+| Payables | Payables per payer contract, per run and in total, with zero shown as 0; payables per run by payer |
+| Claim Files | Generated vs placed in the bucket per payer contract (mismatches in red), the trend, and the list of files missing after upload |
+| Processing Time | Run and stage duration over time, stage duration per pipeline, time per external call |
+| Pipeline Health | Failures by component (payable generation, file generation, bucket upload), failed runs by stage, server and database availability, failed-run list |
+| Deployments | Code version per environment, runs per version, Jenkins deployment history |
+| Open Alerts | Open alerts for Capitation and Outreach |
 
 ## Install
 
@@ -105,14 +105,14 @@ To see one run, click its row in a run table and choose **Open this run's trace*
 | # | Where |
 |---|---|
 | 1 | The `Pipeline`, `Payer` and `Contract` filters apply to every query that carries those tags or attributes |
-| 2 | 2 · Daily Runs: the runs table (ID, pipeline, status, version, duration) and the start and end lists (scheduled vs actual start, end) |
-| 3 | 6 · Claim Files: generated and placed per payer contract, with *Not placed* in red when they differ |
-| 4 | 5 · Payables: per payer contract per run, with zeros shown as 0 |
-| 5 | 1 · Summary: the runs-per-day chart (red bar = no run). Alerts 01 (Capitation) and 14 (Outreach) check for a start at 1:30 AM PT. |
-| 6 | 7 · Processing Time (run and stage duration over time) and 2 · Daily Runs (duration of each run) |
-| 7 | 8 · Pipeline Health: failures by component and by stage. The failed-run list and the run-table links open each run's trace and logs. |
-| 8 | 9 · Deployments: Jenkins history and markers on every chart; runs per version. 2 · Daily Runs shows the version each run used. |
-| 9 | 10 · Open Alerts: separate alerts per pipeline; file alerts also group by payer and contract, so each alert names them |
+| 2 | Daily Runs: the runs table (ID, pipeline, status, version, duration) and the start and end lists (scheduled vs actual start, end) |
+| 3 | Claim Files: generated and placed per payer contract, with *Not placed* in red when they differ |
+| 4 | Payables: per payer contract per run, with zeros shown as 0 |
+| 5 | Summary: the runs-per-day chart (red bar = no run). Alerts 01 (Capitation) and 14 (Outreach) check for a start at 1:30 AM PT. |
+| 6 | Processing Time (run and stage duration over time) and Daily Runs (duration of each run) |
+| 7 | Pipeline Health: failures by component and by stage. The failed-run list and the run-table links open each run's trace and logs. |
+| 8 | Deployments: Jenkins history and markers on every chart; runs per version. Daily Runs shows the version each run used. |
+| 9 | Open Alerts: separate alerts per pipeline; file alerts also group by payer and contract, so each alert names them |
 | 10 | Every widget shows counts, durations, statuses, codes, run IDs and versions only. Log lists pick their columns explicitly. |
 | 11 | Test checklist below |
 

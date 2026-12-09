@@ -2,7 +2,7 @@
   "name": "[DEV] Capitation & Outreach : Outreach - Run completed with errors",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.executions{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:decline_outreach,status:completed_with_errors}.as_count() > 0",
-  "message": "{{#is_alert}}A Outreach run completed but reported errors.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 2 · Daily Runs and 4 · Business Validation Exceptions.\n**What to do:** Review the failed records and claim files for this run.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "message": "{{#is_alert}}A Outreach run completed but reported errors.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > Daily Runs and Business Validation Exceptions.\n**What to do:** Review the failed records and claim files for this run.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "workflow:claim-processing",
     "env:dev",

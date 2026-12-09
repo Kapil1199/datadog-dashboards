@@ -2,7 +2,7 @@
   "name": "[DEV] Capitation & Outreach : Jenkins deployment failed",
   "type": "event-v2 alert",
   "query": "events(\"source:jenkins service:claim-generator status:error\").rollup(\"count\").last(\"1h\") > 0",
-  "message": "{{#is_alert}}A Jenkins deployment of the claim processor failed. It affects both Capitation and Outreach.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipelines: Capitation and Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 9 · Deployments.\n**What to do:** Check the Jenkins build log. Runs keep using the previously deployed version until a deployment succeeds.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "message": "{{#is_alert}}A Jenkins deployment of the claim processor failed. It affects both Capitation and Outreach.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipelines: Capitation and Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > Deployments.\n**What to do:** Check the Jenkins build log. Runs keep using the previously deployed version until a deployment succeeds.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "workflow:claim-processing",
     "env:dev",
