@@ -2,7 +2,7 @@
   "name": "[DEV] GVHC : Archive failures",
   "type": "log alert",
   "query": "logs(\"env:dev @workflow:mif-gvhc-data-processing-pipeline (@error_code:(ARCHIVE_FAILED OR FILE_ARCHIVE_FAILED OR S3_ARCHIVE_FAILED OR SFTP_ARCHIVE_FAILED OR ARCHIVE_DIR_NOT_FOUND OR ARCHIVE_DIR_CREATE_FAILED))\").index(\"*\").rollup(\"count\").by(\"@component\").by(\"@error_code\").last(\"15m\") > 0",
-  "message": "{{#is_alert}}**Archive failures** (GVHC, dev)\n\nA processed file could not be moved to the archive.\n- Component: {{[@component].name}}\n- Error code: {{[@error_code].name}}\n\n**What to do:** Check the archive folder exists and is writable; the file may be picked up again.\n\nDashboard: **GVHC Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Archive failures (GVHC, dev).{{/is_recovery}}",
+  "message": "{{#is_alert}}**Archive failures** (GVHC, dev)\n\nA processed file could not be moved to the archive.\n- Component: {{[@component].name}}\n- Error code: {{[@error_code].name}}\n\n**What to do:** Check the archive folder exists and is writable; the file may be picked up again.\n\nDashboard: **GVHC Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Archive failures (GVHC, dev).{{/is_recovery}}\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "env:dev",
     "pipeline:ccah-gvhc-inbound",

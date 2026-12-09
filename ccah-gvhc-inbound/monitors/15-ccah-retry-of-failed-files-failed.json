@@ -2,7 +2,7 @@
   "name": "[DEV] CCAH : Retry of failed files failed",
   "type": "query alert",
   "query": "sum(last_15m):sum:ecm.sftp_other_files_upload_lambda_function.files_errors{env:dev,workflow:mif-ccah-data-processing-pipeline}.as_count() + sum:ecm.sftp_other_files_upload_lambda_function.failures{env:dev,workflow:mif-ccah-data-processing-pipeline}.as_count() > 0",
-  "message": "{{#is_alert}}**Retry of failed files failed** (CCAH, dev)\n\nThe separate process that retries failed files failed, or a retried file failed again.\n\n**What to do:** Check the Retry of Failed Files group on the dashboard; the file needs manual follow-up.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Retry of failed files failed (CCAH, dev).{{/is_recovery}}",
+  "message": "{{#is_alert}}**Retry of failed files failed** (CCAH, dev)\n\nThe separate process that retries failed files failed, or a retried file failed again.\n\n**What to do:** Check the Retry of Failed Files group on the dashboard; the file needs manual follow-up.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Retry of failed files failed (CCAH, dev).{{/is_recovery}}\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "env:dev",
     "pipeline:ccah-gvhc-inbound",

@@ -2,7 +2,7 @@
   "name": "[DEV] CCAH : Records failed to save to HealthCloud",
   "type": "query alert",
   "query": "sum(last_15m):sum:ecm.sales_force_glue_job.records.failed{env:dev,workflow:mif-ccah-data-processing-pipeline}.as_count() > 0",
-  "message": "{{#is_alert}}**Records failed to save to HealthCloud** (CCAH, dev)\n\nMember records could not be saved in HealthCloud (Salesforce).\n\n**What to do:** Review the error report in HealthCloud and re-send once fixed.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Records failed to save to HealthCloud (CCAH, dev).{{/is_recovery}}",
+  "message": "{{#is_alert}}**Records failed to save to HealthCloud** (CCAH, dev)\n\nMember records could not be saved in HealthCloud (Salesforce).\n\n**What to do:** Review the error report in HealthCloud and re-send once fixed.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Records failed to save to HealthCloud (CCAH, dev).{{/is_recovery}}\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "env:dev",
     "pipeline:ccah-gvhc-inbound",

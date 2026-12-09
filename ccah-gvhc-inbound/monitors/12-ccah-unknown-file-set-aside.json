@@ -2,7 +2,7 @@
   "name": "[DEV] CCAH : Unknown file set aside",
   "type": "log alert",
   "query": "logs(\"env:dev @workflow:mif-ccah-data-processing-pipeline (@event_name:FILE_SKIPPED -@component:sftp-other-files-upload-lambda-function)\").index(\"*\").rollup(\"count\").by(\"@component\").last(\"1h\") > 0",
-  "message": "{{#is_alert}}**Unknown file set aside** (CCAH, dev)\n\nA file was not recognised and was set aside.\n- Component: {{[@component].name}}\n\n**What to do:** Check the file name pattern with the partner; move or remove the file.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Unknown file set aside (CCAH, dev).{{/is_recovery}}",
+  "message": "{{#is_alert}}**Unknown file set aside** (CCAH, dev)\n\nA file was not recognised and was set aside.\n- Component: {{[@component].name}}\n\n**What to do:** Check the file name pattern with the partner; move or remove the file.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Unknown file set aside (CCAH, dev).{{/is_recovery}}\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "env:dev",
     "pipeline:ccah-gvhc-inbound",

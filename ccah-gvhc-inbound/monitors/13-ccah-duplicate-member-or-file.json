@@ -2,7 +2,7 @@
   "name": "[DEV] CCAH : Duplicate member or file",
   "type": "log alert",
   "query": "logs(\"env:dev @workflow:mif-ccah-data-processing-pipeline (@error_code:(DUPLICATE_CIN_RECORDS OR DUPLICATE_TRANSFER_ID) -@component:sftp-other-files-upload-lambda-function)\").index(\"*\").rollup(\"count\").by(\"@error_code\").last(\"1h\") > 0",
-  "message": "{{#is_alert}}**Duplicate member or file** (CCAH, dev)\n\nA duplicate member record or a file already received was found.\n- Error code: {{[@error_code].name}}\n\n**What to do:** Confirm with the partner which copy is correct.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Duplicate member or file (CCAH, dev).{{/is_recovery}}",
+  "message": "{{#is_alert}}**Duplicate member or file** (CCAH, dev)\n\nA duplicate member record or a file already received was found.\n- Error code: {{[@error_code].name}}\n\n**What to do:** Confirm with the partner which copy is correct.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Duplicate member or file (CCAH, dev).{{/is_recovery}}\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "env:dev",
     "pipeline:ccah-gvhc-inbound",

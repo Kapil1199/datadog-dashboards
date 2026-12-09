@@ -2,7 +2,7 @@
   "name": "[DEV] GVHC : Run may be stuck (no final status)",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.download_lambda_function.files_processed{env:dev,workflow:mif-gvhc-data-processing-pipeline}.as_count() - sum:ecm.consolidation_lambda_function.executions{env:dev,workflow:mif-gvhc-data-processing-pipeline}.as_count() > 0",
-  "message": "{{#is_alert}}**Run may be stuck (no final status)** (GVHC, dev)\n\nMore files were picked up than runs reached the final step, so a file may be stuck without a final status.\n\n**What to do:** On the dashboard, compare *Runs that may be stuck* and find the run that did not finish.\n\nDashboard: **GVHC Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Run may be stuck (no final status) (GVHC, dev).{{/is_recovery}}",
+  "message": "{{#is_alert}}**Run may be stuck (no final status)** (GVHC, dev)\n\nMore files were picked up than runs reached the final step, so a file may be stuck without a final status.\n\n**What to do:** On the dashboard, compare *Runs that may be stuck* and find the run that did not finish.\n\nDashboard: **GVHC Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Run may be stuck (no final status) (GVHC, dev).{{/is_recovery}}\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "env:dev",
     "pipeline:ccah-gvhc-inbound",

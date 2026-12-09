@@ -2,7 +2,7 @@
   "name": "[DEV] CCAH : Pipeline run failed",
   "type": "log alert",
   "query": "logs(\"env:dev @workflow:mif-ccah-data-processing-pipeline (@event_name:JOB_FAILED -@component:sftp-other-files-upload-lambda-function)\").index(\"*\").rollup(\"count\").by(\"@component\").last(\"15m\") > 0",
-  "message": "{{#is_alert}}**Pipeline run failed** (CCAH, dev)\n\nA step of the pipeline stopped with a failure.\n- Component: {{[@component].name}}\n\n**What to do:** Open the run's history on the dashboard and fix the cause, then re-run the file.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Pipeline run failed (CCAH, dev).{{/is_recovery}}",
+  "message": "{{#is_alert}}**Pipeline run failed** (CCAH, dev)\n\nA step of the pipeline stopped with a failure.\n- Component: {{[@component].name}}\n\n**What to do:** Open the run's history on the dashboard and fix the cause, then re-run the file.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Pipeline run failed (CCAH, dev).{{/is_recovery}}\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "env:dev",
     "pipeline:ccah-gvhc-inbound",

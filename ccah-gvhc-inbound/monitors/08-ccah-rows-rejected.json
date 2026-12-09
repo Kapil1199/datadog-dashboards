@@ -2,7 +2,7 @@
   "name": "[DEV] CCAH : Rows rejected",
   "type": "log alert",
   "query": "logs(\"env:dev @workflow:mif-ccah-data-processing-pipeline (@component:raw-to-normalized-glue-job @event_name:VALIDATION status:warn)\").index(\"*\").rollup(\"count\").by(\"@error_code\").last(\"1h\") > 0",
-  "message": "{{#is_alert}}**Rows rejected** (CCAH, dev)\n\nRows in a member file were rejected during checks.\n- Error code: {{[@error_code].name}}\n\n**What to do:** Review the reason code; rejected rows are sent to HealthCloud as an error report.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Rows rejected (CCAH, dev).{{/is_recovery}}",
+  "message": "{{#is_alert}}**Rows rejected** (CCAH, dev)\n\nRows in a member file were rejected during checks.\n- Error code: {{[@error_code].name}}\n\n**What to do:** Review the reason code; rejected rows are sent to HealthCloud as an error report.\n\nDashboard: **CCAH Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: Rows rejected (CCAH, dev).{{/is_recovery}}\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "env:dev",
     "pipeline:ccah-gvhc-inbound",

@@ -14,8 +14,8 @@ against what Datadog showed in dev.
 ## Install
 
 1. **Monitors first**, because the Alerts and availability widgets list them.
-   For each file in `monitors/`: Monitors → New Monitor → Import from JSON. Paste the file, and add your alert handles
-   at the end of the message (for example `@webhook-<name> @someone@example.com`).
+   For each file in `monitors/`: Monitors → New Monitor → Import from JSON. Paste the file. Every alert already notifies
+   the Google Chat webhook `@webhook-Clinnexus-Dev-Alerts` (Integrations → Webhooks must have a webhook with that exact name).
    With API keys, `monitors/create_all.sh` does all of them; see `monitors/.env.example`.
 2. **Dashboards.** For each of `dashboard-ccah.json` and `dashboard-gvhc.json`: Dashboards → New Dashboard → ⚙ →
    Import dashboard JSON → paste the file.

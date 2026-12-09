@@ -2,7 +2,7 @@
   "name": "[DEV] GVHC : File rejected or expected file missing",
   "type": "log alert",
   "query": "logs(\"env:dev @workflow:mif-gvhc-data-processing-pipeline (@error_code:(NO_FILES_FOUND OR NO_MATCHED_FILES OR S3_FILES_MISSING OR S3_FILE_MISSING OR ALL_FILES_FAILED OR UNSUPPORTED_FILE_EXTENSION OR FILE_EMPTY))\").index(\"*\").rollup(\"count\").by(\"@component\").by(\"@error_code\").last(\"1h\") > 0",
-  "message": "{{#is_alert}}**File rejected or expected file missing** (GVHC, dev)\n\nA whole file was rejected, or the files expected for the run were not found.\n- Component: {{[@component].name}}\n- Error code: {{[@error_code].name}}\n\n**What to do:** Check the reason code with the partner and ask for a corrected file if needed.\n\nDashboard: **GVHC Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: File rejected or expected file missing (GVHC, dev).{{/is_recovery}}",
+  "message": "{{#is_alert}}**File rejected or expected file missing** (GVHC, dev)\n\nA whole file was rejected, or the files expected for the run were not found.\n- Component: {{[@component].name}}\n- Error code: {{[@error_code].name}}\n\n**What to do:** Check the reason code with the partner and ask for a corrected file if needed.\n\nDashboard: **GVHC Inbound Pipeline: Operations** (filter Environment = dev). Use the Trace-ID filter and the *Full history of one run* widget to follow the run.{{/is_alert}}\n{{#is_recovery}}Resolved: File rejected or expected file missing (GVHC, dev).{{/is_recovery}}\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "env:dev",
     "pipeline:ccah-gvhc-inbound",
