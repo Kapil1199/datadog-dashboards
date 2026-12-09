@@ -1,5 +1,5 @@
 {
-  "name": "[Dev][H3C] File server connection problems",
+  "name": "[DEV] H3C : File server connection problems",
   "type": "query alert",
   "query": "sum(last_1h):sum:ecm.download_lambda_function.sftp.connection.errors{env:dev,workflow:h3c-inbound-processing} by {error.type}.as_count() > 0",
   "message": "Could not connect to the H3C file server ({{error.type.name}}).\n\nAcceptance criterion: AC12.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",

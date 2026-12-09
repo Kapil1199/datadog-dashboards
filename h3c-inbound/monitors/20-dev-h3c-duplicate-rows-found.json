@@ -1,5 +1,5 @@
 {
-  "name": "[Dev][H3C] Duplicate rows found",
+  "name": "[DEV] H3C : Duplicate rows found",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.raw_to_normalized_glue_job.roster.records.duplicate{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count() + sum:ecm.raw_to_normalized_glue_job.assessment.records.duplicate{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count() + sum:ecm.raw_to_normalized_glue_job.transaction.records.duplicate{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count() > 0",
   "message": "Duplicate rows were found for set {{payer.name}}. See Duplicate records on the dashboard.\n\nAcceptance criterion: AC10.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",

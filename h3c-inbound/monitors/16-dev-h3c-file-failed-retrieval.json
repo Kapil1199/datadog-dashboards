@@ -1,5 +1,5 @@
 {
-  "name": "[Dev][H3C] File failed retrieval",
+  "name": "[DEV] H3C : File failed retrieval",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.download_lambda_function.sftp.files.failed{env:dev,workflow:h3c-inbound-processing} by {payer,failed_step}.as_count() > 0",
   "message": "A file for set {{payer.name}} could not be retrieved from the file server (failed at step {{failed_step.name}}).\n\nAcceptance criterion: AC7 / AC12.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",

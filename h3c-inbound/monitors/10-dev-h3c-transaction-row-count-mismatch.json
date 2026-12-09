@@ -1,5 +1,5 @@
 {
-  "name": "[Dev][H3C] Transaction row count mismatch",
+  "name": "[DEV] H3C : Transaction row count mismatch",
   "type": "query alert",
   "query": "sum(last_1d):abs(sum:ecm.raw_to_normalized_glue_job.transaction.records.input{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count() - sum:ecm.raw_to_normalized_glue_job.transaction.records.valid{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count() - sum:ecm.raw_to_normalized_glue_job.transaction.records.invalid{env:dev,workflow:h3c-inbound-processing} by {payer}.as_count()) > 0",
   "message": "Transaction rows for set {{payer.name}} do not add up: rows in the original file differ from valid plus rejected rows.\n\nAcceptance criterion: AC6.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",

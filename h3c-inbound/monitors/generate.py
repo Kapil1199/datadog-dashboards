@@ -11,7 +11,7 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENV = "dev"
-PREFIX = "[Dev][H3C]"
+PREFIX = f"[{ENV.upper()}] H3C :"   # naming: [DEV] H3C : <alert name>
 WF = "workflow:h3c-inbound-processing"
 SETS = ["CCA", "GVH", "EPC"]
 TZ = "America/Los_Angeles"
@@ -78,13 +78,13 @@ def s(m, extra="", by=None):
 # ---------------- Daily set status (req: Daily set status, Alerts) ----------------
 for st in SETS:
     seen = f"@event.name:sftp_ingestion.file.seen @attributes.clnx.set:{st} {L}"
-    add(f"[{st}] Files missing at 3:00 PM cut-off", "log alert",
+    add(f"{st} files missing at 3:00 PM cut-off", "log alert",
         logs(seen, 'rollup("cardinality", "@attributes.clnx.file.category")', window="1d", op="< 6"),
         f"Set {st} has fewer than 6 file types on the file server at the 3:00 PM Pacific cut-off. "
         "See which file types are missing in the dashboard's Expected file types missing table, "
-        "and in the [H3C] Expected file type missing alert.",
+        f"and in the {PREFIX} Expected file type missing at 3:00 PM cut-off alert.",
         "daily-set-status", "AC3", threshold=6, extra_tags=[f"set:{st}"], schedule=True)
-    add(f"[{st}] No files for 2 days", "log alert",
+    add(f"{st} no files for 2 days", "log alert",
         logs(seen, window="2d", op="< 1"),
         f"Set {st} has sent no files for 2 days in a row. Contact H3C to confirm the delivery.",
         "daily-set-status", "AC4", priority=1, threshold=1, extra_tags=[f"set:{st}"])

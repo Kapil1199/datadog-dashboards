@@ -1,5 +1,5 @@
 {
-  "name": "[Dev][H3C] File held for layout change",
+  "name": "[DEV] H3C : File held for layout change",
   "type": "log alert",
   "query": "logs(\"@event.name:(rtn.file.layout_changed OR rtn_as.file.layout_changed OR rtn_tx.file.layout_changed) @workflow:h3c-inbound-processing env:dev\").index(\"*\").rollup(\"count\").by(\"@attributes.clnx.set\").last(\"1d\") > 0",
   "message": "A file for set {{[@attributes.clnx.set].name}} was held because its layout changed (columns or sheets added, missing or moved). See Input File Validation on the dashboard.\n\nAcceptance criterion: AC8.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",

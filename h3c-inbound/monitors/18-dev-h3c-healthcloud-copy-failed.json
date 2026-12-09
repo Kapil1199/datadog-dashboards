@@ -1,5 +1,5 @@
 {
-  "name": "[Dev][H3C] HealthCloud copy failed",
+  "name": "[DEV] H3C : HealthCloud copy failed",
   "type": "log alert",
   "query": "logs(\"@event.name:sftp_ingestion.sf_upload.failed @workflow:h3c-inbound-processing env:dev\").index(\"*\").rollup(\"count\").by(\"@attributes.clnx.set\").last(\"1h\") > 0",
   "message": "A storage file for set {{[@attributes.clnx.set].name}} was saved to S3 but could not be copied to HealthCloud.\n\nAcceptance criterion: AC9.\n\n@webhook-Clinnexus-Dev-Alerts __NOTIFY__",
