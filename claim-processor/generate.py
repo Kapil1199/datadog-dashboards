@@ -499,6 +499,7 @@ with open(os.path.join(OUT, "dashboard.json"), "w") as fh:
 # section it serves. Multi-alert monitors group by pipeline (and payer / contract where the metric has them), so every
 # alert says which pipeline and payer contract it is about (AC 9).
 PREFIX = "[DEV] Capitation & Outreach : "
+NOTIFY = "@webhook-Clinnexus-Dev-Alerts"            # Google Chat webhook for the dev workspace
 ENV = "env:dev"
 MON_F = "{%s,%s,%s,%s}" % (ENV, SVC, MWF, NOT_REBILL)
 MON_LOGS = "%s %s %s" % (SVC, LWF, ENV)
@@ -520,7 +521,7 @@ def msum(metric, *extra, group=()):
 
 def message(what, where, action, who):
     return ("{{#is_alert}}%s{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\n%s\n\n"
-            "**Where to look:** %s > %s.\n**What to do:** %s\n\n__NOTIFY__") % (what, who, DASH, where, action)
+            "**Where to look:** %s > %s.\n**What to do:** %s\n\n%s") % (what, who, DASH, where, action, NOTIFY)
 
 
 def monitor(slug, name, mtype, query, msg, tags, crit, prio, options=None):

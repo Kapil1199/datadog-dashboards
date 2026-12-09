@@ -2,7 +2,7 @@
   "name": "[DEV] Capitation & Outreach : Outreach - Claim files generated and placed do not match for {{payer.name}} {{contract.name}}",
   "type": "query alert",
   "query": "sum(last_1d):default_zero(sum:ecm.cmd_claim_processor_glue_job.files.generated{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:decline_outreach,payer:*,contract:*} by {payer,contract}.as_count()) - default_zero(sum:ecm.cmd_claim_processor_glue_job.files.placed{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:decline_outreach,payer:*,contract:*} by {payer,contract}.as_count()) > 0",
-  "message": "{{#is_alert}}{{value}} more Outreach claim file(s) were generated than were placed in the bucket.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach | Payer: {{payer.name}} | Contract: {{contract.name}}\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 6 · Claim Files (Not placed column).\n**What to do:** Compare the run's generated files with the bucket folder and place any missing ones.\n\n__NOTIFY__",
+  "message": "{{#is_alert}}{{value}} more Outreach claim file(s) were generated than were placed in the bucket.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach | Payer: {{payer.name}} | Contract: {{contract.name}}\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 6 · Claim Files (Not placed column).\n**What to do:** Compare the run's generated files with the bucket folder and place any missing ones.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "workflow:claim-processing",
     "env:dev",

@@ -2,7 +2,7 @@
   "name": "[DEV] Capitation & Outreach : Outreach - Records failed during payable generation",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.records.failed{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:decline_outreach,kind:*} by {kind}.as_count() > 0",
-  "message": "{{#is_alert}}{{value}} Outreach record(s) failed ({{kind.name}}) during payable generation.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 8 · Pipeline Health (Failures by component: Payable generation).\n**What to do:** Review the failed records in the run's logs. Validation failures need a data fix; runtime failures need a re-run.\n\n__NOTIFY__",
+  "message": "{{#is_alert}}{{value}} Outreach record(s) failed ({{kind.name}}) during payable generation.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 8 · Pipeline Health (Failures by component: Payable generation).\n**What to do:** Review the failed records in the run's logs. Validation failures need a data fix; runtime failures need a re-run.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "workflow:claim-processing",
     "env:dev",

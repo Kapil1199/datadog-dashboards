@@ -2,7 +2,7 @@
   "name": "[DEV] Capitation & Outreach : Capitation - Run did not finish by 2:30 AM PT",
   "type": "log alert",
   "query": "logs(\"@event.name:(RUN_COMPLETED OR RUN_FAILED) @attributes.pipeline:capitation service:claim-generator @workflow:claim-processing env:dev\").index(\"*\").rollup(\"count\").last(\"2h\") < 1",
-  "message": "{{#is_alert}}Capitation has not reported a completed or failed run since 12:30 AM PT. The run may be stuck or may not have started.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Capitation\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 2 · Daily Runs.\n**What to do:** Check whether the job is still running and look at its latest logs.\n\n__NOTIFY__",
+  "message": "{{#is_alert}}Capitation has not reported a completed or failed run since 12:30 AM PT. The run may be stuck or may not have started.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Capitation\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 2 · Daily Runs.\n**What to do:** Check whether the job is still running and look at its latest logs.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "workflow:claim-processing",
     "env:dev",

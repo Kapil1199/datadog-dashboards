@@ -2,7 +2,7 @@
   "name": "[DEV] Capitation & Outreach : Outreach - No payables generated",
   "type": "query alert",
   "query": "sum(last_1d):sum:ecm.cmd_claim_processor_glue_job.payables.generated{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:decline_outreach}.as_count() < 1",
-  "message": "{{#is_alert}}The latest Outreach run generated no payables for any payer contract.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 5 · Payables.\n**What to do:** Confirm this is expected (for example, no eligible records this period). If not, check records retrieved from HealthCloud.\n\n__NOTIFY__",
+  "message": "{{#is_alert}}The latest Outreach run generated no payables for any payer contract.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 5 · Payables.\n**What to do:** Confirm this is expected (for example, no eligible records this period). If not, check records retrieved from HealthCloud.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "workflow:claim-processing",
     "env:dev",

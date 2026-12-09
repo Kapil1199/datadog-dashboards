@@ -44,7 +44,7 @@ Sources:
 
 1. **Monitors first.** The missed-run, availability and alert widgets read from them.
    ```bash
-   cp monitors/.env.example monitors/.env   # fill in DD_API_KEY, DD_APP_KEY, DD_NOTIFY (and DD_SITE)
+   cp monitors/.env.example monitors/.env   # fill in DD_API_KEY, DD_APP_KEY (and DD_SITE)
    ./monitors/create_all.sh
    ```
 2. **Dashboard.** Dashboards → New Dashboard → ⚙ → Import dashboard JSON → paste `dashboard.json`.
@@ -83,7 +83,7 @@ Every alert is tagged:
 - a `check:` tag (the dashboard's missed-run and availability widgets select on it);
 - an `ac:` tag naming the acceptance criterion it serves.
 
-Messages say what happened, which pipeline / payer / contract it is about, where to look on the dashboard and what to do. `__NOTIFY__` is replaced with `DD_NOTIFY` by `create_all.sh`. When importing one at a time, replace it by hand.
+Messages say what happened, which pipeline / payer / contract it is about, where to look on the dashboard and what to do. Every alert notifies the Google Chat webhook **`@webhook-Clinnexus-Dev-Alerts`** (constant `NOTIFY` in `generate.py`). The webhook must exist in Datadog under Integrations → Webhooks with that exact name. Set `DD_NOTIFY` to add more handles when running `create_all.sh`.
 
 ## Filters
 

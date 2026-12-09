@@ -2,7 +2,7 @@
   "name": "[DEV] Capitation & Outreach : Outreach - Run took longer than 60 minutes",
   "type": "query alert",
   "query": "max(last_4h):max:ecm.cmd_claim_processor_glue_job.duration{env:dev,service:claim-generator,workflow:claim-processing,!pipeline:rebill,pipeline:decline_outreach} > 3600000",
-  "message": "{{#is_alert}}A Outreach run took longer than 60 minutes ({{value}} ms).{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 7 · Processing Time.\n**What to do:** Check which stage slowed down and whether HealthCloud, the bucket or the database were slow.\n\n__NOTIFY__",
+  "message": "{{#is_alert}}A Outreach run took longer than 60 minutes ({{value}} ms).{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPipeline: Outreach\n\n**Where to look:** See the **Claim Processor: Capitation & Outreach Operations** dashboard > 7 · Processing Time.\n**What to do:** Check which stage slowed down and whether HealthCloud, the bucket or the database were slow.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "workflow:claim-processing",
     "env:dev",
