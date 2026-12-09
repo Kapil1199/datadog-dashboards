@@ -30,7 +30,8 @@ The workflow is fixed in every widget: `@workflow:<workflow>` on logs, `workflow
 | Variable | Logs | Metrics | Values |
 |---|---|---|---|
 | `Environment` | `$Environment` (`env:<value>`) | `$Environment` (`env:<value>`) | `dev` (default), `qa`, `uat`, `prod` |
-| `Trace-ID` | `trace_id:<value>` | — | one run (one trace); used by the "Every line of one run" widget only |
+| `Version` | `version:<value>` | `version:<value>` | software version; applies to every widget (default `*` = all versions) |
+| `Trace-ID` | `trace_id:<value>` | — | one run (one trace); used by the "Full history of one run" widget only |
 
 ## Assumptions to verify
 
