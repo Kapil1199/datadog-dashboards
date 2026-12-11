@@ -1,7 +1,7 @@
 {
   "name": "[DEV] CCAH HealthNet : Server or service unavailable",
   "type": "log alert",
-  "query": "logs(\"service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline env:dev @error_code:(SFTP_CONNECT_FAILED OR SF_AUTH_FAILED OR SF_SECRET_READ_FAILED OR SECRET_READ_FAILED OR S3_LIST_FAILED OR LANDING_SCAN_FAILED OR KMS_ENCRYPTION_FAILED OR KMS_DECRYPTION_FAILED OR SSM_READ_FAILED)\").index(\"*\").rollup(\"count\").by(\"@error_code\").last(\"1h\") > 0",
+  "query": "logs(\"service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) env:dev @error_code:(SFTP_CONNECT_FAILED OR SF_AUTH_FAILED OR SF_SECRET_READ_FAILED OR SECRET_READ_FAILED OR S3_LIST_FAILED OR LANDING_SCAN_FAILED OR KMS_ENCRYPTION_FAILED OR KMS_DECRYPTION_FAILED OR SSM_READ_FAILED)\").index(\"*\").rollup(\"count\").by(\"@error_code\").last(\"1h\") > 0",
   "message": "The CCAH HealthNet pipeline could not reach a server or service ({{@error_code.name}}).\n\nAcceptance criterion: AC10.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "env:dev",

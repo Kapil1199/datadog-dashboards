@@ -1,7 +1,7 @@
 {
   "name": "[DEV] CCAH HealthNet : Pipeline component failed",
   "type": "log alert",
-  "query": "logs(\"service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline env:dev @event_name:JOB_FAILED\").index(\"*\").rollup(\"count\").by(\"@component\").last(\"1h\") > 0",
+  "query": "logs(\"service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) env:dev @event_name:JOB_FAILED\").index(\"*\").rollup(\"count\").by(\"@component\").last(\"1h\") > 0",
   "message": "CCAH HealthNet component {{@component.name}} failed. Open the run's trace and logs from Pipeline health on the dashboard.\n\nAcceptance criterion: AC10.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "env:dev",

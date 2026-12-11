@@ -5,7 +5,7 @@
     {
       "definition": {
         "type": "note",
-        "content": "**CCAH HealthNet inbound pipeline.** Monthly ECM member file (members, referrals, outreach) from S3 Inbound through raw-to-normalized, HealthCloud (Salesforce) and HealthLake. Step Functions `healthnet-ecm-pipeline`, workflow `ecm-healthnet-data-processing-pipeline`, service `data-processing-service`. Filters: Environment, Version, Bucket (the S3 Inbound bucket, for the CloudTrail widgets).\n\n**Colours.** Red needs action, green is fine, amber is a reported business exception (rejected rows, invalid files). **No member data is shown:** widgets show only file names, counts, codes and IDs, never log messages or row values.\n\n**Check before use:** metric names use underscores (Datadog converts the catalog's hyphens, e.g. `ecm.s3_inbound_download_lambda_function.files_processed`); log attributes `@file_name` and `@trace_id` are assumed; CloudTrail S3 data events must be on for the Inbound bucket; until the shared validate Lambda is redeployed (FTR open item) its signals carry the CCAH workflow and do not appear here.",
+        "content": "**CCAH HealthNet inbound pipeline.** Monthly ECM member file (members, referrals, outreach) from S3 Inbound through raw-to-normalized, HealthCloud (Salesforce) and HealthLake. Step Functions `healthnet-ecm-pipeline`, workflow `ecm-healthnet-data-processing-pipeline`, service `data-processing-service`. Filters: Environment, Version, Bucket (the S3 Inbound bucket, for the CloudTrail widgets).\n\n**Colours.** Red needs action, green is fine, amber is a reported business exception (rejected rows, invalid files). **No member data is shown:** widgets show only file names, counts, codes and IDs, never log messages or row values.\n\n**Check before use:** metric names use underscores (Datadog converts the catalog's hyphens, e.g. `ecm.s3_inbound_download_lambda_function.files_processed`); log attributes `@file_name` and `@trace_id` are assumed; CloudTrail S3 data events must be on for the Inbound bucket. Component names are shared with the CCAH and GVHC pipelines, so every query also filters on `workflow:ecm-healthnet-data-processing-pipeline`.",
         "background_color": "white",
         "font_size": "14",
         "text_align": "left",
@@ -358,7 +358,7 @@
                 {
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @component:s3-inbound-download-lambda-function @event_name:(FILE_PROCESSED OR FILE_FAILED)",
+                    "query_string": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version @component:s3-inbound-download-lambda-function @event_name:(FILE_PROCESSED OR FILE_FAILED)",
                     "indexes": [],
                     "sort": {
                       "column": "timestamp",
@@ -1296,7 +1296,7 @@
                         "*"
                       ],
                       "search": {
-                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @event_name:RECORD_REJECTED"
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version @event_name:RECORD_REJECTED"
                       },
                       "compute": {
                         "aggregation": "count"
@@ -1374,7 +1374,7 @@
                         "*"
                       ],
                       "search": {
-                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @event_name:(VALIDATION OR FILE_FAILED OR FILE_PROCESSING OR JOB_COMPLETED) status:(warn OR error)"
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version @event_name:(VALIDATION OR FILE_FAILED OR FILE_PROCESSING OR JOB_COMPLETED) status:(warn OR error)"
                       },
                       "compute": {
                         "aggregation": "count"
@@ -1452,7 +1452,7 @@
                 {
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version (@event_name:FILE_FAILED OR @error_code:ALL_FILES_FAILED)",
+                    "query_string": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version (@event_name:FILE_FAILED OR @error_code:ALL_FILES_FAILED)",
                     "indexes": [],
                     "sort": {
                       "column": "timestamp",
@@ -1808,7 +1808,7 @@
                         "*"
                       ],
                       "search": {
-                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @error_code:(S3_COPY_FAILED OR S3_DELETE_FAILED OR VALID_FILE_ROUTING_FAILED OR INVALID_FILE_ROUTING_FAILED OR SF_UPLOAD_FAILED OR SF_CONTENT_VERSION_FAILED OR SALESFORCE_ROUTING_FAILED OR SF_ROUTING_FAILED OR S3_COPY_TO_IN_FOLDER_FAILED OR FILE_ARCHIVE_FAILED OR S3_ARCHIVE_FAILED)"
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version @error_code:(S3_COPY_FAILED OR S3_DELETE_FAILED OR VALID_FILE_ROUTING_FAILED OR INVALID_FILE_ROUTING_FAILED OR SF_UPLOAD_FAILED OR SF_CONTENT_VERSION_FAILED OR SALESFORCE_ROUTING_FAILED OR SF_ROUTING_FAILED OR S3_COPY_TO_IN_FOLDER_FAILED OR FILE_ARCHIVE_FAILED OR S3_ARCHIVE_FAILED)"
                       },
                       "compute": {
                         "aggregation": "count"
@@ -1944,7 +1944,7 @@
                         "*"
                       ],
                       "search": {
-                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @component:s3-inbound-download-lambda-function @event_name:FILE_PROCESSED"
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version @component:s3-inbound-download-lambda-function @event_name:FILE_PROCESSED"
                       },
                       "compute": {
                         "aggregation": "count"
@@ -2169,7 +2169,7 @@
                 {
                   "query": {
                     "data_source": "logs_stream",
-                    "query_string": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @component:s3-inbound-download-lambda-function @event_name:(FILE_PROCESSED OR FILE_PROCESSING)",
+                    "query_string": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version @component:s3-inbound-download-lambda-function @event_name:(FILE_PROCESSED OR FILE_PROCESSING)",
                     "indexes": [],
                     "sort": {
                       "column": "timestamp",
@@ -2243,7 +2243,7 @@
                         "*"
                       ],
                       "search": {
-                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @event_name:JOB_STARTED"
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version @event_name:JOB_STARTED"
                       },
                       "compute": {
                         "aggregation": "count"
@@ -2266,7 +2266,7 @@
                         "*"
                       ],
                       "search": {
-                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @event_name:JOB_FAILED"
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version @event_name:JOB_FAILED"
                       },
                       "compute": {
                         "aggregation": "count"
@@ -2289,7 +2289,7 @@
                         "*"
                       ],
                       "search": {
-                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version status:error"
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version status:error"
                       },
                       "compute": {
                         "aggregation": "count"
@@ -2389,7 +2389,7 @@
                         "*"
                       ],
                       "search": {
-                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @event_name:(JOB_FAILED OR FILE_FAILED OR OPERATION_FAILED)"
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version @event_name:(JOB_FAILED OR FILE_FAILED OR OPERATION_FAILED)"
                       },
                       "compute": {
                         "aggregation": "count"
@@ -2501,30 +2501,24 @@
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "sum:ecm.validation_lambda_function.failures{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q3",
                       "query": "sum:ecm.raw_to_normalized_glue_job.failures{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
-                      "name": "q4",
+                      "name": "q3",
                       "query": "sum:ecm.sales_force_glue_job.failures{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
-                      "name": "q5",
+                      "name": "q4",
                       "query": "sum:ecm.health_lake_glue_job.failures{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
-                      "name": "q6",
+                      "name": "q5",
                       "query": "sum:ecm.consolidation_lambda_function.failures{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
                       "aggregator": "sum"
                     }
@@ -2536,22 +2530,18 @@
                     },
                     {
                       "formula": "q2",
-                      "alias": "Validate"
-                    },
-                    {
-                      "formula": "q3",
                       "alias": "Raw to normalized"
                     },
                     {
-                      "formula": "q4",
+                      "formula": "q3",
                       "alias": "HealthCloud (Salesforce)"
                     },
                     {
-                      "formula": "q5",
+                      "formula": "q4",
                       "alias": "HealthLake"
                     },
                     {
-                      "formula": "q6",
+                      "formula": "q5",
                       "alias": "Consolidator"
                     }
                   ],
@@ -2596,30 +2586,24 @@
                     {
                       "data_source": "metrics",
                       "name": "q2",
-                      "query": "avg:ecm.validation_lambda_function.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
-                      "aggregator": "sum"
-                    },
-                    {
-                      "data_source": "metrics",
-                      "name": "q3",
                       "query": "avg:ecm.raw_to_normalized_glue_job.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
-                      "name": "q4",
+                      "name": "q3",
                       "query": "avg:ecm.sales_force_glue_job.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
-                      "name": "q5",
+                      "name": "q4",
                       "query": "avg:ecm.health_lake_glue_job.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
                       "aggregator": "sum"
                     },
                     {
                       "data_source": "metrics",
-                      "name": "q6",
+                      "name": "q5",
                       "query": "avg:ecm.consolidation_lambda_function.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
                       "aggregator": "sum"
                     }
@@ -2631,22 +2615,18 @@
                     },
                     {
                       "formula": "q2 / 60000",
-                      "alias": "Validate"
-                    },
-                    {
-                      "formula": "q3 / 60000",
                       "alias": "Raw to normalized"
                     },
                     {
-                      "formula": "q4 / 60000",
+                      "formula": "q3 / 60000",
                       "alias": "HealthCloud (Salesforce)"
                     },
                     {
-                      "formula": "q5 / 60000",
+                      "formula": "q4 / 60000",
                       "alias": "HealthLake"
                     },
                     {
-                      "formula": "q6 / 60000",
+                      "formula": "q5 / 60000",
                       "alias": "Consolidator"
                     }
                   ],
@@ -2681,7 +2661,7 @@
                         "*"
                       ],
                       "search": {
-                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @error_code:(SFTP_CONNECT_FAILED OR SFTP_CREDENTIALS_MISSING OR SFTP_SECRET_READ_FAILED OR SF_AUTH_FAILED OR SF_HTTP_ERROR OR SF_REQUEST_FAILED OR SF_SECRET_READ_FAILED OR SECRET_READ_FAILED OR S3_LIST_FAILED OR LANDING_SCAN_FAILED OR KMS_ENCRYPTION_FAILED OR KMS_DECRYPTION_FAILED OR SSM_READ_FAILED OR AWS_CLIENTS_INIT_FAILED OR SPARK_CONTEXT_INIT_FAILED OR METADATA_FETCH_FAILED OR XCOM_METADATA_WRITE_FAILED OR ORG_ID_MAP_SAVE_FAILED)"
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline @component:(s3-inbound-download-lambda-function OR raw-to-normalized-glue-job OR sales-force-glue-job OR health-lake-glue-job OR consolidation-lambda-function) $Environment $Version @error_code:(SFTP_CONNECT_FAILED OR SFTP_CREDENTIALS_MISSING OR SFTP_SECRET_READ_FAILED OR SF_AUTH_FAILED OR SF_HTTP_ERROR OR SF_REQUEST_FAILED OR SF_SECRET_READ_FAILED OR SECRET_READ_FAILED OR S3_LIST_FAILED OR LANDING_SCAN_FAILED OR KMS_ENCRYPTION_FAILED OR KMS_DECRYPTION_FAILED OR SSM_READ_FAILED OR AWS_CLIENTS_INIT_FAILED OR SPARK_CONTEXT_INIT_FAILED OR METADATA_FETCH_FAILED OR XCOM_METADATA_WRITE_FAILED OR ORG_ID_MAP_SAVE_FAILED)"
                       },
                       "compute": {
                         "aggregation": "count"
