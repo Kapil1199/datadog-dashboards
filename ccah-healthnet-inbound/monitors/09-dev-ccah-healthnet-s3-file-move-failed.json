@@ -1,0 +1,23 @@
+{
+  "name": "[DEV] CCAH HealthNet : S3 file move failed",
+  "type": "query alert",
+  "query": "sum(last_1h):default_zero(sum:ecm.s3_inbound_download_lambda_function.files_errors{env:dev,workflow:ecm-healthnet-data-processing-pipeline}.as_count()) > 0",
+  "message": "A CCAH HealthNet file could not be moved from S3 Inbound to Raw Landing (or an invalid file could not be routed). See Storage on the dashboard.\n\nAcceptance criterion: AC7.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:ecm-healthnet-data-processing-pipeline",
+    "check:storage",
+    "notify:yes"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false
+  }
+}

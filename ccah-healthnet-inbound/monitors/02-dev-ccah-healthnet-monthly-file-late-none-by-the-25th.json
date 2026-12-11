@@ -1,0 +1,38 @@
+{
+  "name": "[DEV] CCAH HealthNet : Monthly file late (none by the 25th)",
+  "type": "query alert",
+  "query": "sum(last_1mo):default_zero(sum:ecm.s3_inbound_download_lambda_function.files_processed{env:dev,workflow:ecm-healthnet-data-processing-pipeline}.as_count()) < 1",
+  "message": "No CCAH HealthNet file has been placed in S3 by the end of the 25th. Ask the operations team to place this month's file in the S3 Inbound folder. Resolves at the next daily check after a file arrives.\n\nAcceptance criterion: AC3.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:ecm-healthnet-data-processing-pipeline",
+    "check:monthly-status",
+    "check:missing-file",
+    "notify:yes"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 1
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false,
+    "scheduling_options": {
+      "custom_schedule": {
+        "recurrences": [
+          {
+            "rrule": "FREQ=MONTHLY;BYMONTHDAY=26,27,28,29,30,31;BYHOUR=0;BYMINUTE=5",
+            "timezone": "America/Los_Angeles"
+          }
+        ]
+      },
+      "evaluation_window": {
+        "day_starts": "00:00",
+        "month_starts": 1
+      }
+    }
+  }
+}

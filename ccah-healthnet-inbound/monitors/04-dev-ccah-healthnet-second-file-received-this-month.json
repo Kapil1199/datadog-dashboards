@@ -1,0 +1,29 @@
+{
+  "name": "[DEV] CCAH HealthNet : Second file received this month",
+  "type": "query alert",
+  "query": "sum(last_1mo):default_zero(sum:ecm.s3_inbound_download_lambda_function.files_processed{env:dev,workflow:ecm-healthnet-data-processing-pipeline}.as_count()) > 1",
+  "message": "More than one CCAH HealthNet file has been received this month. Only one is expected: hold the second file for review and confirm with the operations team which file is correct.\n\nAcceptance criterion: AC8.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:ecm-healthnet-data-processing-pipeline",
+    "check:exception",
+    "notify:yes"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 1
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false,
+    "scheduling_options": {
+      "evaluation_window": {
+        "day_starts": "00:00",
+        "month_starts": 1
+      }
+    }
+  }
+}

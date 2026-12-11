@@ -1,0 +1,23 @@
+{
+  "name": "[DEV] CCAH HealthNet : Record count mismatch",
+  "type": "query alert",
+  "query": "sum(last_1d):abs(default_zero(sum:ecm.raw_to_normalized_glue_job.records.received{env:dev,workflow:ecm-healthnet-data-processing-pipeline}.as_count()) - default_zero(sum:ecm.raw_to_normalized_glue_job.records.processed{env:dev,workflow:ecm-healthnet-data-processing-pipeline}.as_count()) - default_zero(sum:ecm.raw_to_normalized_glue_job.records.failed{env:dev,workflow:ecm-healthnet-data-processing-pipeline}.as_count())) > 0",
+  "message": "Rows in the original CCAH HealthNet file do not equal rows loaded plus rows rejected. See Record counts on the dashboard.\n\nAcceptance criterion: AC5.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:ecm-healthnet-data-processing-pipeline",
+    "check:record-count",
+    "notify:yes"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false
+  }
+}

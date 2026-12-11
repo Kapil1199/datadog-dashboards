@@ -1,0 +1,33 @@
+{
+  "name": "[DEV] CCAH HealthNet : File received outside the 15th to 25th window",
+  "type": "query alert",
+  "query": "sum(last_1d):default_zero(sum:ecm.s3_inbound_download_lambda_function.files_processed{env:dev,workflow:ecm-healthnet-data-processing-pipeline}.as_count()) > 0",
+  "message": "A CCAH HealthNet file was received outside the 15th to 25th window (checked each morning for the previous day). Confirm with the operations team that it is this month's file and that it was meant to be sent early or late.\n\nAcceptance criterion: AC8.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:ecm-healthnet-data-processing-pipeline",
+    "check:exception",
+    "notify:yes"
+  ],
+  "priority": 3,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false,
+    "scheduling_options": {
+      "custom_schedule": {
+        "recurrences": [
+          {
+            "rrule": "FREQ=MONTHLY;BYMONTHDAY=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,27,28,29,30,31;BYHOUR=0;BYMINUTE=5",
+            "timezone": "America/Los_Angeles"
+          }
+        ]
+      }
+    }
+  }
+}

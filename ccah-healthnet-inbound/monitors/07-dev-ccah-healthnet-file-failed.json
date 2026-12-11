@@ -1,0 +1,24 @@
+{
+  "name": "[DEV] CCAH HealthNet : File failed",
+  "type": "log alert",
+  "query": "logs(\"service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline env:dev (@event_name:FILE_FAILED OR @error_code:ALL_FILES_FAILED)\").index(\"*\").rollup(\"count\").by(\"@component,@error_code\").last(\"1h\") > 0",
+  "message": "A CCAH HealthNet file failed in {{@component.name}} with reason {{@error_code.name}}. See Data quality on the dashboard for the file and reason.\n\nAcceptance criterion: AC6.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:ecm-healthnet-data-processing-pipeline",
+    "check:data-quality",
+    "notify:yes"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false,
+    "on_missing_data": "default"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "[DEV] CCAH HealthNet : Duplicate file received",
+  "type": "log alert",
+  "query": "logs(\"service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline env:dev @component:s3-inbound-download-lambda-function @event_name:FILE_PROCESSED\").index(\"*\").rollup(\"count\").by(\"@file_name\").last(\"2d\") > 1",
+  "message": "File {{@file_name.name}} was received more than once in 2 days. Check that it was not processed twice in HealthCloud and HealthLake.\n\nAcceptance criterion: AC8.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:ecm-healthnet-data-processing-pipeline",
+    "check:exception",
+    "notify:yes"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 1
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false,
+    "on_missing_data": "default"
+  }
+}

@@ -1,0 +1,3062 @@
+{
+  "title": "CCAH HealthNet Inbound Pipeline: Operations",
+  "description": "CCAH HealthNet monthly inbound ECM file: monthly status, file history, record counts, data quality, storage, exceptions, pipeline health, deployments and alerts.",
+  "widgets": [
+    {
+      "definition": {
+        "type": "note",
+        "content": "**CCAH HealthNet inbound pipeline.** Monthly ECM member file (members, referrals, outreach) from S3 Inbound through raw-to-normalized, HealthCloud (Salesforce) and HealthLake. Step Functions `healthnet-ecm-pipeline`, workflow `ecm-healthnet-data-processing-pipeline`, service `data-processing-service`. Filters: Environment, Version, Bucket (the S3 Inbound bucket, for the CloudTrail widgets).\n\n**Colours.** Red needs action, green is fine, amber is a reported business exception (rejected rows, invalid files). **No member data is shown:** widgets show only file names, counts, codes and IDs, never log messages or row values.\n\n**Check before use:** metric names use underscores (Datadog converts the catalog's hyphens, e.g. `ecm.s3_inbound_download_lambda_function.files_processed`); log attributes `@file_name` and `@trace_id` are assumed; CloudTrail S3 data events must be on for the Inbound bucket; until the shared validate Lambda is redeployed (FTR open item) its signals carry the CCAH workflow and do not appear here.",
+        "background_color": "white",
+        "font_size": "14",
+        "text_align": "left",
+        "vertical_align": "top",
+        "show_tick": false,
+        "tick_pos": "50%",
+        "tick_edge": "left",
+        "has_padding": true
+      },
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "width": 12,
+        "height": 3
+      }
+    },
+    {
+      "definition": {
+        "title": "Alerts",
+        "background_color": "red",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "type": "manage_status",
+              "display_format": "countsAndList",
+              "color_preference": "text",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:ecm-healthnet-data-processing-pipeline\" tag:\"notify:yes\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": true,
+              "show_last_triggered": true,
+              "show_investigation": false,
+              "title": "CCAH HealthNet open alerts (alerting first)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 5
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 3,
+        "width": 12,
+        "height": 5
+      }
+    },
+    {
+      "definition": {
+        "title": "Monthly status",
+        "background_color": "vivid_blue",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "type": "note",
+              "content": "**This month's file.** One file is expected each month, placed in S3 between the **15th and the 25th** (Pacific time). Read the status from the widgets on the right:\n\n| Status | When |\n|---|---|\n| **Not yet due** | before the 15th, *Placed in S3 this month* is 0, and no monthly monitor is alerting |\n| **Awaiting** | *Monthly file awaiting* is alerting (15th to 25th, no file yet). Not a notifying alert |\n| **Received** | *Placed in S3 this month* is 1 or more |\n| **Processed** | *Processed this month* is 1 or more |\n| **Late** | *Monthly file late* is alerting (no file by the end of the 25th). Also listed in Alerts |\n\nThe number widgets always cover the current calendar month.",
+              "background_color": "white",
+              "font_size": "14",
+              "text_align": "left",
+              "vertical_align": "top",
+              "show_tick": false,
+              "tick_pos": "50%",
+              "tick_edge": "left",
+              "has_padding": true
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 5,
+              "height": 5
+            }
+          },
+          {
+            "definition": {
+              "type": "manage_status",
+              "display_format": "countsAndList",
+              "color_preference": "text",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:ecm-healthnet-data-processing-pipeline\" tag:\"check:monthly-status\"",
+              "sort": "status,asc",
+              "count": 5,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": true,
+              "show_last_triggered": true,
+              "show_investigation": false,
+              "title": "Monthly file status",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 5,
+              "y": 0,
+              "width": 7,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "search": {
+                        "query": "source:cloudtrail @evt.name:PutObject $Bucket @requestParameters.key:*ecm_*"
+                      },
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 1,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#F9A825"
+                    },
+                    {
+                      "comparator": ">=",
+                      "value": 1,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#2E7D32"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Placed in S3 this month",
+              "title_size": "16",
+              "title_align": "left",
+              "time": {
+                "live_span": "month_to_date"
+              }
+            },
+            "layout": {
+              "x": 5,
+              "y": 2,
+              "width": 2,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.s3_inbound_download_lambda_function.files_processed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": []
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Picked up by the pipeline",
+              "title_size": "16",
+              "title_align": "left",
+              "time": {
+                "live_span": "month_to_date"
+              }
+            },
+            "layout": {
+              "x": 7,
+              "y": 2,
+              "width": 3,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.consolidation_lambda_function.pipeline.runs.succeeded{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">=",
+                      "value": 1,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#2E7D32"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Processed this month",
+              "title_size": "16",
+              "title_align": "left",
+              "time": {
+                "live_span": "month_to_date"
+              }
+            },
+            "layout": {
+              "x": 10,
+              "y": 2,
+              "width": 2,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 8,
+        "width": 12,
+        "height": 5
+      }
+    },
+    {
+      "definition": {
+        "title": "File history",
+        "background_color": "blue",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "type": "note",
+              "content": "Each monthly file: **who placed it in S3 and when** (AWS CloudTrail S3 data events for the Inbound bucket; set the *Bucket* filter), what the pipeline did with it, and the **run** status, duration and code version. A file processed after a deployment shows the new version. Choose *Past 3 months* or longer to see recent months.",
+              "background_color": "white",
+              "font_size": "12",
+              "text_align": "left",
+              "vertical_align": "top",
+              "show_tick": false,
+              "tick_pos": "50%",
+              "tick_edge": "left",
+              "has_padding": true
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 1
+            }
+          },
+          {
+            "definition": {
+              "type": "list_stream",
+              "requests": [
+                {
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "source:cloudtrail @evt.name:PutObject $Bucket @requestParameters.key:*ecm_*",
+                    "indexes": [],
+                    "sort": {
+                      "column": "timestamp",
+                      "order": "desc"
+                    },
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@requestParameters.bucketName",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@requestParameters.key",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@userIdentity.arn",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@userIdentity.sessionContext.sessionIssuer.userName",
+                      "width": "auto"
+                    }
+                  ],
+                  "response_format": "event_list"
+                }
+              ],
+              "title": "Files placed in S3 (who and when)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 1,
+              "width": 12,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "list_stream",
+              "requests": [
+                {
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @component:s3-inbound-download-lambda-function @event_name:(FILE_PROCESSED OR FILE_FAILED)",
+                    "indexes": [],
+                    "sort": {
+                      "column": "timestamp",
+                      "order": "desc"
+                    },
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "status_line",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@file_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@event_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_code",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "version",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@correlation_id",
+                      "width": "auto"
+                    }
+                  ],
+                  "response_format": "event_list"
+                }
+              ],
+              "title": "Files picked up by the pipeline (file ID, status, version)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 4,
+              "width": 12,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "list_stream",
+              "requests": [
+                {
+                  "query": {
+                    "data_source": "trace_stream",
+                    "query_string": "service:data-processing-service $Environment $Version @pipeline.name:healthnet_inbound_ecm_processing_pipeline",
+                    "indexes": [],
+                    "sort": {
+                      "column": "timestamp",
+                      "order": "desc"
+                    }
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@pipeline.status",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@duration",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "version",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@correlation_id",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@execution_id",
+                      "width": "auto"
+                    }
+                  ],
+                  "response_format": "event_list"
+                }
+              ],
+              "title": "Pipeline runs (status, duration, version)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 7,
+              "width": 12,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.s3_inbound_download_lambda_function.files_processed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {version}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Files"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "dog_classic"
+                  },
+                  "display_type": "bars"
+                }
+              ],
+              "title": "Files per day by code version",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 10,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "max:ecm.consolidation_lambda_function.pipeline.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1 / 60000",
+                      "alias": "Run duration"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "dog_classic"
+                  },
+                  "display_type": "line"
+                }
+              ],
+              "title": "Pipeline run duration (min)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 6,
+              "y": 10,
+              "width": 6,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 13,
+        "width": 12,
+        "height": 13
+      }
+    },
+    {
+      "definition": {
+        "title": "Record counts",
+        "background_color": "purple",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.received{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": []
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Rows in original file",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": []
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Rows loaded",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 3,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#F9A825"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Rows rejected",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.received{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1) - default_zero(q2) - default_zero(q3)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#D32F2F"
+                    },
+                    {
+                      "comparator": "<",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#D32F2F"
+                    },
+                    {
+                      "comparator": "=",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#2E7D32"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Count mismatch (rows unaccounted)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 9,
+              "y": 0,
+              "width": 3,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.received{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)",
+                      "alias": "Rows in original file",
+                      "cell_display_mode": "number"
+                    },
+                    {
+                      "formula": "default_zero(q2)",
+                      "alias": "Rows loaded",
+                      "cell_display_mode": "number"
+                    },
+                    {
+                      "formula": "default_zero(q3)",
+                      "alias": "Rows rejected",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#F9A825"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q1) - default_zero(q2) - default_zero(q3)",
+                      "alias": "Count mismatch",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "<",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "=",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#2E7D32"
+                        }
+                      ]
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "Raw to normalized (file rows)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.sales_force_glue_job.records.received{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.sales_force_glue_job.records.processed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.sales_force_glue_job.records.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)",
+                      "alias": "Members received",
+                      "cell_display_mode": "number"
+                    },
+                    {
+                      "formula": "default_zero(q2)",
+                      "alias": "Rows loaded",
+                      "cell_display_mode": "number"
+                    },
+                    {
+                      "formula": "default_zero(q3)",
+                      "alias": "Rows rejected",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#F9A825"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q1) - default_zero(q2) - default_zero(q3)",
+                      "alias": "Count mismatch",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "<",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "=",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#2E7D32"
+                        }
+                      ]
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "HealthCloud (Salesforce members)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 4,
+              "y": 2,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.health_lake_glue_job.records.received{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.health_lake_glue_job.records.processed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.health_lake_glue_job.records.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)",
+                      "alias": "Member rows received",
+                      "cell_display_mode": "number"
+                    },
+                    {
+                      "formula": "default_zero(q2)",
+                      "alias": "Rows loaded",
+                      "cell_display_mode": "number"
+                    },
+                    {
+                      "formula": "default_zero(q3)",
+                      "alias": "Rows rejected",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#F9A825"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q1) - default_zero(q2) - default_zero(q3)",
+                      "alias": "Count mismatch",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "<",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "=",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#2E7D32"
+                        }
+                      ]
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "HealthLake (member rows)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 8,
+              "y": 2,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.received{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.processed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Rows in original file"
+                    },
+                    {
+                      "formula": "q2",
+                      "alias": "Rows loaded"
+                    },
+                    {
+                      "formula": "q3",
+                      "alias": "Rows rejected"
+                    },
+                    {
+                      "formula": "default_zero(q1) - default_zero(q2) - default_zero(q3)",
+                      "alias": "Count mismatch"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "dog_classic"
+                  },
+                  "display_type": "bars"
+                }
+              ],
+              "title": "Rows per file (by day)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 5,
+              "width": 12,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 26,
+        "width": 12,
+        "height": 8
+      }
+    },
+    {
+      "definition": {
+        "title": "Data quality",
+        "background_color": "orange",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.missing_cin{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.duplicate_cin{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.records.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q4",
+                      "query": "sum:ecm.sales_force_glue_job.records.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q5",
+                      "query": "sum:ecm.sales_force_glue_job.salesforce.lookup.unmatched{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q6",
+                      "query": "sum:ecm.health_lake_glue_job.records.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {env}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)",
+                      "alias": "MISSING_CIN",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#F9A825"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q2)",
+                      "alias": "DUPLICATE_CIN",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#F9A825"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q3) - default_zero(q1) - default_zero(q2)",
+                      "alias": "MANDATORY_VALIDATION_FAILED",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#F9A825"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q4)",
+                      "alias": "SF_UPSERT_RECORD_FAILED (HealthCloud)",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#F9A825"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q5)",
+                      "alias": "UNMATCHED (no Account or Lead)",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#F9A825"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q6)",
+                      "alias": "RECORD_FAILED (HealthLake)",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#F9A825"
+                        }
+                      ]
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "Rejected rows by reason",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "search": {
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @event_name:RECORD_REJECTED"
+                      },
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@error_code",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Log lines",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#F9A825"
+                        }
+                      ]
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "Rejection log lines by reason code",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "search": {
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @event_name:(VALIDATION OR FILE_FAILED OR FILE_PROCESSING OR JOB_COMPLETED) status:(warn OR error)"
+                      },
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@error_code",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Log lines",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#2E7D32"
+                        }
+                      ]
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "File validation failures by reason",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 6,
+              "y": 2,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "list_stream",
+              "requests": [
+                {
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version (@event_name:FILE_FAILED OR @error_code:ALL_FILES_FAILED)",
+                    "indexes": [],
+                    "sort": {
+                      "column": "timestamp",
+                      "order": "desc"
+                    },
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "status_line",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@file_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@component",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_code",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_type",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "version",
+                      "width": "auto"
+                    }
+                  ],
+                  "response_format": "event_list"
+                }
+              ],
+              "title": "Failed files with failure reason",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 5,
+              "width": 12,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 34,
+        "width": 12,
+        "height": 8
+      }
+    },
+    {
+      "definition": {
+        "title": "Storage",
+        "background_color": "green",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.s3_inbound_download_lambda_function.files.valid{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": []
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Saved to S3 (Raw Landing)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 2,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.s3_inbound_download_lambda_function.files_errors{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#D32F2F"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#2E7D32"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "S3 move failed",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 2,
+              "y": 0,
+              "width": 2,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.salesforce.files_uploaded{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.sales_force_glue_job.salesforce.files_uploaded{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1) + default_zero(q2)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": []
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Copied to HealthCloud",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 4,
+              "y": 0,
+              "width": 2,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.salesforce.files_upload_failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.sales_force_glue_job.salesforce.files_upload_failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.s3_inbound_download_lambda_function.sf.upload.failure{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1) + default_zero(q2) + default_zero(q3)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#D32F2F"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#2E7D32"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "HealthCloud copy failed",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 2,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.s3_inbound_download_lambda_function.sf.upload.success{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#F9A825"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Invalid files copied to HealthCloud Inbound",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 8,
+              "y": 0,
+              "width": 2,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.salesforce.failed_records_files_uploaded{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.sales_force_glue_job.salesforce.failed_records_files_uploaded{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1) + default_zero(q2)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#F9A825"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Failed-records files uploaded",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 10,
+              "y": 0,
+              "width": 2,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "search": {
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @error_code:(S3_COPY_FAILED OR S3_DELETE_FAILED OR VALID_FILE_ROUTING_FAILED OR INVALID_FILE_ROUTING_FAILED OR SF_UPLOAD_FAILED OR SF_CONTENT_VERSION_FAILED OR SALESFORCE_ROUTING_FAILED OR SF_ROUTING_FAILED OR S3_COPY_TO_IN_FOLDER_FAILED OR FILE_ARCHIVE_FAILED OR S3_ARCHIVE_FAILED)"
+                      },
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "group_by": [
+                        {
+                          "facet": "@file_name",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@error_code",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Failures",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#2E7D32"
+                        }
+                      ]
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "Storage and copy failures by file",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 12,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 42,
+        "width": 12,
+        "height": 5
+      }
+    },
+    {
+      "definition": {
+        "title": "Exceptions",
+        "background_color": "yellow",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "type": "manage_status",
+              "display_format": "countsAndList",
+              "color_preference": "text",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:ecm-healthnet-data-processing-pipeline\" tag:\"check:exception\"",
+              "sort": "status,asc",
+              "count": 10,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": true,
+              "show_last_triggered": true,
+              "show_investigation": false,
+              "title": "Exceptions needing action (monitor name gives the reason)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "search": {
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @component:s3-inbound-download-lambda-function @event_name:FILE_PROCESSED"
+                      },
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "group_by": [
+                        {
+                          "facet": "@file_name",
+                          "limit": 50,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Times received",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 1,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        }
+                      ]
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "Files received by name (more than 1 = duplicate)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "search": {
+                        "query": "source:cloudtrail @evt.name:PutObject $Bucket @requestParameters.key:*ecm_*"
+                      },
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "group_by": []
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 1,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#D32F2F"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Files placed this month (more than 1 needs review)",
+              "title_size": "16",
+              "title_align": "left",
+              "time": {
+                "live_span": "month_to_date"
+              }
+            },
+            "layout": {
+              "x": 0,
+              "y": 3,
+              "width": 4,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.s3_inbound_download_lambda_function.executions{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.consolidation_lambda_function.pipeline.runs.succeeded{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.consolidation_lambda_function.pipeline.runs.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1) - default_zero(q2) - default_zero(q3)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#D32F2F"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#2E7D32"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Runs without a final status",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 4,
+              "y": 3,
+              "width": 4,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.s3_inbound_download_lambda_function.files.invalid{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#D32F2F"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "custom_text",
+                      "custom_fg_color": "#2E7D32"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0,
+              "title": "Files with an invalid name",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 8,
+              "y": 3,
+              "width": 4,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "type": "list_stream",
+              "requests": [
+                {
+                  "query": {
+                    "data_source": "logs_stream",
+                    "query_string": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @component:s3-inbound-download-lambda-function @event_name:(FILE_PROCESSED OR FILE_PROCESSING)",
+                    "indexes": [],
+                    "sort": {
+                      "column": "timestamp",
+                      "order": "desc"
+                    },
+                    "storage": "hot"
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@file_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@event_name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@error_code",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "version",
+                      "width": "auto"
+                    }
+                  ],
+                  "response_format": "event_list"
+                }
+              ],
+              "title": "Files received outside the 15th\u201325th window or more than once",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 5,
+              "width": 12,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 47,
+        "width": 12,
+        "height": 8
+      }
+    },
+    {
+      "definition": {
+        "title": "Pipeline health",
+        "background_color": "gray",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "search": {
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @event_name:JOB_STARTED"
+                      },
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "q2",
+                      "indexes": [
+                        "*"
+                      ],
+                      "search": {
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @event_name:JOB_FAILED"
+                      },
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "data_source": "logs",
+                      "name": "q3",
+                      "indexes": [
+                        "*"
+                      ],
+                      "search": {
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version status:error"
+                      },
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Job start log lines",
+                      "cell_display_mode": "number"
+                    },
+                    {
+                      "formula": "q2",
+                      "alias": "Job failed",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#2E7D32"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "q3",
+                      "alias": "Error log lines",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#2E7D32"
+                        }
+                      ]
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "Runs and failures by component",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "search": {
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @event_name:(JOB_FAILED OR FILE_FAILED OR OPERATION_FAILED)"
+                      },
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@error_code",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@trace_id",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Failures",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#2E7D32"
+                        }
+                      ]
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "Failures by component and stage (click a row: trace and logs)",
+              "title_size": "16",
+              "title_align": "left",
+              "custom_links": [
+                {
+                  "label": "Open trace",
+                  "link": "/apm/trace/{{@trace_id.value}}"
+                },
+                {
+                  "label": "Open logs for this trace",
+                  "link": "/logs?query=trace_id%3A{{@trace_id.value}}"
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.s3_inbound_download_lambda_function.failures{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.validation_lambda_function.failures{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.raw_to_normalized_glue_job.failures{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q4",
+                      "query": "sum:ecm.sales_force_glue_job.failures{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q5",
+                      "query": "sum:ecm.health_lake_glue_job.failures{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q6",
+                      "query": "sum:ecm.consolidation_lambda_function.failures{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Download"
+                    },
+                    {
+                      "formula": "q2",
+                      "alias": "Validate"
+                    },
+                    {
+                      "formula": "q3",
+                      "alias": "Raw to normalized"
+                    },
+                    {
+                      "formula": "q4",
+                      "alias": "HealthCloud (Salesforce)"
+                    },
+                    {
+                      "formula": "q5",
+                      "alias": "HealthLake"
+                    },
+                    {
+                      "formula": "q6",
+                      "alias": "Consolidator"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "dog_classic"
+                  },
+                  "display_type": "bars"
+                }
+              ],
+              "title": "Failures by component",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 3,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "avg:ecm.s3_inbound_download_lambda_function.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "avg:ecm.validation_lambda_function.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "avg:ecm.raw_to_normalized_glue_job.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q4",
+                      "query": "avg:ecm.sales_force_glue_job.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q5",
+                      "query": "avg:ecm.health_lake_glue_job.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q6",
+                      "query": "avg:ecm.consolidation_lambda_function.duration{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1 / 60000",
+                      "alias": "Download"
+                    },
+                    {
+                      "formula": "q2 / 60000",
+                      "alias": "Validate"
+                    },
+                    {
+                      "formula": "q3 / 60000",
+                      "alias": "Raw to normalized"
+                    },
+                    {
+                      "formula": "q4 / 60000",
+                      "alias": "HealthCloud (Salesforce)"
+                    },
+                    {
+                      "formula": "q5 / 60000",
+                      "alias": "HealthLake"
+                    },
+                    {
+                      "formula": "q6 / 60000",
+                      "alias": "Consolidator"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "dog_classic"
+                  },
+                  "display_type": "line"
+                }
+              ],
+              "title": "Duration by component (min)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 6,
+              "y": 3,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "search": {
+                        "query": "service:data-processing-service @workflow:ecm-healthnet-data-processing-pipeline $Environment $Version @error_code:(SFTP_CONNECT_FAILED OR SFTP_CREDENTIALS_MISSING OR SFTP_SECRET_READ_FAILED OR SF_AUTH_FAILED OR SF_HTTP_ERROR OR SF_REQUEST_FAILED OR SF_SECRET_READ_FAILED OR SECRET_READ_FAILED OR S3_LIST_FAILED OR LANDING_SCAN_FAILED OR KMS_ENCRYPTION_FAILED OR KMS_DECRYPTION_FAILED OR SSM_READ_FAILED OR AWS_CLIENTS_INIT_FAILED OR SPARK_CONTEXT_INIT_FAILED OR METADATA_FETCH_FAILED OR XCOM_METADATA_WRITE_FAILED OR ORG_ID_MAP_SAVE_FAILED)"
+                      },
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "group_by": [
+                        {
+                          "facet": "@component",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        },
+                        {
+                          "facet": "@error_code",
+                          "limit": 25,
+                          "sort": {
+                            "aggregation": "count",
+                            "order": "desc"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Errors",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#D32F2F"
+                        },
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "custom_text",
+                          "custom_fg_color": "#2E7D32"
+                        }
+                      ]
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "Server and service availability errors",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 6,
+              "width": 6,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.consolidation_lambda_function.pipeline.runs.succeeded{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.consolidation_lambda_function.pipeline.runs.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Succeeded or skipped"
+                    },
+                    {
+                      "formula": "q2",
+                      "alias": "Failed"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "dog_classic"
+                  },
+                  "display_type": "bars"
+                }
+              ],
+              "title": "Pipeline runs: succeeded and failed",
+              "title_size": "16",
+              "title_align": "left",
+              "events": [
+                {
+                  "q": "source:jenkins healthnet",
+                  "tags_execution": "and"
+                }
+              ]
+            },
+            "layout": {
+              "x": 6,
+              "y": 6,
+              "width": 6,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 55,
+        "width": 12,
+        "height": 9
+      }
+    },
+    {
+      "definition": {
+        "title": "Deployments",
+        "background_color": "pink",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "type": "query_table",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.s3_inbound_download_lambda_function.executions{workflow:ecm-healthnet-data-processing-pipeline} by {env,version}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Runs",
+                      "cell_display_mode": "number"
+                    }
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 0,
+                        "order": "desc"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "has_search_bar": "auto",
+              "title": "Code version per environment (runs seen)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "list_stream",
+              "requests": [
+                {
+                  "query": {
+                    "data_source": "ci_pipeline_stream",
+                    "query_string": "@ci.provider.name:jenkins @ci.pipeline.name:*healthnet*",
+                    "indexes": [],
+                    "sort": {
+                      "column": "timestamp",
+                      "order": "desc"
+                    }
+                  },
+                  "columns": [
+                    {
+                      "field": "timestamp",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@ci.pipeline.name",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@ci.status",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@duration",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@git.tag",
+                      "width": "auto"
+                    },
+                    {
+                      "field": "@git.commit.sha",
+                      "width": "auto"
+                    }
+                  ],
+                  "response_format": "event_list"
+                }
+              ],
+              "title": "Jenkins deployments (status, duration, version)",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 4,
+              "y": 0,
+              "width": 8,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "list_stream",
+              "requests": [
+                {
+                  "query": {
+                    "data_source": "event_stream",
+                    "query_string": "source:jenkins healthnet",
+                    "event_size": "s"
+                  },
+                  "columns": [
+                    {
+                      "field": "stream",
+                      "width": "auto"
+                    }
+                  ],
+                  "response_format": "event_list"
+                }
+              ],
+              "title": "Deployment events",
+              "title_size": "16",
+              "title_align": "left"
+            },
+            "layout": {
+              "x": 0,
+              "y": 3,
+              "width": 4,
+              "height": 3
+            }
+          },
+          {
+            "definition": {
+              "type": "timeseries",
+              "show_legend": true,
+              "legend_layout": "auto",
+              "legend_columns": [
+                "avg",
+                "max",
+                "sum",
+                "value"
+              ],
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.s3_inbound_download_lambda_function.files_processed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline} by {version}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.consolidation_lambda_function.pipeline.runs.failed{$Environment,$Version,workflow:ecm-healthnet-data-processing-pipeline}.as_count()",
+                      "aggregator": "sum"
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "q1",
+                      "alias": "Files processed"
+                    },
+                    {
+                      "formula": "q2",
+                      "alias": "Failed runs"
+                    }
+                  ],
+                  "response_format": "timeseries",
+                  "style": {
+                    "palette": "dog_classic"
+                  },
+                  "display_type": "bars"
+                }
+              ],
+              "title": "Processing with deployment markers",
+              "title_size": "16",
+              "title_align": "left",
+              "events": [
+                {
+                  "q": "source:jenkins healthnet",
+                  "tags_execution": "and"
+                }
+              ]
+            },
+            "layout": {
+              "x": 4,
+              "y": 3,
+              "width": 8,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 64,
+        "width": 12,
+        "height": 6
+      }
+    }
+  ],
+  "template_variables": [
+    {
+      "name": "Environment",
+      "prefix": "env",
+      "available_values": [
+        "dev",
+        "qa",
+        "uat",
+        "prod"
+      ],
+      "default": "dev"
+    },
+    {
+      "name": "Version",
+      "prefix": "version",
+      "available_values": [],
+      "default": "*"
+    },
+    {
+      "name": "Bucket",
+      "prefix": "@requestParameters.bucketName",
+      "available_values": [],
+      "default": "*"
+    }
+  ],
+  "layout_type": "ordered",
+  "notify_list": [],
+  "pause_auto_refresh": false,
+  "reflow_type": "fixed"
+}

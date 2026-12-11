@@ -1,0 +1,37 @@
+{
+  "name": "[DEV] CCAH HealthNet : Monthly file awaiting (15th to 25th)",
+  "type": "query alert",
+  "query": "sum(last_1mo):default_zero(sum:ecm.s3_inbound_download_lambda_function.files_processed{env:dev,workflow:ecm-healthnet-data-processing-pipeline}.as_count()) < 1",
+  "message": "Status only, no notification. No CCAH HealthNet file has been placed in S3 yet this month. It is due between the 15th and the 25th. Checked daily from the 15th; if the file never arrives this stays open into the next month until a file arrives.\n\nAcceptance criterion: AC2.",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:ecm-healthnet-data-processing-pipeline",
+    "check:monthly-status",
+    "notify:no"
+  ],
+  "priority": 5,
+  "options": {
+    "thresholds": {
+      "critical": 1
+    },
+    "notify_audit": false,
+    "include_tags": false,
+    "notify_no_data": false,
+    "require_full_window": false,
+    "scheduling_options": {
+      "custom_schedule": {
+        "recurrences": [
+          {
+            "rrule": "FREQ=MONTHLY;BYMONTHDAY=15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31;BYHOUR=0;BYMINUTE=5",
+            "timezone": "America/Los_Angeles"
+          }
+        ]
+      },
+      "evaluation_window": {
+        "day_starts": "00:00",
+        "month_starts": 1
+      }
+    }
+  }
+}

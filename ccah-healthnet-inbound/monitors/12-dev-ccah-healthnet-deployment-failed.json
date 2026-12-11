@@ -1,0 +1,21 @@
+{
+  "name": "[DEV] CCAH HealthNet : Deployment failed",
+  "type": "event-v2 alert",
+  "query": "events(\"source:jenkins healthnet status:error\").rollup(\"count\").last(\"30m\") > 0",
+  "message": "A Jenkins deployment of the CCAH HealthNet pipeline failed.\n\nAcceptance criterion: AC9.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "env:dev",
+    "team:incident-response",
+    "workflow:ecm-healthnet-data-processing-pipeline",
+    "check:deployment",
+    "notify:yes"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": false
+  }
+}
