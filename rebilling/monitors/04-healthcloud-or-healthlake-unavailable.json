@@ -2,7 +2,7 @@
   "name": "[DEV] GVHC HPSJ Rebilling : {{source.name}} unavailable during verification",
   "type": "query alert",
   "query": "sum(last_1h):sum:ecm.cmd_claim_processor_glue_job.verification.unavailable{env:dev,service:claim-generator,workflow:claim-processing,pipeline:rebill,source:*} by {source}.as_count() > 0",
-  "message": "{{#is_alert}}Rebill could not reach **{{source.name}}** while verifying records.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nReason: {{source.name}} unavailable\n\n**Where to look:** See the **Claim Processor: GVHC HPSJ Rebilling Operations** dashboard > Pipeline Health (HealthCloud and HealthLake availability).\n**What to do:** Check that service's status. Files processed meanwhile may have held records; re-process them once it is back.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "message": "{{#is_alert}}Rebill could not reach **{{source.name}}** while verifying records.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nReason: {{source.name}} unavailable\n\n**Where to look:** See the **Claim Processor: GVHC HPSJ Rebilling Operations** dashboard > Pipeline Health (Failures by component).\n**What to do:** Check that service's status. Files processed meanwhile may have held records; re-process them once it is back.\n\n@webhook-Clinnexus-Dev-Alerts",
   "tags": [
     "workflow:claim-processing",
     "env:dev",

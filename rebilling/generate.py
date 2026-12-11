@@ -312,9 +312,8 @@ exceptions = group("Exceptions: Held Records", "orange", [
           [mq("q1", cnt("records.held", group=["reason"], pc=True))], [col("default_zero(q1)", "Records held", "warn")], w=4),
     chart("Held records over time, by reason", [series(
         [mq("q1", cnt("records.held", group=["reason"], pc=True, roll=HOUR))], [{"formula": "q1", "alias": "Held"}])], w=8),
-    stream("Exception reports (one per file with held records)", "%s %s" % (ev("RECORDS_HELD"), LOGS),
-           [FILE, "@attributes.records_in_file", "@attributes.claims_generated", "@attributes.records_held",
-            "@attributes.exception_report", "version"]),
+    stream("Exception report links (one per file with held records)", "%s %s" % (ev("RECORDS_HELD"), LOGS),
+           [FILE, "@attributes.exception_report", "version"]),
 ])
 
 # ================================================================ Repeat Rebills (AC 4)
@@ -350,19 +349,22 @@ def call_err(name, call):
 
 hc_calls = ["salesforce_auth", "salesforce_query", "salesforce_update"]
 health = group("Pipeline Health", "vivid_pink", [
-    tile("Layout check failed", [mq("q1", cnt("files.layout_failed"))], "default_zero(q1)", "fail", w=3),
-    tile("HealthCloud or HealthLake unavailable", [mq("q1", cnt("verification.unavailable"))], "default_zero(q1)", "fail", w=3),
-    tile("Claims could not be placed", [mq("q1", cnt("claims.write_failed", pc=True))], "default_zero(q1)", "fail", w=3),
-    tile("Exception reports not stored", [mq("q1", cnt("exception_report.failed"))], "default_zero(q1)", "fail", w=3),
+    table("Failures by component", [
+        mq("q1", cnt("files.layout_failed")),
+        mq("q2", cnt("verification.unavailable", "source:healthcloud")),
+        mq("q3", cnt("verification.unavailable", "source:ctt")),
+        mq("q4", cnt("claims.write_failed", pc=True)),
+        mq("q5", cnt("exception_report.failed")),
+        mq("q6", cnt("failures"))],
+        [col("default_zero(q1)", "Layout check", "fail"), col("default_zero(q2)", "HealthCloud unavailable", "fail"),
+         col("default_zero(q3)", "HealthLake unavailable", "fail"), col("default_zero(q4)", "Claim placement", "fail"),
+         col("default_zero(q5)", "Exception report", "fail"), col("default_zero(q6)", "Failed files", "fail")], h=2, sort_by=5),
     table("Failed files: stage and error",
           [lq("q1", "%s %s" % (ev("RUN_FAILED", "LAYOUT_CHECK_FAILED"), LOGS), "count", None,
               [(FILE, 500), ("@attributes.failed_stage", 3), ("@attributes.reason", 3)])],
           [col("q1", "Events", "fail")], w=7, h=4, links=FILE_LINKS),
     table("Failures by stage", [mq("q1", cnt("failures", group=["stage"]))], [col("default_zero(q1)", "Failed files", "fail")],
           w=5, h=4),
-    table("HealthCloud and HealthLake availability", [
-        mq("q1", cnt("verification.unavailable", group=["source"]))],
-        [col("default_zero(q1)", "Could not be reached", "fail")], w=4, h=3),
     table("Failed calls by dependency",
           [call_err("q%d" % i, c) for i, c in enumerate(hc_calls, 1)] +
           [call_err("q%d" % (i + 3), c) for i, (c, _) in enumerate(CHECKS, 1)] +
@@ -370,7 +372,7 @@ health = group("Pipeline Health", "vivid_pink", [
            call_err("q12", "dynamodb_read"), call_err("q13", "dynamodb_write")],
           [col(dz("q1", "q2", "q3"), "HealthCloud", "fail"),
            col(dz(*["q%d" % i for i in range(4, 10)]), "Verification checks", "fail"),
-           col(dz("q10", "q11"), "Bucket", "fail"), col(dz("q12", "q13"), "Database", "fail")], w=8, h=3),
+           col(dz("q10", "q11"), "Bucket", "fail"), col(dz("q12", "q13"), "Database", "fail")], w=12, h=2),
     chart("Response time: HealthCloud and verification checks (seconds)", [series(
         [mq("q1", dist("avg", "salesforce_query_duration"), "avg")] +
         [mq("q%d" % i, dist("avg", "%s_duration" % c), "avg") for i, (c, _) in enumerate(CHECKS, 2)],
@@ -493,7 +495,7 @@ mons = [
             "layout", 6, 1),
     monitor("healthcloud-or-healthlake-unavailable", "{{source.name}} unavailable during verification", "query alert",
             metmon("verification.unavailable", ["source"]),
-            message("Rebill could not reach **{{source.name}}** while verifying records.", "Pipeline Health (HealthCloud and HealthLake availability)",
+            message("Rebill could not reach **{{source.name}}** while verifying records.", "Pipeline Health (Failures by component)",
                     "Check that service's status. Files processed meanwhile may have held records; re-process them once it is back.",
                     "Reason: {{source.name}} unavailable"),
             "availability", 6, 1),

@@ -2598,7 +2598,7 @@
           },
           {
             "definition": {
-              "title": "Exception reports (one per file with held records)",
+              "title": "Exception report links (one per file with held records)",
               "title_size": "16",
               "title_align": "left",
               "type": "list_stream",
@@ -2625,18 +2625,6 @@
                     },
                     {
                       "field": "trace_id",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@attributes.records_in_file",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@attributes.claims_generated",
-                      "width": "auto"
-                    },
-                    {
-                      "field": "@attributes.records_held",
                       "width": "auto"
                     },
                     {
@@ -3325,10 +3313,10 @@
         "widgets": [
           {
             "definition": {
-              "title": "Layout check failed",
+              "title": "Failures by component",
               "title_size": "16",
               "title_align": "left",
-              "type": "query_value",
+              "type": "query_table",
               "requests": [
                 {
                   "queries": [
@@ -3337,173 +3325,167 @@
                       "name": "q1",
                       "query": "sum:ecm.cmd_claim_processor_glue_job.files.layout_failed{$Environment,$Version,service:claim-generator,workflow:claim-processing,pipeline:rebill}.as_count()",
                       "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
+                    },
                     {
-                      "formula": "default_zero(q1)"
+                      "data_source": "metrics",
+                      "name": "q2",
+                      "query": "sum:ecm.cmd_claim_processor_glue_job.verification.unavailable{$Environment,$Version,service:claim-generator,workflow:claim-processing,pipeline:rebill,source:healthcloud}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q3",
+                      "query": "sum:ecm.cmd_claim_processor_glue_job.verification.unavailable{$Environment,$Version,service:claim-generator,workflow:claim-processing,pipeline:rebill,source:ctt}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q4",
+                      "query": "sum:ecm.cmd_claim_processor_glue_job.claims.write_failed{$Environment,$Payer-Contract,$Version,service:claim-generator,workflow:claim-processing,pipeline:rebill}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q5",
+                      "query": "sum:ecm.cmd_claim_processor_glue_job.exception_report.failed{$Environment,$Version,service:claim-generator,workflow:claim-processing,pipeline:rebill}.as_count()",
+                      "aggregator": "sum"
+                    },
+                    {
+                      "data_source": "metrics",
+                      "name": "q6",
+                      "query": "sum:ecm.cmd_claim_processor_glue_job.failures{$Environment,$Version,service:claim-generator,workflow:claim-processing,pipeline:rebill}.as_count()",
+                      "aggregator": "sum"
                     }
                   ],
                   "response_format": "scalar",
-                  "conditional_formats": [
+                  "formulas": [
                     {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "green_on_white"
+                      "formula": "default_zero(q1)",
+                      "alias": "Layout check",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "green_on_white",
+                          "hide_value": true
+                        },
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "red_on_white"
+                        }
+                      ]
                     },
                     {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "red_on_white"
+                      "formula": "default_zero(q2)",
+                      "alias": "HealthCloud unavailable",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "green_on_white",
+                          "hide_value": true
+                        },
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "red_on_white"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q3)",
+                      "alias": "HealthLake unavailable",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "green_on_white",
+                          "hide_value": true
+                        },
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "red_on_white"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q4)",
+                      "alias": "Claim placement",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "green_on_white",
+                          "hide_value": true
+                        },
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "red_on_white"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q5)",
+                      "alias": "Exception report",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "green_on_white",
+                          "hide_value": true
+                        },
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "red_on_white"
+                        }
+                      ]
+                    },
+                    {
+                      "formula": "default_zero(q6)",
+                      "alias": "Failed files",
+                      "cell_display_mode": "number",
+                      "conditional_formats": [
+                        {
+                          "comparator": "<=",
+                          "value": 0,
+                          "palette": "green_on_white",
+                          "hide_value": true
+                        },
+                        {
+                          "comparator": ">",
+                          "value": 0,
+                          "palette": "red_on_white"
+                        }
+                      ]
                     }
-                  ]
+                  ],
+                  "sort": {
+                    "count": 500,
+                    "order_by": [
+                      {
+                        "type": "formula",
+                        "index": 5,
+                        "order": "desc"
+                      }
+                    ]
+                  }
                 }
               ],
-              "autoscale": true,
-              "precision": 0
+              "has_search_bar": "auto"
             },
             "layout": {
               "x": 0,
               "y": 0,
-              "width": 3,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "HealthCloud or HealthLake unavailable",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.verification.unavailable{$Environment,$Version,service:claim-generator,workflow:claim-processing,pipeline:rebill}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "green_on_white"
-                    },
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "red_on_white"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 3,
-              "y": 0,
-              "width": 3,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Claims could not be placed",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.claims.write_failed{$Environment,$Payer-Contract,$Version,service:claim-generator,workflow:claim-processing,pipeline:rebill}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "green_on_white"
-                    },
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "red_on_white"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 6,
-              "y": 0,
-              "width": 3,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Exception reports not stored",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.exception_report.failed{$Environment,$Version,service:claim-generator,workflow:claim-processing,pipeline:rebill}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "green_on_white"
-                    },
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "red_on_white"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 9,
-              "y": 0,
-              "width": 3,
+              "width": 12,
               "height": 2
             }
           },
@@ -4316,279 +4298,6 @@
           },
           {
             "definition": {
-              "title": "HealthCloud and HealthLake availability",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_table",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "metrics",
-                      "name": "q1",
-                      "query": "sum:ecm.cmd_claim_processor_glue_job.verification.unavailable{$Environment,$Version,service:claim-generator,workflow:claim-processing,pipeline:rebill,source:*} by {source}.as_count()",
-                      "aggregator": "sum"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)",
-                      "alias": "Could not be reached",
-                      "cell_display_mode": "number",
-                      "conditional_formats": [
-                        {
-                          "comparator": "<=",
-                          "value": 0,
-                          "palette": "green_on_white",
-                          "hide_value": true
-                        },
-                        {
-                          "comparator": ">",
-                          "value": 0,
-                          "palette": "red_on_white"
-                        }
-                      ]
-                    }
-                  ],
-                  "sort": {
-                    "count": 500,
-                    "order_by": [
-                      {
-                        "type": "formula",
-                        "index": 0,
-                        "order": "desc"
-                      }
-                    ]
-                  },
-                  "text_formats": [
-                    [
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "completed"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Completed"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "completed_with_exceptions"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Completed with exceptions"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "completed_with_errors"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Completed with errors"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "failed"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Failed"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "healthcloud"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "HealthCloud"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "ctt"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "CTT"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "upload"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Upload"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "manual"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Manual"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "missing_column"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Missing column"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "unreadable"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Unreadable"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "success"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Success"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "error"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Error"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "authorization"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Authorization"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "time_tracker"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Time tracker"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "member_not_found"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Member not found"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "duplicate_claim_in_file"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Duplicate claim in file"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "already_generated"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Already generated"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "charges"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Charges"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "field_validation"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Field validation"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "is",
-                          "value": "not_processed"
-                        },
-                        "replace": {
-                          "type": "all",
-                          "with": "Not processed"
-                        }
-                      },
-                      {
-                        "match": {
-                          "type": "contains",
-                          "value": "_"
-                        },
-                        "replace": {
-                          "type": "substring",
-                          "substring": "_",
-                          "with": " "
-                        }
-                      }
-                    ]
-                  ]
-                }
-              ],
-              "has_search_bar": "auto"
-            },
-            "layout": {
-              "x": 0,
-              "y": 6,
-              "width": 4,
-              "height": 3
-            }
-          },
-          {
-            "definition": {
               "title": "Failed calls by dependency",
               "title_size": "16",
               "title_align": "left",
@@ -4765,10 +4474,10 @@
               "has_search_bar": "auto"
             },
             "layout": {
-              "x": 4,
+              "x": 0,
               "y": 6,
-              "width": 8,
-              "height": 3
+              "width": 12,
+              "height": 2
             }
           },
           {
@@ -4867,7 +4576,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 9,
+              "y": 8,
               "width": 12,
               "height": 3
             }
@@ -4923,7 +4632,7 @@
             },
             "layout": {
               "x": 0,
-              "y": 12,
+              "y": 11,
               "width": 12,
               "height": 3
             }
@@ -4934,7 +4643,7 @@
         "x": 0,
         "y": 59,
         "width": 12,
-        "height": 16
+        "height": 15
       }
     },
     {
@@ -5105,7 +4814,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 75,
+        "y": 74,
         "width": 12,
         "height": 8
       }
@@ -5147,7 +4856,7 @@
       },
       "layout": {
         "x": 0,
-        "y": 83,
+        "y": 82,
         "width": 12,
         "height": 5
       }

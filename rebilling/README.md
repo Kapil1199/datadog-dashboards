@@ -7,7 +7,7 @@ Sources:
 - the rebilling requirement sheet and its acceptance criteria;
 - the team's *Datadog Dashboard Guidelines*.
 
-It is laid out like the Capitation & Outreach dashboard in [`../claim-processor`](../claim-processor).
+It is laid out like the Capitation & Outreach dashboard in [`../claim-processor`](../claim-processor): unnumbered groups, each widget shown once. The Summary tiles are the one deliberate repeat, because they are the headline numbers.
 
 **Filters on every query:**
 - Metric widgets: `workflow:claim-processing` and `pipeline:rebill`.
@@ -29,10 +29,10 @@ It is laid out like the Capitation & Outreach dashboard in [`../claim-processor`
 | Summary | Files received, completed, failed; claims generated; records held; records unaccounted; files over time by outcome | |
 | File Activity | Each file's ID, name, who placed it (type), when, trigger and size; status, code version and duration per file; files by how they were placed; duplicate files | 1 |
 | Claims | Per file: records in file, claims generated, records held, and **Unaccounted** in red, with a link to the exception report. Per payer contract: the same plus claims placed for pickup | 2 |
-| Exceptions: Held Records | Held records per file by reason (including **duplicate claim in file**), by reason in total and over time; exception-report links per file | 3 |
+| Exceptions: Held Records | Held records per file by reason (including **duplicate claim in file**), by reason in total and over time; the exception-report link for each file | 3 |
 | Repeat Rebills | Claims rebilled again, per file and over time | 4 |
 | Processing Time | File and stage duration over time, stage duration table, wait from upload to pickup | 5 |
-| Pipeline Health | Failures by component (layout check, HealthCloud/HealthLake, claim placement, exception report). Failed files with stage and error, with links to the file's trace and logs. Failures by stage, HealthCloud/HealthLake availability, failed calls by dependency, response times, server health | 6 |
+| Pipeline Health | Failures by component (layout check, HealthCloud, HealthLake, claim placement, exception report, failed files). Failed files with stage and error, with links to the file's trace and logs. Failures by stage, failed calls by dependency, response times, server health | 6 |
 | Deployments | Code version per environment, files per version with Jenkins markers, Jenkins deployment history | 7 |
 | Open Alerts | Open rebilling alerts; each names its file and reason | 8 |
 
