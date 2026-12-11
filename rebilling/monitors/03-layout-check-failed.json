@@ -1,0 +1,27 @@
+{
+  "name": "[DEV] GVHC HPSJ Rebilling : File layout check failed: {{[@attributes.reason].name}}",
+  "type": "log alert",
+  "query": "logs(\"@event.name:LAYOUT_CHECK_FAILED service:claim-generator @workflow:claim-processing env:dev @attributes.pipeline:rebill\").index(\"*\").rollup(\"count\").by(\"trace_id,@attributes.reason\").last(\"1h\") > 0",
+  "message": "{{#is_alert}}A rebill file failed its layout check and was not processed.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nFile ID: {{[trace_id].name}} | Reason: {{[@attributes.reason].name}}\n\n**Where to look:** See the **Claim Processor: GVHC HPSJ Rebilling Operations** dashboard > Pipeline Health (Failed files).\n**What to do:** Fix the file's layout (missing column or unreadable file) and place it again.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "service:claim-generator",
+    "team:incident-response",
+    "pipeline:rebill",
+    "check:layout",
+    "ac:6"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "notify_no_data": false,
+    "renotify_interval": 0,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false
+  }
+}

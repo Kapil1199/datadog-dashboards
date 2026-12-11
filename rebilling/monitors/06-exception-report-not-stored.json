@@ -1,0 +1,26 @@
+{
+  "name": "[DEV] GVHC HPSJ Rebilling : Exception report not stored",
+  "type": "query alert",
+  "query": "sum(last_1h):sum:ecm.cmd_claim_processor_glue_job.exception_report.failed{env:dev,service:claim-generator,workflow:claim-processing,pipeline:rebill}.as_count() > 0",
+  "message": "{{#is_alert}}An exception report for held records could not be stored, so the held records have no report.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nReason: exception report not stored\n\n**Where to look:** See the **Claim Processor: GVHC HPSJ Rebilling Operations** dashboard > Exceptions: Held Records.\n**What to do:** Check the report folder's availability and permissions, then re-run the file.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "service:claim-generator",
+    "team:incident-response",
+    "pipeline:rebill",
+    "check:exception-report",
+    "ac:3"
+  ],
+  "priority": 2,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "notify_no_data": false,
+    "renotify_interval": 0,
+    "require_full_window": false
+  }
+}

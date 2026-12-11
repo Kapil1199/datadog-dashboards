@@ -1,0 +1,26 @@
+{
+  "name": "[DEV] GVHC HPSJ Rebilling : Replacement claims could not be placed for {{payer_contract.name}}",
+  "type": "query alert",
+  "query": "sum(last_1h):sum:ecm.cmd_claim_processor_glue_job.claims.write_failed{env:dev,service:claim-generator,workflow:claim-processing,pipeline:rebill,payer_contract:*} by {payer_contract}.as_count() > 0",
+  "message": "{{#is_alert}}{{value}} replacement claim(s) could not be placed in the claim pickup folder.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nPayer contract: {{payer_contract.name}} | Reason: claims could not be placed\n\n**Where to look:** See the **Claim Processor: GVHC HPSJ Rebilling Operations** dashboard > Claims (Claims per payer contract).\n**What to do:** Check the pickup folder's availability and permissions, then re-place the claims.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "service:claim-generator",
+    "team:incident-response",
+    "pipeline:rebill",
+    "check:file-placement",
+    "ac:2"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "notify_no_data": false,
+    "renotify_interval": 0,
+    "require_full_window": false
+  }
+}

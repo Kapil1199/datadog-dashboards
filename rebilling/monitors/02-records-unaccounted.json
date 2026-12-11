@@ -1,0 +1,27 @@
+{
+  "name": "[DEV] GVHC HPSJ Rebilling : P1: Records unaccounted in file",
+  "type": "log alert",
+  "query": "logs(\"@event.name:RECORDS_UNACCOUNTED service:claim-generator @workflow:claim-processing env:dev @attributes.pipeline:rebill\").index(\"*\").rollup(\"count\").by(\"trace_id\").last(\"1h\") > 0",
+  "message": "{{#is_alert}}Records in a rebill file are not accounted for (in file ≠ claims generated + records held), even if the file says completed.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nFile ID: {{[trace_id].name}} | Reason: records unaccounted\n\n**Where to look:** See the **Claim Processor: GVHC HPSJ Rebilling Operations** dashboard > Claims (Claims per file).\n**What to do:** Compare the file with its claims and exception report, and re-process the missing records.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "service:claim-generator",
+    "team:incident-response",
+    "pipeline:rebill",
+    "check:reconciliation",
+    "ac:2"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "notify_no_data": false,
+    "renotify_interval": 0,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false
+  }
+}

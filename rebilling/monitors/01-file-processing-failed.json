@@ -1,0 +1,27 @@
+{
+  "name": "[DEV] GVHC HPSJ Rebilling : File processing failed at stage {{[@attributes.failed_stage].name}}",
+  "type": "log alert",
+  "query": "logs(\"@event.name:RUN_FAILED service:claim-generator @workflow:claim-processing env:dev @attributes.pipeline:rebill\").index(\"*\").rollup(\"count\").by(\"trace_id,@attributes.failed_stage\").last(\"1h\") > 0",
+  "message": "{{#is_alert}}A rebill file failed at stage **{{[@attributes.failed_stage].name}}**.{{/is_alert}}\n{{#is_recovery}}Resolved: this alert has cleared.{{/is_recovery}}\n\nFile ID: {{[trace_id].name}} | Reason: failed at {{[@attributes.failed_stage].name}}\n\n**Where to look:** See the **Claim Processor: GVHC HPSJ Rebilling Operations** dashboard > Pipeline Health (Failed files).\n**What to do:** Open the file's trace and logs from the dashboard, fix the cause, and re-place the file.\n\n@webhook-Clinnexus-Dev-Alerts",
+  "tags": [
+    "workflow:claim-processing",
+    "env:dev",
+    "service:claim-generator",
+    "team:incident-response",
+    "pipeline:rebill",
+    "check:job-failure",
+    "ac:6"
+  ],
+  "priority": 1,
+  "options": {
+    "thresholds": {
+      "critical": 0
+    },
+    "notify_audit": false,
+    "include_tags": true,
+    "notify_no_data": false,
+    "renotify_interval": 0,
+    "enable_logs_sample": false,
+    "groupby_simple_monitor": false
+  }
+}
