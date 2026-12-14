@@ -11,6 +11,9 @@
         "uat",
         "prod"
       ],
+      "data_source_mappings": {
+        "metrics": "env"
+      },
       "default": "dev"
     }
   ],
@@ -40,562 +43,7 @@
     },
     {
       "definition": {
-        "title": "CCAH: CCAH pipeline",
-        "background_color": "blue",
-        "show_title": true,
-        "type": "group",
-        "layout_type": "ordered",
-        "widgets": [
-          {
-            "definition": {
-              "title": "Alerts firing",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "manage_status",
-              "display_format": "counts",
-              "color_preference": "background",
-              "hide_zero_counts": true,
-              "show_status": true,
-              "last_triggered_format": "relative",
-              "query": "tag:\"workflow:ccah-inbound-processing\"",
-              "sort": "status,asc",
-              "count": 50,
-              "start": 0,
-              "summary_type": "monitors",
-              "show_priority": false,
-              "show_last_triggered": true,
-              "show_investigation": false
-            },
-            "layout": {
-              "x": 0,
-              "y": 0,
-              "width": 4,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Jobs failed",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "search": {
-                        "query": "@workflow:ccah-inbound-processing $Environment (@attributes.clnx.status:FAILED OR @event.name:*failed)"
-                      }
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#D32F2F",
-                      "custom_fg_color": "#FFFFFF"
-                    },
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#2E7D32",
-                      "custom_fg_color": "#FFFFFF"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 4,
-              "y": 0,
-              "width": 4,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Errors",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "search": {
-                        "query": "@workflow:ccah-inbound-processing $Environment status:error"
-                      }
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#D32F2F",
-                      "custom_fg_color": "#FFFFFF"
-                    },
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#2E7D32",
-                      "custom_fg_color": "#FFFFFF"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 8,
-              "y": 0,
-              "width": 4,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Alerts to flag (red first)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "manage_status",
-              "display_format": "list",
-              "color_preference": "background",
-              "hide_zero_counts": true,
-              "show_status": true,
-              "last_triggered_format": "relative",
-              "query": "tag:\"workflow:ccah-inbound-processing\"",
-              "sort": "status,asc",
-              "count": 50,
-              "start": 0,
-              "summary_type": "monitors",
-              "show_priority": false,
-              "show_last_triggered": true,
-              "show_investigation": false
-            },
-            "layout": {
-              "x": 0,
-              "y": 2,
-              "width": 12,
-              "height": 3
-            }
-          }
-        ]
-      },
-      "layout": {
-        "x": 0,
-        "y": 1,
-        "width": 12,
-        "height": 5
-      }
-    },
-    {
-      "definition": {
-        "title": "GVHC: GVHC pipeline",
-        "background_color": "purple",
-        "show_title": true,
-        "type": "group",
-        "layout_type": "ordered",
-        "widgets": [
-          {
-            "definition": {
-              "title": "Alerts firing",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "manage_status",
-              "display_format": "counts",
-              "color_preference": "background",
-              "hide_zero_counts": true,
-              "show_status": true,
-              "last_triggered_format": "relative",
-              "query": "tag:\"workflow:gvhc-inbound-processing\"",
-              "sort": "status,asc",
-              "count": 50,
-              "start": 0,
-              "summary_type": "monitors",
-              "show_priority": false,
-              "show_last_triggered": true,
-              "show_investigation": false
-            },
-            "layout": {
-              "x": 0,
-              "y": 0,
-              "width": 4,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Jobs failed",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "search": {
-                        "query": "@workflow:gvhc-inbound-processing $Environment (@attributes.clnx.status:FAILED OR @event.name:*failed)"
-                      }
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#D32F2F",
-                      "custom_fg_color": "#FFFFFF"
-                    },
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#2E7D32",
-                      "custom_fg_color": "#FFFFFF"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 4,
-              "y": 0,
-              "width": 4,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Errors",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "search": {
-                        "query": "@workflow:gvhc-inbound-processing $Environment status:error"
-                      }
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#D32F2F",
-                      "custom_fg_color": "#FFFFFF"
-                    },
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#2E7D32",
-                      "custom_fg_color": "#FFFFFF"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 8,
-              "y": 0,
-              "width": 4,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Alerts to flag (red first)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "manage_status",
-              "display_format": "list",
-              "color_preference": "background",
-              "hide_zero_counts": true,
-              "show_status": true,
-              "last_triggered_format": "relative",
-              "query": "tag:\"workflow:gvhc-inbound-processing\"",
-              "sort": "status,asc",
-              "count": 50,
-              "start": 0,
-              "summary_type": "monitors",
-              "show_priority": false,
-              "show_last_triggered": true,
-              "show_investigation": false
-            },
-            "layout": {
-              "x": 0,
-              "y": 2,
-              "width": 12,
-              "height": 3
-            }
-          }
-        ]
-      },
-      "layout": {
-        "x": 0,
-        "y": 6,
-        "width": 12,
-        "height": 5
-      }
-    },
-    {
-      "definition": {
-        "title": "SFHL: SFHL pipeline",
-        "background_color": "orange",
-        "show_title": true,
-        "type": "group",
-        "layout_type": "ordered",
-        "widgets": [
-          {
-            "definition": {
-              "title": "Alerts firing",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "manage_status",
-              "display_format": "counts",
-              "color_preference": "background",
-              "hide_zero_counts": true,
-              "show_status": true,
-              "last_triggered_format": "relative",
-              "query": "tag:\"workflow:sfhl-inbound-processing\"",
-              "sort": "status,asc",
-              "count": 50,
-              "start": 0,
-              "summary_type": "monitors",
-              "show_priority": false,
-              "show_last_triggered": true,
-              "show_investigation": false
-            },
-            "layout": {
-              "x": 0,
-              "y": 0,
-              "width": 4,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Jobs failed",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "search": {
-                        "query": "@workflow:sfhl-inbound-processing $Environment (@attributes.clnx.status:FAILED OR @event.name:*failed)"
-                      }
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#D32F2F",
-                      "custom_fg_color": "#FFFFFF"
-                    },
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#2E7D32",
-                      "custom_fg_color": "#FFFFFF"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 4,
-              "y": 0,
-              "width": 4,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Errors",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "query_value",
-              "requests": [
-                {
-                  "queries": [
-                    {
-                      "data_source": "logs",
-                      "name": "q1",
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "search": {
-                        "query": "@workflow:sfhl-inbound-processing $Environment status:error"
-                      }
-                    }
-                  ],
-                  "formulas": [
-                    {
-                      "formula": "default_zero(q1)"
-                    }
-                  ],
-                  "response_format": "scalar",
-                  "conditional_formats": [
-                    {
-                      "comparator": ">",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#D32F2F",
-                      "custom_fg_color": "#FFFFFF"
-                    },
-                    {
-                      "comparator": "<=",
-                      "value": 0,
-                      "palette": "custom_bg",
-                      "custom_bg_color": "#2E7D32",
-                      "custom_fg_color": "#FFFFFF"
-                    }
-                  ]
-                }
-              ],
-              "autoscale": true,
-              "precision": 0
-            },
-            "layout": {
-              "x": 8,
-              "y": 0,
-              "width": 4,
-              "height": 2
-            }
-          },
-          {
-            "definition": {
-              "title": "Alerts to flag (red first)",
-              "title_size": "16",
-              "title_align": "left",
-              "type": "manage_status",
-              "display_format": "list",
-              "color_preference": "background",
-              "hide_zero_counts": true,
-              "show_status": true,
-              "last_triggered_format": "relative",
-              "query": "tag:\"workflow:sfhl-inbound-processing\"",
-              "sort": "status,asc",
-              "count": 50,
-              "start": 0,
-              "summary_type": "monitors",
-              "show_priority": false,
-              "show_last_triggered": true,
-              "show_investigation": false
-            },
-            "layout": {
-              "x": 0,
-              "y": 2,
-              "width": 12,
-              "height": 3
-            }
-          }
-        ]
-      },
-      "layout": {
-        "x": 0,
-        "y": 11,
-        "width": 12,
-        "height": 5
-      }
-    },
-    {
-      "definition": {
-        "title": "H3C: H3C pipeline (sets CCA, GVH, EPC)",
+        "title": "H3C (sets CCA, GVH, EPC)",
         "background_color": "vivid_blue",
         "show_title": true,
         "type": "group",
@@ -624,7 +72,7 @@
             "layout": {
               "x": 0,
               "y": 0,
-              "width": 4,
+              "width": 6,
               "height": 2
             }
           },
@@ -647,8 +95,641 @@
                         "aggregation": "count"
                       },
                       "search": {
-                        "query": "@workflow:h3c-inbound-processing $Environment (@attributes.clnx.status:FAILED OR @event.name:*failed)"
+                        "query": "@workflow:h3c-inbound-processing $Environment (@attributes.clnx.status:FAILED OR @event.name:sftp_ingestion.failed)"
                       }
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#D32F2F",
+                      "custom_fg_color": "#FFFFFF"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#2E7D32",
+                      "custom_fg_color": "#FFFFFF"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Alerts to flag (red first)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "list",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:h3c-inbound-processing\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 12,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 1,
+        "width": 12,
+        "height": 5
+      }
+    },
+    {
+      "definition": {
+        "title": "CCAH",
+        "background_color": "blue",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Alerts firing",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "counts",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:mif-ccah-data-processing-pipeline\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Jobs or files failed",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "search": {
+                        "query": "@workflow:mif-ccah-data-processing-pipeline $Environment (@event_name:JOB_FAILED OR @event_name:FILE_FAILED) -@component:sftp-other-files-upload-lambda-function"
+                      }
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#D32F2F",
+                      "custom_fg_color": "#FFFFFF"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#2E7D32",
+                      "custom_fg_color": "#FFFFFF"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Alerts to flag (red first)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "list",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:mif-ccah-data-processing-pipeline\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 12,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 6,
+        "width": 12,
+        "height": 5
+      }
+    },
+    {
+      "definition": {
+        "title": "GVHC",
+        "background_color": "purple",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Alerts firing",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "counts",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:mif-gvhc-data-processing-pipeline\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Jobs or files failed",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "search": {
+                        "query": "@workflow:mif-gvhc-data-processing-pipeline $Environment (@event_name:JOB_FAILED OR @event_name:FILE_FAILED) -@component:sftp-other-files-upload-lambda-function"
+                      }
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#D32F2F",
+                      "custom_fg_color": "#FFFFFF"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#2E7D32",
+                      "custom_fg_color": "#FFFFFF"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Alerts to flag (red first)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "list",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:mif-gvhc-data-processing-pipeline\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 12,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 11,
+        "width": 12,
+        "height": 5
+      }
+    },
+    {
+      "definition": {
+        "title": "CCAH HealthNet (monthly file)",
+        "background_color": "green",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Alerts firing",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "counts",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:ecm-healthnet-data-processing-pipeline\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Jobs or files failed",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "search": {
+                        "query": "@workflow:ecm-healthnet-data-processing-pipeline $Environment (@event_name:JOB_FAILED OR @event_name:FILE_FAILED OR @error_code:ALL_FILES_FAILED)"
+                      }
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#D32F2F",
+                      "custom_fg_color": "#FFFFFF"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#2E7D32",
+                      "custom_fg_color": "#FFFFFF"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Alerts to flag (red first)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "list",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:ecm-healthnet-data-processing-pipeline\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 12,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 16,
+        "width": 12,
+        "height": 5
+      }
+    },
+    {
+      "definition": {
+        "title": "SF-HL sync (no alerts set up yet)",
+        "background_color": "orange",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Alerts firing",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "counts",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:salesforce-healthlake-sync\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Sync runs failed",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "search": {
+                        "query": "@workflow:salesforce-healthlake-sync $Environment @event_name:PIPELINE_COMPLETED @attributes.status:FAILED"
+                      }
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#D32F2F",
+                      "custom_fg_color": "#FFFFFF"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#2E7D32",
+                      "custom_fg_color": "#FFFFFF"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Alerts to flag (red first)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "list",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:salesforce-healthlake-sync\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 12,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 21,
+        "width": 12,
+        "height": 5
+      }
+    },
+    {
+      "definition": {
+        "title": "Capitation & Outreach",
+        "background_color": "yellow",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Alerts firing",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "counts",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:claim-processing\" NOT tag:\"pipeline:rebill\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 4,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Capitation runs failed",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "metrics",
+                      "name": "q1",
+                      "query": "sum:ecm.cmd_claim_processor_glue_job.failures{$Environment,workflow:claim-processing,pipeline:capitation}.as_count()",
+                      "aggregator": "sum"
                     }
                   ],
                   "formulas": [
@@ -687,7 +768,7 @@
           },
           {
             "definition": {
-              "title": "Errors",
+              "title": "Outreach runs failed",
               "title_size": "16",
               "title_align": "left",
               "type": "query_value",
@@ -695,17 +776,10 @@
                 {
                   "queries": [
                     {
-                      "data_source": "logs",
+                      "data_source": "metrics",
                       "name": "q1",
-                      "indexes": [
-                        "*"
-                      ],
-                      "compute": {
-                        "aggregation": "count"
-                      },
-                      "search": {
-                        "query": "@workflow:h3c-inbound-processing $Environment status:error"
-                      }
+                      "query": "sum:ecm.cmd_claim_processor_glue_job.failures{$Environment,workflow:claim-processing,pipeline:decline_outreach}.as_count()",
+                      "aggregator": "sum"
                     }
                   ],
                   "formulas": [
@@ -753,7 +827,7 @@
               "hide_zero_counts": true,
               "show_status": true,
               "last_triggered_format": "relative",
-              "query": "tag:\"workflow:h3c-inbound-processing\"",
+              "query": "tag:\"workflow:claim-processing\" NOT tag:\"pipeline:rebill\"",
               "sort": "status,asc",
               "count": 50,
               "start": 0,
@@ -773,7 +847,135 @@
       },
       "layout": {
         "x": 0,
-        "y": 16,
+        "y": 26,
+        "width": 12,
+        "height": 5
+      }
+    },
+    {
+      "definition": {
+        "title": "GVHC HPSJ Rebilling",
+        "background_color": "pink",
+        "show_title": true,
+        "type": "group",
+        "layout_type": "ordered",
+        "widgets": [
+          {
+            "definition": {
+              "title": "Alerts firing",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "counts",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:claim-processing\" tag:\"pipeline:rebill\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 0,
+              "width": 6,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Files failed",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "query_value",
+              "requests": [
+                {
+                  "queries": [
+                    {
+                      "data_source": "logs",
+                      "name": "q1",
+                      "indexes": [
+                        "*"
+                      ],
+                      "compute": {
+                        "aggregation": "count"
+                      },
+                      "search": {
+                        "query": "@workflow:claim-processing $Environment @attributes.pipeline:rebill @event.name:RUN_FAILED"
+                      }
+                    }
+                  ],
+                  "formulas": [
+                    {
+                      "formula": "default_zero(q1)"
+                    }
+                  ],
+                  "response_format": "scalar",
+                  "conditional_formats": [
+                    {
+                      "comparator": ">",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#D32F2F",
+                      "custom_fg_color": "#FFFFFF"
+                    },
+                    {
+                      "comparator": "<=",
+                      "value": 0,
+                      "palette": "custom_bg",
+                      "custom_bg_color": "#2E7D32",
+                      "custom_fg_color": "#FFFFFF"
+                    }
+                  ]
+                }
+              ],
+              "autoscale": true,
+              "precision": 0
+            },
+            "layout": {
+              "x": 6,
+              "y": 0,
+              "width": 6,
+              "height": 2
+            }
+          },
+          {
+            "definition": {
+              "title": "Alerts to flag (red first)",
+              "title_size": "16",
+              "title_align": "left",
+              "type": "manage_status",
+              "display_format": "list",
+              "color_preference": "background",
+              "hide_zero_counts": true,
+              "show_status": true,
+              "last_triggered_format": "relative",
+              "query": "tag:\"workflow:claim-processing\" tag:\"pipeline:rebill\"",
+              "sort": "status,asc",
+              "count": 50,
+              "start": 0,
+              "summary_type": "monitors",
+              "show_priority": false,
+              "show_last_triggered": true,
+              "show_investigation": false
+            },
+            "layout": {
+              "x": 0,
+              "y": 2,
+              "width": 12,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "layout": {
+        "x": 0,
+        "y": 31,
         "width": 12,
         "height": 5
       }
