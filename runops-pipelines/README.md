@@ -1,25 +1,19 @@
 # RunOps: Pipeline Health (all pipelines)
 
 One dashboard for RunOps (non-technical operators) to spot and flag failures in every
-pipeline. It has no technical detail to interpret: green is fine, red needs flagging, amber is a
-warning.
+pipeline. It has no technical detail to interpret: green is fine, red needs flagging.
 
 ## Layout
 
-1. **How to read and flag**: a short note at the top.
-2. **All pipelines at a glance**: one alert-count tile per pipeline, side by side.
-3. **One group per pipeline** (CCAH, GVHC, SFHL, H3C), each with the same widgets:
+A one-line note on how to read and flag, then one group per pipeline (CCAH, GVHC, SFHL, H3C),
+each with four widgets:
 
 | Widget | Source |
 |---|---|
-| What to do if something is red | note |
-| `<pipeline>` alerts now | monitors tagged `workflow:<workflow>` |
+| Alerts firing | monitors tagged `workflow:<workflow>` (counts) |
 | Jobs failed | logs: `@attributes.clnx.status:FAILED` or an `@event.name` ending in `failed` |
-| Errors logged / Warnings logged | logs with `status:error` / `status:warn` |
-| `<pipeline>` alerts (red first) | monitors tagged `workflow:<workflow>` |
-| Errors over time | error logs, bars |
-| Which step is failing | error logs by `service` |
-| Latest errors | error log list |
+| Errors | logs with `status:error` |
+| Alerts to flag (red first) | monitors tagged `workflow:<workflow>` (list) |
 
 Each widget filters on `@workflow:<workflow>` and the `Environment` template variable
 (default `dev`).
